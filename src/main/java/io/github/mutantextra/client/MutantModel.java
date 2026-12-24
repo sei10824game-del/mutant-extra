@@ -1,0 +1,149 @@
+package io.github.mutantextra.client;
+
+import io.github.mutantextra.entity.MutantMob;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+
+/** One model class for all mutants: procedural idle and walk from {@link Gait}, then the keyframed attack or death on top. */
+class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
+    interface Gait<T extends MutantMob> { void pose(MutantModel<T> model, T mob, float swing, float amount, float age); }
+
+    private final ModelPart root;
+    private final Map<String, ModelPart> parts = new HashMap<>();
+    private final Gait<T> gait;
+    private final AnimationDefinition[] attacks;
+    private final AnimationDefinition death;
+
+    MutantModel(ModelPart root, Function<ResourceLocation, RenderType> type, Gait<T> gait, AnimationDefinition[] attacks, AnimationDefinition death) {
+        super(type);
+        this.root = root;
+        this.gait = gait;
+        this.attacks = attacks;
+        this.death = death;
+    }
+
+    @Override
+    public ModelPart root() { return root; }
+
+    ModelPart part(String name) { return parts.computeIfAbsent(name, n -> getAnyDescendantWithName(n).orElseThrow()); }
+
+    @Override
+    public void setupAnim(T mob, float swing, float amount, float age, float yaw, float pitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        gait.pose(this, mob, swing, Math.min(amount, 1), age);
+        if (mob.isDeadOrDying()) {
+            animate(mob.deathAnim, death, age);
+            return;
+        }
+        getAnyDescendantWithName("head").ifPresent(head -> {
+            head.yRot += Mth.clamp(yaw, -50, 50) * Mth.DEG_TO_RAD;
+            head.xRot += Mth.clamp(pitch, -35, 35) * Mth.DEG_TO_RAD;
+        });
+        for (int i = 0; i < attacks.length; i++) animate(mob.attackAnims[i], attacks[i], age);
+    }
+
+    // ---- gaits ----
+
+    static void spider(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        float breath = Mth.sin(age * 0.09F);
+        m.part("body").y += breath * 0.5F;
+        m.part("abdomen").xRot += breath * 0.035F;
+        for (int i = 0; i < 4; i++) {
+            for (int s = -1; s <= 1; s += 2) {
+                String side = s < 0 ? "_r" : "_l";
+                float phase = swing * 1.1F + i * Mth.HALF_PI + (s > 0 ? Mth.PI : 0);
+                ModelPart leg = m.part("leg" + i + side);
+                leg.yRot += Mth.cos(phase) * 0.42F * amount * s;
+                leg.zRot -= Math.max(0, Mth.sin(phase)) * 0.5F * amount * s;
+                m.part("shin" + i + side).zRot += Math.max(0, Mth.sin(phase)) * 0.35F * amount * s;
+            }
+        }
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fang_r" : "fang_l").xRot += Mth.sin(age * 0.25F + s) * 0.07F;
+        for (int i = 0; i < 5; i++) pulse(m.part("sac" + i), 1 + Mth.sin(age * 0.15F + i * 1.7F) * 0.07F);
+    }
+
+    private static void biped(MutantModel<?> m, float swing, float amount, float age, float pace) {
+        float step = Mth.cos(swing * pace), breath = Mth.sin(age * 0.07F);
+        m.part("leg_r").xRot += step * 0.7F * amount;
+        m.part("leg_l").xRot -= step * 0.7F * amount;
+        m.part("shin_r").xRot += Math.max(0, Mth.sin(swing * pace)) * 0.7F * amount;
+        m.part("shin_l").xRot += Math.max(0, -Mth.sin(swing * pace)) * 0.7F * amount;
+        m.part("belly").zRot += step * 0.07F * amount;
+        m.part("belly").yRot += step * 0.12F * amount;
+        m.part("belly").xRot += breath * 0.02F + 0.08F * amount;
+        m.part("chest").xRot += breath * 0.025F;
+        m.part("arm_r").xRot -= step * 0.35F * amount;
+        m.part("arm_l").xRot += step * 0.45F * amount;
+        m.part("arm_r").zRot += breath * 0.03F;
+        m.part("arm_l").zRot -= breath * 0.03F;
+        m.part("body_root").y -= Math.abs(Mth.sin(swing * pace)) * 1.4F * amount;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.1F;
+    }
+
+    static void drowned(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.55F);
+        m.part("weed0").xRot += Mth.sin(age * 0.1F) * 0.12F;
+        if (mob.isInWater() && !mob.onGround()) { // swimming: lean into it and kick
+            m.part("body_root").xRot += 0.5F * amount;
+            m.part("leg_r").xRot += 0.5F + Mth.sin(age * 0.35F) * 0.35F;
+            m.part("leg_l").xRot += 0.5F - Mth.sin(age * 0.35F) * 0.35F;
+        }
+    }
+
+    static void piglin(MutantModel<?> m, io.github.mutantextra.entity.MutantPiglin mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.6F);
+        m.part("cleaver").visible = !mob.isUnarmed();
+        m.part("ear_r").zRot += Mth.sin(age * 0.08F) * 0.06F + 0.15F * amount;
+        m.part("ear_l").zRot -= Mth.sin(age * 0.08F) * 0.06F + 0.15F * amount;
+        m.part("flap_f").xRot -= Math.abs(Mth.cos(swing * 0.6F)) * 0.6F * amount;
+        m.part("flap_b").xRot += Math.abs(Mth.cos(swing * 0.6F)) * 0.6F * amount;
+    }
+
+    static void witch(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        float breath = Mth.sin(age * 0.08F), step = Mth.cos(swing * 0.7F);
+        m.part("torso").xRot += breath * 0.03F + 0.1F * amount;
+        m.part("torso").zRot += step * 0.06F * amount;
+        m.part("skirt").zRot -= step * 0.05F * amount;
+        m.part("hem").xRot += Mth.sin(swing * 0.7F) * 0.12F * amount;
+        m.part("body_root").y -= Math.abs(step) * amount;
+        String[] arms = {"arm_r", "low_l", "arm_l", "low_r"};
+        for (int i = 0; i < 4; i++) {
+            m.part(arms[i]).xRot += Mth.sin(age * 0.11F + i * 1.6F) * 0.09F + step * (i < 2 ? 0.15F : -0.15F) * amount;
+            m.part(arms[i]).zRot += Mth.cos(age * 0.07F + i * 1.6F) * 0.05F;
+        }
+        m.part("hat3").zRot += Mth.sin(age * 0.09F) * 0.08F;
+        m.part("hat4").zRot += Mth.sin(age * 0.09F - 0.6F) * 0.15F;
+        m.part("drip").yScale = 1 + Mth.sin(age * 0.12F) * 0.25F;
+        for (int i = 0; i < 3; i++) {
+            float rise = (age * 0.03F + i * 0.37F) % 1;
+            m.part("bubble" + i).y -= rise * 4;
+            pulse(m.part("bubble" + i), Mth.sin(rise * Mth.PI) * 1.1F);
+        }
+    }
+
+    static void slime(MutantModel<?> m, io.github.mutantextra.entity.MutantSlime mob, float swing, float amount, float age) {
+        float squish = Mth.lerp(Mth.frac(age), mob.squishO, mob.squish), stretch = 1 + squish * 0.45F + Mth.sin(age * 0.12F) * 0.025F;
+        ModelPart body = m.part("body");
+        body.yScale = stretch;
+        body.xScale = body.zScale = 1 / Mth.sqrt(stretch);
+        m.part("core").y += Mth.sin(age * 0.1F) * 0.8F;
+        m.part("core").yRot += Mth.sin(age * 0.05F) * 0.08F;
+        String[] junk = {"skull", "femur", "sword"};
+        for (int i = 0; i < 3; i++) { // half-digested leftovers drift around
+            m.part(junk[i]).y += Mth.sin(age * 0.06F + i * 2) * 1.2F;
+            m.part(junk[i]).yRot += age * 0.01F;
+        }
+        m.part("arm_r").zRot += 0.1F + Mth.sin(age * 0.1F) * 0.08F - squish * 0.5F;
+        m.part("arm_l").zRot -= 0.1F + Mth.sin(age * 0.1F + 1) * 0.08F - squish * 0.5F;
+    }
+
+    private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }
+}

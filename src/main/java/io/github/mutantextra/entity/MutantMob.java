@@ -1,0 +1,307 @@
+package io.github.mutantextra.entity;
+
+import io.github.mutantextra.MutantExtra;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AnimationState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.ForgeEventFactory;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Shared brain of every mutant: a synced "current attack" id that drives both the server logic and the client animation. */
+public abstract class MutantMob extends Monster {
+    /** Durations are in ticks, ranges are the gap between the two hitboxes in blocks. */
+    public record Attack(int duration, int cooldown, double min, double max) {}
+
+    public static final int NONE = -1;
+    public static final int DEATH_TICKS = 40;
+    private static final EntityDataAccessor<Byte> ATTACK = SynchedEntityData.defineId(MutantMob.class, EntityDataSerializers.BYTE);
+
+    public final AnimationState[] attackAnims;
+    public final AnimationState deathAnim = new AnimationState();
+    private final Attack[] attacks;
+    private final int[] cooldowns;
+    private int gap;
+    private int queued = NONE;
+    protected int attackTick;
+
+    protected MutantMob(EntityType<? extends MutantMob> type, Level level, Attack... attacks) {
+        super(type, level);
+        this.attacks = attacks;
+        cooldowns = new int[attacks.length];
+        attackAnims = new AnimationState[attacks.length];
+        for (int i = 0; i < attacks.length; i++) attackAnims[i] = new AnimationState();
+        xpReward = 40;
+        setMaxUpStep(1.0F);
+    }
+
+    protected static AttributeSupplier.Builder stats(double health, double damage, double speed, double armor) {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage)
+                .add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.ARMOR, armor).add(Attributes.FOLLOW_RANGE, 40).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+    }
+
+    // ---- hooks -----------------------------------------------------------------------------------------------------
+
+    /** Runs every server tick of an attack. {@code target} is null once the victim is gone. */
+    protected abstract void tickAttack(int id, int tick, @Nullable LivingEntity target);
+
+    /** Extra conditions on top of range and cooldown. */
+    protected boolean canStart(int id, LivingEntity target) { return true; }
+
+    protected int choose(List<Integer> usable) { return usable.get(random.nextInt(usable.size())); }
+
+    /** How close the mutant wants to get before it stops walking. */
+    protected double preferredGap() { return 0.5; }
+
+    // ---- attack state ----------------------------------------------------------------------------------------------
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ATTACK, (byte) NONE);
+    }
+
+    public int attack() { return entityData.get(ATTACK); }
+
+    /** Forces an attack, interrupting whatever runs. Used for scripted reactions such as being stunned. */
+    public void queueAttack(int id) { queued = id; }
+
+    protected void endAttack() { attackTick = Integer.MAX_VALUE; }
+
+    private void begin(int id) {
+        entityData.set(ATTACK, (byte) id);
+        attackTick = 0;
+        if (id != NONE) {
+            cooldowns[id] = attacks[id].cooldown;
+            getNavigation().stop();
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ATTACK.equals(key) && level().isClientSide) {
+            for (AnimationState anim : attackAnims) anim.stop();
+            if (attack() >= 0 && attack() < attackAnims.length) attackAnims[attack()].start(tickCount);
+        }
+    }
+
+    // ---- helpers for the attacks -----------------------------------------------------------------------------------
+
+    protected double gapTo(Entity e) {
+        return Math.max(0, Math.sqrt(getBoundingBox().distanceToSqr(e.getBoundingBox().getCenter())) - e.getBbWidth() / 2);
+    }
+
+    protected void face(@Nullable Entity e, float maxTurn) {
+        if (e == null) return;
+        getLookControl().setLookAt(e, 40, 40);
+        faceYaw((float) (Mth.atan2(e.getZ() - getZ(), e.getX() - getX()) * Mth.RAD_TO_DEG) - 90, maxTurn);
+    }
+
+    protected void faceYaw(float yaw, float maxTurn) {
+        setYRot(Mth.approachDegrees(getYRot(), yaw, maxTurn));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    public Vec3 forward() { return Vec3.directionFromRotation(0, getYRot()); }
+
+    protected Vec3 ahead(double distance, double height) { return position().add(forward().scale(distance)).add(0, height, 0); }
+
+    /** Mutants smash whatever they fight, but area damage never starts brawls between monsters. */
+    public boolean canStrike(Entity e) {
+        return e instanceof LivingEntity && e != this && e.isAlive() && (e == getTarget() || !(e instanceof Enemy)) && !isAlliedTo(e);
+    }
+
+    protected boolean hit(LivingEntity e, float power) {
+        return e.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * power);
+    }
+
+    protected static void push(Entity e, Vec3 dir, double strength, double lift) {
+        double resist = e instanceof LivingEntity l ? 1 - l.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 1;
+        Vec3 flat = new Vec3(dir.x, 0, dir.z).normalize().scale(strength * resist);
+        e.setDeltaMovement(flat.x, Math.max(e.getDeltaMovement().y, lift * resist), flat.z);
+        e.hurtMarked = true;
+    }
+
+    protected int strike(Vec3 at, double radius, float power, double knock, double lift, Consumer<LivingEntity> onHit) {
+        int hits = 0;
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, radius * 2, radius * 2, radius * 2), this::canStrike)) {
+            if (e.getBoundingBox().distanceToSqr(at) > radius * radius) continue;
+            if (hit(e, power)) {
+                push(e, e.position().subtract(position()), knock, lift);
+                onHit.accept(e);
+                hits++;
+            }
+        }
+        return hits;
+    }
+
+    protected int strike(Vec3 at, double radius, float power, double knock, double lift) { return strike(at, radius, power, knock, lift, e -> {}); }
+
+    public void particles(ParticleOptions type, Vec3 at, int count, double spread, double speed) {
+        if (level() instanceof ServerLevel server) server.sendParticles(type, at.x, at.y, at.z, count, spread, spread * 0.4, spread, speed);
+    }
+
+    protected void sound(SoundEvent event, float volume, float pitch) { playSound(event, volume, pitch); }
+
+    // ---- entity behaviour -----------------------------------------------------------------------------------------
+
+    @Override
+    protected void registerGoals() {
+        if (!floatsFreely()) goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new AttackGoal());
+        goalSelector.addGoal(2, new ChaseGoal());
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
+    }
+
+    protected boolean floatsFreely() { return false; }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide || !isAlive()) return;
+        for (int i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i]--;
+        if (gap > 0) gap--;
+        if (horizontalCollision && getTarget() != null && ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+            for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(getBoundingBox().minX - .3, getY(), getBoundingBox().minZ - .3),
+                    BlockPos.containing(getBoundingBox().maxX + .3, getBoundingBox().maxY, getBoundingBox().maxZ + .3))) {
+                if (level().getBlockState(pos).getBlock() instanceof LeavesBlock) level().destroyBlock(pos, true, this);
+            }
+        }
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
+
+    @Override
+    protected void tickDeath() {
+        deathAnim.startIfStopped(tickCount);
+        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide) begin(NONE);
+    }
+
+    @Override
+    public float getVoicePitch() { return 0.55F + random.nextFloat() * 0.1F; }
+
+    @Override
+    protected float getSoundVolume() { return 1.6F; }
+
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { playSound(SoundEvents.RAVAGER_STEP, 0.35F, 1.1F); }
+
+    private class AttackGoal extends Goal {
+        AttackGoal() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)); }
+
+        @Override
+        public boolean canUse() {
+            if (queued != NONE) return true;
+            LivingEntity target = getTarget();
+            if (gap > 0 || target == null || !target.isAlive()) return false;
+            double distance = gapTo(target);
+            boolean sees = getSensing().hasLineOfSight(target);
+            List<Integer> usable = new ArrayList<>();
+            for (int i = 0; i < attacks.length; i++) {
+                Attack a = attacks[i];
+                if (cooldowns[i] == 0 && distance >= a.min && distance <= a.max && (sees || a.max < 4) && canStart(i, target)) usable.add(i);
+            }
+            if (usable.isEmpty()) return false;
+            queued = choose(usable);
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return queued != NONE || attack() != NONE && attackTick < attacks[attack()].duration; }
+
+        @Override
+        public void start() { swap(); }
+
+        private void swap() {
+            begin(queued);
+            queued = NONE;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            if (queued != NONE) swap();
+            LivingEntity target = getTarget();
+            tickAttack(attack(), attackTick, target != null && target.isAlive() ? target : null);
+            if (attackTick != Integer.MAX_VALUE) attackTick++;
+        }
+
+        @Override
+        public void stop() {
+            begin(NONE);
+            gap = 8;
+        }
+    }
+
+    private class ChaseGoal extends MeleeAttackGoal {
+        ChaseGoal() { super(MutantMob.this, 1.0, true); }
+
+        @Override
+        public void tick() {
+            super.tick();
+            LivingEntity target = getTarget();
+            if (target != null && gapTo(target) < preferredGap() && getSensing().hasLineOfSight(target)) getNavigation().stop();
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target, double distance) {}
+    }
+
+    /** Natural spawns: monster rules, a rarity roll, and never two mutants of this mod close together. */
+    public static boolean checkSpawn(net.minecraft.world.level.ServerLevelAccessor level, BlockPos pos, net.minecraft.util.RandomSource random, int rarity) {
+        return random.nextInt(rarity) == 0 && level.getEntitiesOfClass(MutantMob.class, new AABB(pos).inflate(64)).isEmpty() && MutantExtra.spawningEnabled();
+    }
+}

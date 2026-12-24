@@ -1,0 +1,13 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:nether_wastes",
+    "minecraft:crimson_forest"
+  ],
+  "spawners": {
+    "type": "mutantextra:mutant_piglin",
+    "weight": 1,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}
