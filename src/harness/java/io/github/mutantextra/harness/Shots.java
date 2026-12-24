@@ -68,17 +68,21 @@ public class Shots {
             planned = true;
             System.out.println("[shots] GL " + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
             mc.setScreen((Screen) null);
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             plan();
             wait = 60;
         }
-        if (wait-- > 0) return;
+        if (busy || wait-- > 0) return;
         Step step = STEPS.poll();
         if (step == null) {
             mc.stop();
             return;
         }
         if (step.photo != null) Screenshot.grab(mc.gameDirectory, step.photo + ".png", mc.getMainRenderTarget(), c -> {});
-        if (step.server != null) server.execute(() -> step.server.accept(server.overworld()));
+        if (step.server != null) {
+            busy = true;
+            server.execute(() -> { try { step.server.accept(server.overworld()); } finally { busy = false; } });
+        }
         wait = step.delay;
     }
 
@@ -98,7 +102,9 @@ public class Shots {
     }
 
     private static void clear(ServerLevel level) {
-        for (Entity e : level.getAllEntities()) if (!(e instanceof ServerPlayer)) e.discard();
+        List<Entity> all = new java.util.ArrayList<>();
+        level.getAllEntities().forEach(all::add);
+        for (Entity e : all) if (e != null && !(e instanceof ServerPlayer)) e.discard();
         for (BlockPos p : BlockPos.betweenClosed(-12, -60, -6, 12, -52, 22)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
     }
 
@@ -114,13 +120,14 @@ public class Shots {
     }
 
     private static MutantMob current;
+    private static volatile boolean busy; // the server is still working on the last step
 
     /** Attack scene: camera to the side, photos at the given ticks after the attack starts. */
     private static <T extends MutantMob> void scene(String name, EntityType<T> type, int attack, double distance, boolean water, int... ticks) {
         run(4, level -> {
             clear(level);
             if (water) for (BlockPos p : BlockPos.betweenClosed(-8, -60, -5, 8, -56, 14)) level.setBlock(p, (p.getX() == -8 || p.getX() == 8 || p.getZ() == -5 || p.getZ() == 14 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
-            camera(level, water ? 6.4 : 8.5 + distance * 0.25, water ? 2.6 : 3.2, distance / 2 + (water ? 0 : 2.5), 1.4, distance / 2);
+            camera(level, water ? 6.4 : 4.5 + distance * 0.4, water ? 2.6 : 2.4, distance / 2 + (water ? 0 : 1.5), 1.4, distance / 2);
         });
         run(8, level -> {
             current = type.create(level);
@@ -163,23 +170,60 @@ public class Shots {
             current.setNoAi(true);
             level.addFreshEntity(current);
         });
-        run(33, level -> current.kill());
-        photo(name + "_death");
-        run(20, level -> {});
+        run(12, level -> current.kill());
+        photo(name + "_death_12");
+        run(10, level -> {});
+        photo(name + "_death_22");
+        run(12, level -> {});
+        photo(name + "_death_34");
+        run(12, level -> {});
     }
 
     private static void held(Item item, String name) {
         run(14, level -> {
             clear(level);
-            var stand = EntityType.ZOMBIE.create(level);
+            var stand = EntityType.HUSK.create(level);
             stand.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
             stand.setNoAi(true);
             stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
-            stand.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 9999));
             level.addFreshEntity(stand);
             camera(level, -2.2, 1.6, 2.4, 1, 0);
         });
         photo("item_" + name);
+        run(55, level -> {
+            clear(level);
+            for (ServerPlayer p : level.players()) {
+                p.setGameMode(GameType.CREATIVE);
+                p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+            }
+        });
+        photo("first_" + name);
+    }
+
+    /** Runs the vanilla spawner for a real player, just out of tracking range, and reports how rare the mutant is. */
+    private static void spawns(String biome, boolean water, EntityType<?> want) {
+        run(20, level -> {
+            clear(level);
+            level.setDayTime(18000);
+            for (ServerPlayer p : level.players()) { p.setGameMode(GameType.CREATIVE); p.teleportTo(level, 0, -60, 0, 0, 0); }
+            for (String c : List.of("forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : "air")))
+                level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), c);
+        });
+        run(5, level -> {
+            int others = 0, calls = 0, found = 0, kin = 0;
+            String usual = EntityType.getKey(want).getPath().substring(7);
+            long end = System.currentTimeMillis() + 4000;
+            while (System.currentTimeMillis() < end) {
+                calls++;
+                net.minecraft.world.level.NaturalSpawner.spawnCategoryForPosition(net.minecraft.world.entity.MobCategory.MONSTER, level, new BlockPos(104, water ? -57 : -60, 40));
+                for (Mob m : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(70, -64, 10, 136, -40, 70))) {
+                    if (m.getType() == want) found++; else others++;
+                    if (EntityType.getKey(m.getType()).getPath().equals(usual)) kin++;
+                    m.discard();
+                }
+            }
+            System.out.println("[spawn] " + biome + " " + EntityType.getKey(want) + " x" + found + " vs " + kin + " " + usual + " among " + others + " others, " + calls + " calls");
+        });
     }
 
     private static boolean wants(String name) { return MODE.equals("all") || List.of(MODE.split(",")).contains(name); }
@@ -201,8 +245,8 @@ public class Shots {
             scene("drowned_sweep", t, MutantDrowned.SWEEP, 3, false, 6, 10);
             scene("drowned_slam", t, MutantDrowned.SLAM, 9, false, 13, 26);
             scene("drowned_tridents", t, MutantDrowned.TRIDENTS, 10, false, 16);
-            scene("drowned_whirlpool", t, MutantDrowned.WHIRLPOOL, 6, true, 24);
-            scene("drowned_dash", t, MutantDrowned.DASH, 8, true, 13);
+            scene("drowned_whirlpool", t, MutantDrowned.WHIRLPOOL, 6, true, 14, 30);
+            scene("drowned_dash", t, MutantDrowned.DASH, 8, true, 9, 13);
             death("drowned", t);
         }
         if (wants("slime")) {
@@ -235,10 +279,20 @@ public class Shots {
             scene("piglin_stun", t, MutantPiglin.STUN, 7, false, 20);
             death("piglin", t);
         }
+        if (wants("spawns")) {
+            spawns("minecraft:plains", false, MutantExtra.SPIDER.get());
+            spawns("minecraft:plains", false, MutantExtra.WITCH.get());
+            spawns("minecraft:swamp", false, MutantExtra.SLIME.get());
+            spawns("minecraft:river", true, MutantExtra.DROWNED.get());
+            spawns("minecraft:ocean", true, MutantExtra.DROWNED.get());
+            spawns("minecraft:nether_wastes", false, MutantExtra.PIGLIN.get());
+        }
         if (wants("items")) {
             held(MutantExtra.DROWNED_ANCHOR.get(), "anchor");
             held(MutantExtra.GILDED_CLEAVER.get(), "cleaver");
             held(MutantExtra.WEB_SLINGER.get(), "slinger");
+            held(MutantExtra.SLIME_CORE.get(), "core");
+            held(MutantExtra.WITCH_FLASK.get(), "flask");
         }
     }
 }

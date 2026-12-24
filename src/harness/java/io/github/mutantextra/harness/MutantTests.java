@@ -109,6 +109,16 @@ public class MutantTests {
             m.setHealth(100);
             h.succeedWhen(() -> need(h, m.getHealth() >= 102 && m.getAirSupply() == m.getMaxAirSupply(), "no regeneration"));
         });
+        test("drowned_spawns_in_water", 40, h -> {
+            flood(h);
+            need(h, h.spawn(MutantExtra.DROWNED.get(), new BlockPos(10, 3, 10)).checkSpawnObstruction(h.getLevel()), "the spawner refuses water");
+            h.succeed();
+        });
+        test("creative_players_are_left_alone", 40, h -> { // the whirlpool used to drag creative players and spectators along
+            MutantDrowned m = h.spawn(MutantExtra.DROWNED.get(), new BlockPos(10, 2, 10));
+            need(h, !m.canStrike(h.makeMockPlayer()) && m.canStrike(h.makeMockSurvivalPlayer()), "wrong victims");
+            h.succeed();
+        });
         // ---- slime
         attack("slime_slap", MutantExtra.SLIME, MutantSlime.SLAP, 3, d -> {}, d -> need(d.helper, d.hurt(), "slap missed"));
         attack("slime_leap", MutantExtra.SLIME, MutantSlime.LEAP, 9, d -> {}, d -> need(d.helper, d.hurt(), "leap missed"));
@@ -171,7 +181,7 @@ public class MutantTests {
         attack("piglin_slam", MutantExtra.PIGLIN, MutantPiglin.SLAM, 3, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 981.5F, "weak slam " + d.prey.getHealth()));
         test("piglin_slam_breaks_shield", 60, h -> {
             MutantPiglin m = h.spawn(MutantExtra.PIGLIN.get(), new Vec3(10.5, 2, 5));
-            Player player = h.makeMockPlayer();
+            Player player = h.makeMockSurvivalPlayer();
             player.setPos(h.absoluteVec(new Vec3(10.5, 2, 8)));
             player.setYRot(180);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));

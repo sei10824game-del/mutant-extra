@@ -50,6 +50,9 @@ public class MutantDrowned extends MutantMob {
     }
 
     @Override
+    public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) { return level.isUnobstructed(this); } // the default refuses to spawn in water
+
+    @Override
     protected void tickAttack(int id, int tick, @Nullable LivingEntity target) {
         switch (id) {
             case SWEEP -> {

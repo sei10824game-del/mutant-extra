@@ -126,10 +126,10 @@ public class MutantExtra {
         ground(event, WITCH, 5);
         event.register(PIGLIN.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random) && !level.getBlockState(pos.below()).is(Blocks.NETHER_WART_BLOCK)
-                        && MutantMob.checkSpawn(level, pos, random, 6), SpawnPlacementRegisterEvent.Operation.REPLACE);
+                        && MutantMob.checkSpawn(level, pos, random, 2), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(DROWNED.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> level.getFluidState(pos.below()).is(FluidTags.WATER) && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
-                        && Monster.isDarkEnoughToSpawn(level, pos, random) && MutantMob.checkSpawn(level, pos, random, 200), SpawnPlacementRegisterEvent.Operation.REPLACE);
+                        && Monster.isDarkEnoughToSpawn(level, pos, random) && MutantMob.checkSpawn(level, pos, random, 150), SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     private static <T extends MutantMob> void ground(SpawnPlacementRegisterEvent event, Supplier<EntityType<T>> mutant, int rarity) {

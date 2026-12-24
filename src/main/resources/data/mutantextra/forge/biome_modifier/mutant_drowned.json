@@ -1,15 +1,9 @@
 {
   "type": "forge:add_spawns",
-  "biomes": {
-    "type": "forge:or",
-    "values": [
-      "#minecraft:is_ocean",
-      "#minecraft:is_river"
-    ]
-  },
+  "biomes": "#minecraft:is_ocean",
   "spawners": {
     "type": "mutantextra:mutant_drowned",
-    "weight": 5,
+    "weight": 1,
     "minCount": 1,
     "maxCount": 1
   }

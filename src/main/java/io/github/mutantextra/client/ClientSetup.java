@@ -8,6 +8,7 @@ import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.ThrownCleaver;
 import io.github.mutantextra.entity.TidalWave;
 import io.github.mutantextra.entity.WebShot;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -78,6 +79,18 @@ final class ClientSetup {
                 @Override
                 public RenderType renderType() { return glow; }
             });
+        }
+
+        @Override
+        public void render(T mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            // Jelly hides whatever is drawn after it, so a swallowed victim has to be drawn first to show through.
+            Minecraft mc = Minecraft.getInstance();
+            for (Entity rider : mob.getPassengers()) {
+                if (rider == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) continue;
+                Vec3 at = rider.getPosition(partial).subtract(mob.getPosition(partial));
+                entityRenderDispatcher.render(rider, at.x, at.y, at.z, rider.getViewYRot(partial), partial, pose, buffers, light);
+            }
+            super.render(mob, yaw, partial, pose, buffers, light);
         }
 
         @Override

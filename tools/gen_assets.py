@@ -83,9 +83,9 @@ MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
     'piglin': ('gilded_cleaver', [('gold_ingot', 4, 10), ('gold_block', 0, 1), ('leather', 2, 5)], 'Mutant Piglin', 'ミュータントピグリン'),
 }
 SPAWNS = {
-    'spider': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 2),
+    'spider': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 5),
     'witch': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 1),
-    'drowned': ({'type': 'forge:or', 'values': ['#minecraft:is_ocean', '#minecraft:is_river']}, 5),
+    'drowned': ('#minecraft:is_ocean', 1),
     'slime': (['minecraft:swamp', 'minecraft:mangrove_swamp'], 5),
     'piglin': (['minecraft:nether_wastes', 'minecraft:crimson_forest'], 1),
 }
@@ -101,6 +101,8 @@ def data():
         write(D / ID / f'loot_tables/entities/{full}.json', {'type': 'minecraft:entity', 'pools': pools})
         biomes, weight = SPAWNS[mob]
         write(D / ID / f'forge/biome_modifier/{full}.json', {'type': 'forge:add_spawns', 'biomes': biomes, 'spawners': {'type': f'{ID}:{full}', 'weight': weight, 'minCount': 1, 'maxCount': 1}})
+        if mob == 'drowned': # ordinary drowned are 20 times as common in rivers
+            write(D / ID / f'forge/biome_modifier/{full}_river.json', {'type': 'forge:add_spawns', 'biomes': '#minecraft:is_river', 'spawners': {'type': f'{ID}:{full}', 'weight': 10, 'minCount': 1, 'maxCount': 1}})
         write(D / 'mutantmore/mutation_type' / f'{ID}_{full}.json', {'entityType': f'minecraft:{mob}', 'resultEntityType': f'{ID}:{full}', 'screenShake': {'amount': .05, 'duration': 26, 'range': 25}, 'requiredMods': [ID]})
         write(A / f'models/item/{full}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
     for item in ('web_slinger', 'slime_core', 'witch_flask'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
@@ -108,7 +110,7 @@ def data():
         hold = lambda y, z, sc, t: {'rotation': [0, y, z], 'translation': t, 'scale': [sc, sc, sc]}
         write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{ID}:item/{item}'}, 'display': {
             'thirdperson_righthand': hold(-90, 55, s, [0, 9, 1.5]), 'thirdperson_lefthand': hold(90, -55, s, [0, 9, 1.5]),
-            'firstperson_righthand': hold(-90, 25, s * .75, [1.13, 5.2, 1.13]), 'firstperson_lefthand': hold(90, -25, s * .75, [1.13, 5.2, 1.13])}})
+            'firstperson_righthand': hold(-90, 25, .85, [1.13, 4.2, 1.13]), 'firstperson_lefthand': hold(90, -25, .85, [1.13, 4.2, 1.13])}})
     write(A / 'blockstates/sticky_web.json', {'variants': {'': {'model': 'minecraft:block/cobweb'}}})
 
     en = {'itemGroup.mutantextra': 'Mutant Extra', 'block.mutantextra.sticky_web': 'Sticky Web'}

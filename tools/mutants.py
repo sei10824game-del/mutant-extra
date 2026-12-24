@@ -37,9 +37,9 @@ def spider():
         ab.part(f'sac{i}', (o[0] + sz[0] / 2, o[1] + sz[1] / 2, o[2] + sz[2] / 2)).box(tuple(-q / 2 for q in sz), sz, sac)
     ab.part('spinneret', (0, 1, 26), (-.3, 0, 0)).box((-3, -2, 0), (6, 4, 4), plate).box((-1, -1, 4), (2, 2, 3), bone)
     for s in (-1, 1):
-        for i, (z, yaw) in enumerate(((-6, -.8), (-2, -.28), (2, .28), (6, .75))):
+        for i, (z, yaw, lift) in enumerate(((-6, -.8, .74), (-2, -.28, .62), (2, .28, .62), (6, .75, .67))):
             x = lambda a, w: a if s > 0 else -a - w
-            up = m.root.part(side(f'leg{i}', s), (7 * s, -16, z), (0, -yaw * s, -.6 * s))
+            up = m.root.part(side(f'leg{i}', s), (7 * s, -16, z), (0, -yaw * s, -lift * s))
             up.box((x(-1, 17), -2.5, -2.5), (17, 5, 5), hide, share='legu', mirror=s > 0)
             low = up.part(side(f'shin{i}', s), (15 * s, 0, 0), (0, 0, 1.75 * s))
             low.box((x(-1, 19), -2, -2), (19, 4, 4), plate, share='legl', mirror=s > 0)
@@ -199,7 +199,7 @@ def piglin():
     ar = chest.part('arm_r', (-14, -9, 0), (-.2, 0, .2)).box((-9, -5, -5), (10, 16, 10), skin).box((-10, -6, -6), (7, 6, 12), hide)
     fr = ar.part('forearm_r', (-4, 10, 0), (-.5, 0, 0)).box((-5, -1, -5), (10, 14, 10), skin).box((-5, 7, -5), (10, 4, 10), iron, inflate=.5)
     fr.part('fist_r', (0, 13, 0)).box((-5, 0, -5), (10, 6, 10), skin)
-    cl = fr.part('cleaver', (0, 16, 0), (.35, 0, 0)).box((-1.5, -1.5, -14), (3, 3, 24), hide).box((-2, -2, 9), (4, 4, 3), gold).box((-2.5, -3, -16), (5, 6, 3), gold)
+    cl = fr.part('cleaver', (0, 16, 0), (.12, 0, 0)).box((-1.5, -1.5, -14), (3, 3, 24), hide).box((-2, -2, 9), (4, 4, 3), gold).box((-2.5, -3, -16), (5, 6, 3), gold)
     notch = lambda flip: [('..........................' if i < 15 else '.._....__......_...___..')[:24][::1 if not flip else -1] for i in range(17)]
     cl.box((-1, -5, -39), (2, 17, 24), gold, decor=dict(right=notch(0), left=notch(1)))
     return m

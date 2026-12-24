@@ -15,7 +15,7 @@
   },
   "spawners": {
     "type": "mutantextra:mutant_spider",
-    "weight": 2,
+    "weight": 5,
     "minCount": 1,
     "maxCount": 1
   }

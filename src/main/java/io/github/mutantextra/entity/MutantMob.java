@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -143,7 +144,7 @@ public abstract class MutantMob extends Monster {
 
     /** Mutants smash whatever they fight, but area damage never starts brawls between monsters. */
     public boolean canStrike(Entity e) {
-        return e instanceof LivingEntity && e != this && e.isAlive() && (e == getTarget() || !(e instanceof Enemy)) && !isAlliedTo(e);
+        return e instanceof LivingEntity && e != this && e.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(e) && (e == getTarget() || !(e instanceof Enemy)) && !isAlliedTo(e);
     }
 
     protected boolean hit(LivingEntity e, float power) {

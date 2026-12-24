@@ -15,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Lobbed slime that bursts into a slowing, stinging puddle. */
 public class AcidGlob extends ThrowableItemProjectile {
@@ -35,7 +36,8 @@ public class AcidGlob extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (level().isClientSide) return;
-        AreaEffectCloud puddle = new AreaEffectCloud(level(), getX(), getY(), getZ());
+        Vec3 at = result instanceof EntityHitResult hit ? hit.getEntity().position() : result.getLocation(); // at the victim's feet, not in the air where the glob struck
+        AreaEffectCloud puddle = new AreaEffectCloud(level(), at.x, at.y, at.z);
         if (getOwner() instanceof LivingEntity owner) puddle.setOwner(owner);
         puddle.setParticle(ParticleTypes.ITEM_SLIME);
         puddle.setRadius(2);
