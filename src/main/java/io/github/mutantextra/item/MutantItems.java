@@ -1,8 +1,20 @@
 package io.github.mutantextra.item;
 
+import io.github.mutantextra.MutantExtra;
+import io.github.mutantextra.entity.MutantMagmaCube;
+import io.github.mutantextra.entity.Shard;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.ForgeEventFactory;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
-import io.github.mutantextra.entity.IceSpike;
+import io.github.mutantextra.entity.Spike;
 import io.github.mutantextra.entity.MutantGuardian;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.ThrownCleaver;
@@ -293,7 +305,7 @@ public final class MutantItems {
             if (!player.isShiftKeyDown()) return super.use(level, player, hand);
             ItemStack stack = player.getItemInHand(hand);
             if (level instanceof ServerLevel server) {
-                IceSpike.line(server, player, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(1.6)), player.getYRot(), 14, 8);
+                Spike.line(MutantExtra.ICE_SPIKE.get(), server, player, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(1.6)), player.getYRot(), 14, 8);
                 play(level, player, SoundEvents.PLAYER_HURT_FREEZE, 0.6F);
                 player.getCooldowns().addCooldown(this, 80);
                 stack.hurtAndBreak(2, player, p -> p.broadcastBreakEvent(hand));
@@ -304,6 +316,113 @@ public final class MutantItems {
         @Override
         public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** Mutant Silverfish: a pickaxe that eats three by three blocks, one by one while sneaking; use it to fling stone scales. */
+    public static class Stonegnawer extends PickaxeItem {
+        private static boolean gnawing; // breaking a neighbour ends up in mineBlock again
+
+        public Stonegnawer() { super(Tiers.DIAMOND, 1, -2.8F, new Properties().durability(1400).rarity(Rarity.RARE)); }
+
+        @Override
+        public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity user) {
+            super.mineBlock(stack, level, state, pos, user);
+            float hardness = state.getDestroySpeed(level, pos);
+            if (gnawing || !(user instanceof ServerPlayer player) || player.isShiftKeyDown() || hardness <= 0 || !stack.isCorrectToolForDrops(state)) return true;
+            Direction.Axis axis = Direction.getNearest(player.getLookAngle().x, player.getLookAngle().y, player.getLookAngle().z).getAxis();
+            gnawing = true;
+            try {
+                for (BlockPos p : BlockPos.betweenClosed(pos.offset(axis == Direction.Axis.X ? 0 : -1, axis == Direction.Axis.Y ? 0 : -1, axis == Direction.Axis.Z ? 0 : -1),
+                        pos.offset(axis == Direction.Axis.X ? 0 : 1, axis == Direction.Axis.Y ? 0 : 1, axis == Direction.Axis.Z ? 0 : 1))) {
+                    BlockState other = level.getBlockState(p);
+                    float speed = other.getDestroySpeed(level, p);
+                    // nothing much harder than the block the player worked on, so stone cannot be used to skip obsidian
+                    if (!p.equals(pos) && !stack.isEmpty() && speed > 0 && speed <= hardness + 1.5F && stack.isCorrectToolForDrops(other)) player.gameMode.destroyBlock(p.immutable());
+                }
+            } finally {
+                gnawing = false;
+            }
+            return true;
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!level.isClientSide) {
+                for (int i = -2; i <= 2; i++) shoot(MutantExtra.SCALE.get(), level, player, i * 9, 1.8F);
+                play(level, player, SoundEvents.DEEPSLATE_TILES_BREAK, 1);
+                player.getCooldowns().addCooldown(this, 30);
+                stack.hurtAndBreak(2, player, p -> p.broadcastBreakEvent(hand));
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static void shoot(EntityType<Shard> type, Level level, Player player, float yaw, float speed) {
+        Shard shard = new Shard(type, level, player);
+        shard.setPos(player.getEyePosition().add(0, -0.3, 0));
+        shard.shootFromRotation(player, player.getXRot(), player.getYRot() + yaw, 0, speed, 0.5F);
+        level.addFreshEntity(shard);
+    }
+
+    /** Mutant Endermite: step through space and cut whatever stood in between; sneak to send others away instead. */
+    public static class RiftScythe extends Trophy {
+        private static final double RANGE = 10;
+
+        public RiftScythe() { super(500, 40, 9, 1.4); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                shoot(MutantExtra.RIFT_ORB.get(), level, player, 0, 1.5F);
+                play(level, player, SoundEvents.SHULKER_SHOOT, 0.8F);
+                return 60;
+            }
+            Vec3 from = player.position(), eye = player.getEyePosition(), look = player.getLookAngle();
+            double reach = MutantGuardian.beamEnd(player, eye, look, RANGE).distanceTo(eye);
+            while (reach > 0.5 && !level.noCollision(player, player.getBoundingBox().move(look.scale(reach)))) reach -= 0.25;
+            if (reach <= 0.5) return 10;
+            Vec3 to = from.add(look.scale(reach));
+            var event = ForgeEventFactory.onEnderTeleport(player, to.x, to.y, to.z);
+            if (event.isCanceled()) return 10;
+            MutantGuardian.beam(player, eye, look, reach, e -> e != player && e.isAlive() && !player.isAlliedTo(e), e -> e.hurt(level.damageSources().playerAttack(player), 9));
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 40, 0.3, 0.6, 0.3, 0.05);
+            player.stopRiding();
+            player.teleportTo(event.getTargetX(), event.getTargetY(), event.getTargetZ());
+            player.resetFallDistance();
+            play(level, player, SoundEvents.ENDERMAN_TELEPORT, 1.3F);
+            return cooldown();
+        }
+    }
+
+    /** Mutant Magma Cube: punch the ground and it answers in a line; sneak to erupt in every direction. */
+    public static class VolcanicGauntlet extends Trophy {
+        public VolcanicGauntlet() { super(420, 50, 8, 1.2); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            Vec3 at = player.position();
+            if (player.isShiftKeyDown()) {
+                for (int i = 0; i < 12; i++) MutantMagmaCube.bomb(level, player, at.add(0, 2, 0), at.add(new Vec3(3 + i % 3 * 1.8, 0, 0).yRot(i * Mth.TWO_PI / 12)), 26);
+                player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
+                play(level, player, SoundEvents.FIRECHARGE_USE, 0.5F);
+                return 200;
+            }
+            Spike.line(MutantExtra.MAGMA_SPIKE.get(), level, player, at.add(Vec3.directionFromRotation(0, player.getYRot()).scale(1.6)), player.getYRot(), 12, 9);
+            play(level, player, SoundEvents.GENERIC_EXPLODE, 1.4F);
+            return cooldown();
+        }
+
+        @Override
+        public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+            target.setSecondsOnFire(5);
+            return super.hurtEnemy(stack, target, attacker);
         }
     }
 }

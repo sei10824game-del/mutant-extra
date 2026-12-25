@@ -1,0 +1,16 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": {
+    "type": "forge:or",
+    "values": [
+      "#minecraft:is_mountain",
+      "#minecraft:is_hill"
+    ]
+  },
+  "spawners": {
+    "type": "mutantextra:mutant_silverfish",
+    "weight": 5,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

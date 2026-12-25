@@ -59,7 +59,14 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         float breath = Mth.sin(age * 0.09F);
         m.part("body").y += breath * 0.5F;
         m.part("abdomen").xRot += breath * 0.035F;
-        for (int i = 0; i < 4; i++) {
+        crawl(m, 4, swing, amount);
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fang_r" : "fang_l").xRot += Mth.sin(age * 0.25F + s) * 0.07F;
+        for (int i = 0; i < 5; i++) pulse(m.part("sac" + i), 1 + Mth.sin(age * 0.15F + i * 1.7F) * 0.07F);
+    }
+
+    /** Any number of leg pairs, stepping one after another. */
+    private static void crawl(MutantModel<?> m, int pairs, float swing, float amount) {
+        for (int i = 0; i < pairs; i++) {
             for (int s = -1; s <= 1; s += 2) {
                 String side = s < 0 ? "_r" : "_l";
                 float phase = swing * 1.1F + i * Mth.HALF_PI + (s > 0 ? Mth.PI : 0);
@@ -69,8 +76,6 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
                 m.part("shin" + i + side).zRot += Math.max(0, Mth.sin(phase)) * 0.35F * amount * s;
             }
         }
-        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fang_r" : "fang_l").xRot += Mth.sin(age * 0.25F + s) * 0.07F;
-        for (int i = 0; i < 5; i++) pulse(m.part("sac" + i), 1 + Mth.sin(age * 0.15F + i * 1.7F) * 0.07F);
     }
 
     private static void biped(MutantModel<?> m, float swing, float amount, float age, float pace) {
@@ -204,6 +209,51 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("flap_f").xRot -= Math.abs(Mth.cos(swing * 0.6F)) * 0.6F * amount;
         m.part("flap_b").xRot += Math.abs(Mth.cos(swing * 0.6F)) * 0.6F * amount;
         pulse(m.part("heart"), 1 + Mth.sin(age * 0.13F) * 0.1F);
+    }
+
+    static void silverfish(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        crawl(m, 4, swing, amount);
+        m.part("body").y += Mth.sin(age * 0.1F) * 0.4F;
+        m.part("body").yRot += Mth.sin(swing * 0.9F) * 0.07F * amount;
+        for (int i = 1; i < 4; i++) m.part("seg" + i).yRot += Mth.sin(swing * 0.9F - i * 0.9F) * 0.2F * amount + Mth.sin(age * 0.07F - i * 0.8F) * 0.04F;
+        for (int i = 0; i < 3; i++) m.part("cerci" + i).yRot += Mth.sin(age * 0.13F + i * 2) * 0.1F;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("ant" + side).xRot += Mth.sin(age * 0.17F + s) * 0.12F;
+            m.part("ant2" + side).xRot += Mth.sin(age * 0.17F + s - 0.8F) * 0.2F;
+            m.part("jaw" + side).yRot += Mth.sin(age * 0.2F) * 0.08F * s;
+        }
+    }
+
+    static void endermite(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        crawl(m, 3, swing, amount);
+        float breath = Mth.sin(age * 0.1F);
+        m.part("body").y += breath * 0.5F;
+        m.part("thorax").xRot += breath * 0.03F + 0.08F * amount;
+        for (int i = 1; i < 4; i++) {
+            m.part("seg" + i).xRot += Mth.sin(age * 0.09F - i * 0.7F) * 0.05F;
+            m.part("seg" + i).yRot += Mth.sin(age * 0.06F - i * 0.6F) * 0.06F;
+        }
+        m.part("orb").yRot += age * 0.06F;
+        m.part("orb").zRot += age * 0.04F;
+        pulse(m.part("orb"), 1 + Mth.sin(age * 0.2F) * 0.08F);
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("claw" + side).xRot += Mth.sin(age * 0.1F + s) * 0.06F + Mth.cos(swing * 0.8F) * 0.2F * amount * s;
+            m.part("jaw" + side).zRot += Mth.sin(age * 0.3F) * 0.1F * s;
+        }
+    }
+
+    /** The layers drift apart in the air and clap together on landing, like those of the vanilla cube. */
+    static void magmaCube(MutantModel<?> m, io.github.mutantextra.entity.MutantMagmaCube mob, float swing, float amount, float age) {
+        float squish = Mth.lerp(Mth.frac(age), mob.squishO, mob.squish);
+        for (int i = 1; i < 5; i++) m.part("lay" + i).y -= Math.max(0, squish) * 4 + Math.max(0, Mth.sin(age * 0.1F - i * 0.5F)) * 0.7F;
+        float flat = 1 + Math.min(0, squish) * 0.35F;
+        m.root.yScale = flat;
+        m.root.xScale = m.root.zScale = 1 / Mth.sqrt(flat);
+        m.part("lava").y += Mth.sin(age * 0.15F) * 0.8F;
+        m.part("arm_r").zRot += 0.06F + Mth.sin(age * 0.08F) * 0.05F + Math.max(0, squish) * 0.6F;
+        m.part("arm_l").zRot -= 0.06F + Mth.sin(age * 0.08F + 1) * 0.05F + Math.max(0, squish) * 0.6F;
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

@@ -37,7 +37,7 @@ public class MutantPiglin extends MutantMob {
     public static final int CLEAVE = 0, SLAM = 1, CHARGE = 2, THROW = 3, WARCRY = 4, ADMIRE = 5, STUN = 6;
     private static final EntityDataAccessor<Boolean> UNARMED = SynchedEntityData.defineId(MutantPiglin.class, EntityDataSerializers.BOOLEAN);
 
-    private final Set<Entity> gored = new HashSet<>();
+    private final Set<LivingEntity> gored = new HashSet<>();
     private Vec3 chargeDir = Vec3.ZERO;
     private int rearmTimer;
 
@@ -97,15 +97,8 @@ public class MutantPiglin extends MutantMob {
                     chargeDir = forward();
                     gored.clear();
                 } else if (tick < 50) {
-                    setDeltaMovement(chargeDir.x * 0.62, getDeltaMovement().y, chargeDir.z * 0.62);
-                    hasImpulse = true;
+                    ram(chargeDir, 0.62, gored, 1.2F, 0.95, SoundEvents.HOGLIN_ATTACK);
                     if (tick % 4 == 0) sound(SoundEvents.RAVAGER_STEP, 1.5F, 0.8F);
-                    for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.7, 0, 0.7), this::canStrike)) {
-                        if (gored.add(e) && hit(e, 1.2F)) {
-                            push(e, chargeDir, 0.7, 0.95);
-                            sound(SoundEvents.HOGLIN_ATTACK, 2, 0.6F);
-                        }
-                    }
                     if (horizontalCollision && tick > 16) {
                         sound(SoundEvents.ANVIL_LAND, 1.5F, 0.4F);
                         particles(ParticleTypes.CRIT, position().add(0, 2.6, 0), 30, 0.6, 0.3);

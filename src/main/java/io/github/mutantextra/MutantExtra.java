@@ -7,9 +7,13 @@ import io.github.mutantextra.entity.MutantGhast;
 import io.github.mutantextra.entity.MutantGuardian;
 import io.github.mutantextra.entity.MutantStray;
 import io.github.mutantextra.entity.Shard;
-import io.github.mutantextra.entity.IceSpike;
+import io.github.mutantextra.entity.Spike;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.MutantPiglin;
+import io.github.mutantextra.entity.Brood;
+import io.github.mutantextra.entity.MutantEndermite;
+import io.github.mutantextra.entity.MutantMagmaCube;
+import io.github.mutantextra.entity.MutantSilverfish;
 import io.github.mutantextra.entity.MutantSlime;
 import io.github.mutantextra.entity.MutantSpider;
 import io.github.mutantextra.entity.MutantWitch;
@@ -72,6 +76,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantGhast>> GHAST = mutant("mutant_ghast", MutantGhast::new, 4, 4.4F, 0xE6E5E8, 0xFF8A24);
     public static final RegistryObject<EntityType<MutantGuardian>> GUARDIAN = mutant("mutant_guardian", MutantGuardian::new, 2.9F, 2.8F, 0x387264, 0xE0342E);
     public static final RegistryObject<EntityType<MutantStray>> STRAY = mutant("mutant_stray", MutantStray::new, 1.4F, 3.5F, 0x455462, 0xA3D8F5);
+    public static final RegistryObject<EntityType<MutantSilverfish>> SILVERFISH = mutant("mutant_silverfish", MutantSilverfish::new, 2.1F, 1.5F, 0x777F86, 0x5D7A3A);
+    public static final RegistryObject<EntityType<MutantEndermite>> ENDERMITE = mutant("mutant_endermite", MutantEndermite::new, 1.6F, 2.3F, 0x251537, 0xE58CFF);
+    public static final RegistryObject<EntityType<MutantMagmaCube>> MAGMA_CUBE = mutant("mutant_magma_cube", MutantMagmaCube::new, 2.6F, 2.9F, 0x42241C, 0xFF8A1E);
 
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
@@ -79,7 +86,12 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<HexBolt>> HEX_BOLT = projectile("hex_bolt", HexBolt::new, 0.45F, 0.45F);
     public static final RegistryObject<EntityType<Shard>> SPINE = projectile("spine", Shard::new, 0.35F, 0.35F);
     public static final RegistryObject<EntityType<Shard>> TEAR = projectile("scalding_tear", Shard::new, 0.35F, 0.35F);
-    public static final RegistryObject<EntityType<IceSpike>> ICE_SPIKE = projectile("ice_spike", IceSpike::new, 0.8F, 1.7F);
+    public static final RegistryObject<EntityType<Spike>> ICE_SPIKE = projectile("ice_spike", Spike::new, 0.8F, 1.7F);
+    public static final RegistryObject<EntityType<Spike>> MAGMA_SPIKE = projectile("magma_spike", Spike::new, 0.8F, 1.7F);
+    public static final RegistryObject<EntityType<Spike>> RIFT_SPIKE = projectile("rift_spike", Spike::new, 0.8F, 1.7F);
+    public static final RegistryObject<EntityType<Shard>> SCALE = projectile("scale", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<Shard>> RIFT_ORB = projectile("rift_orb", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> MAGMA_BOMB = projectile("magma_bomb", Shard::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<ThrownCleaver>> THROWN_CLEAVER = projectile("thrown_cleaver", ThrownCleaver::new, 1, 0.6F);
 
     public static final RegistryObject<Item> WEB_SLINGER = ITEMS.register("web_slinger", MutantItems.WebSlinger::new);
@@ -90,6 +102,9 @@ public class MutantExtra {
     public static final RegistryObject<Item> WAILING_HEART = ITEMS.register("wailing_heart", MutantItems.WailingHeart::new);
     public static final RegistryObject<Item> ABYSSAL_EYE = ITEMS.register("abyssal_eye", MutantItems.AbyssalEye::new);
     public static final RegistryObject<Item> GLACIAL_BOW = ITEMS.register("glacial_bow", MutantItems.GlacialBow::new);
+    public static final RegistryObject<Item> STONEGNAWER = ITEMS.register("stonegnawer", MutantItems.Stonegnawer::new);
+    public static final RegistryObject<Item> RIFT_SCYTHE = ITEMS.register("rift_scythe", MutantItems.RiftScythe::new);
+    public static final RegistryObject<Item> VOLCANIC_GAUNTLET = ITEMS.register("volcanic_gauntlet", MutantItems.VolcanicGauntlet::new);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -115,6 +130,8 @@ public class MutantExtra {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CONFIG);
         MinecraftForge.EVENT_BUS.addListener(MutantItems.SlimeCore::onFall);
         MinecraftForge.EVENT_BUS.addListener(MutantExtra::keepPreyInside);
+        MinecraftForge.EVENT_BUS.addListener(Brood::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(Brood::onTick);
         MinecraftForge.EVENT_BUS.addListener(MutantExtra::mutateGuardian);
         if (ModList.get().isLoaded(ChemicalXCompat.MOD)) MinecraftForge.EVENT_BUS.addListener(ChemicalXCompat::onJoin);
     }
@@ -142,6 +159,9 @@ public class MutantExtra {
         event.put(GHAST.get(), MutantGhast.attributes().build());
         event.put(GUARDIAN.get(), MutantGuardian.attributes().build());
         event.put(STRAY.get(), MutantStray.attributes().build());
+        event.put(SILVERFISH.get(), MutantSilverfish.attributes().build());
+        event.put(ENDERMITE.get(), MutantEndermite.attributes().build());
+        event.put(MAGMA_CUBE.get(), MutantMagmaCube.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -149,6 +169,12 @@ public class MutantExtra {
         ground(event, SPIDER, 1);
         ground(event, SLIME, 3);
         ground(event, WITCH, 5);
+        ground(event, ENDERMITE, 5);
+        event.register(SILVERFISH.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // caves only
+                (type, level, reason, pos, random) -> Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && (reason == MobSpawnType.SPAWNER || !level.canSeeSky(pos))
+                        && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(MAGMA_CUBE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random) && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(STRAY.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && (reason == MobSpawnType.SPAWNER || level.canSeeSky(pos))
                         && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);

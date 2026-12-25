@@ -1,5 +1,6 @@
 package io.github.mutantextra.entity;
 
+import io.github.mutantextra.MutantExtra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -62,7 +63,7 @@ public class MutantStray extends MutantMob {
                 if (tick < 12) face(target, 20);
                 if (tick == 3) sound(SoundEvents.PLAYER_HURT_FREEZE, 2, 0.5F);
                 if (tick == 14 && level() instanceof ServerLevel server) {
-                    for (int i = -1; i <= 1; i++) IceSpike.line(server, this, position().add(Vec3.directionFromRotation(0, getYRot() + i * 22).scale(1.8)), getYRot() + i * 22, i == 0 ? 15 : 10, 9);
+                    for (int i = -1; i <= 1; i++) Spike.line(MutantExtra.ICE_SPIKE.get(), server, this, position().add(Vec3.directionFromRotation(0, getYRot() + i * 22).scale(1.8)), getYRot() + i * 22, i == 0 ? 15 : 10, 9);
                     sound(SoundEvents.ANVIL_LAND, 1, 0.5F);
                     sound(SoundEvents.GLASS_BREAK, 2.5F, 0.5F);
                 }
@@ -88,7 +89,7 @@ public class MutantStray extends MutantMob {
             case BASH -> {
                 if (tick < 7) face(target, 20);
                 if (tick == 8) {
-                    strike(ahead(2, 1.6), 2.4, 1, 1.5, 0.3, e -> IceSpike.chill(e, 80));
+                    strike(ahead(2, 1.6), 2.4, 1, 1.5, 0.3, e -> Spike.chill(e, 80));
                     particles(ParticleTypes.SWEEP_ATTACK, ahead(2.2, 1.6), 2, 0.5, 0);
                     sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.6F);
                 }
@@ -110,7 +111,7 @@ public class MutantStray extends MutantMob {
                 for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(BLIZZARD_RADIUS), this::canStrike)) {
                     if (gapTo(e) > BLIZZARD_RADIUS || !hasLineOfSight(e)) continue;
                     if (!e.hurt(frost, 3)) continue;
-                    IceSpike.chill(e, 60);
+                    Spike.chill(e, 60);
                     push(e, position().subtract(e.position()), 0.35, 0); // the wind spins inwards, otherwise every hit would knock the victim out of it
                 }
             }

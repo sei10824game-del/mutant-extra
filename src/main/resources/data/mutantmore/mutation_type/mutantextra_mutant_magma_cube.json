@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:magma_cube",
+  "resultEntityType": "mutantextra:mutant_magma_cube",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

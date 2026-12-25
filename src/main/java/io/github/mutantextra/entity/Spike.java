@@ -21,16 +21,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** A pillar of ice that waits, bursts out of the ground and shatters. Usually part of a line. */
-public class IceSpike extends Projectile {
+/** A pillar of ice, magma or rift crystal that waits, bursts out of the ground and shatters. Usually part of a line. */
+public class Spike extends Projectile {
     public static final int LIFE = 26;
-    private static final EntityDataAccessor<Integer> DELAY = SynchedEntityData.defineId(IceSpike.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DELAY = SynchedEntityData.defineId(Spike.class, EntityDataSerializers.INT);
     private float damage;
 
-    public IceSpike(EntityType<? extends IceSpike> type, Level level) { super(type, level); }
+    public Spike(EntityType<? extends Spike> type, Level level) { super(type, level); }
 
     /** Spikes marching away from {@code from}, one block and one tick after another, following the ground up and down. */
-    public static void line(ServerLevel level, LivingEntity owner, Vec3 from, float yaw, int count, float damage) {
+    public static void line(EntityType<Spike> type, ServerLevel level, LivingEntity owner, Vec3 from, float yaw, int count, float damage) {
         Vec3 step = Vec3.directionFromRotation(0, yaw).scale(1.15);
         double y = from.y;
         for (int i = 0; i < count; i++) {
@@ -41,7 +41,7 @@ public class IceSpike extends Projectile {
             }
             if (Double.isNaN(floor)) return;
             y = floor;
-            IceSpike spike = new IceSpike(MutantExtra.ICE_SPIKE.get(), level);
+            Spike spike = new Spike(type, level);
             spike.setOwner(owner);
             spike.damage = damage;
             spike.entityData.set(DELAY, i);
@@ -49,6 +49,10 @@ public class IceSpike extends Projectile {
             level.addFreshEntity(spike);
         }
     }
+
+    private boolean isMagma() { return getType() == MutantExtra.MAGMA_SPIKE.get(); }
+
+    private boolean isRift() { return getType() == MutantExtra.RIFT_SPIKE.get(); }
 
     /** Ticks since it broke the surface, negative while still waiting. */
     public int age() { return tickCount - entityData.get(DELAY); }
@@ -61,13 +65,15 @@ public class IceSpike extends Projectile {
         super.tick();
         if (!(level() instanceof ServerLevel server)) return;
         if (age() == 2) {
-            playSound(SoundEvents.GLASS_BREAK, 0.7F, 0.6F + random.nextFloat() * 0.3F);
+            playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F);
             shatter(server, 8);
             Entity owner = getOwner();
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.35, 0, 0.35), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)) && !(owner != null && owner.isPassengerOfSameVehicle(x)))) {
                 if (e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), damage)) {
                     MutantMob.push(e, e.position().subtract(position()), 0.25, 0.55);
-                    chill(e, 100);
+                    if (isMagma()) e.setSecondsOnFire(5);
+                    else if (isRift()) e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
+                    else chill(e, 100);
                 }
             }
         } else if (age() > LIFE) {
@@ -82,7 +88,7 @@ public class IceSpike extends Projectile {
         if (e.canFreeze()) e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() * 2, e.getTicksFrozen() + ticks));
     }
 
-    private void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
+    private void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {

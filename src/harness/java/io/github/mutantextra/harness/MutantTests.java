@@ -1,9 +1,17 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantSilverfish;
+import io.github.mutantextra.entity.MutantEndermite;
+import io.github.mutantextra.entity.MutantMagmaCube;
+import io.github.mutantextra.entity.Shard;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.entity.monster.Endermite;
+import net.minecraft.world.entity.projectile.Snowball;
 import io.github.mutantextra.entity.MutantGhast;
 import io.github.mutantextra.entity.MutantGuardian;
 import io.github.mutantextra.entity.MutantStray;
-import io.github.mutantextra.entity.IceSpike;
+import io.github.mutantextra.entity.Spike;
 import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.monster.Guardian;
@@ -86,6 +94,14 @@ public class MutantTests {
         });
     }
 
+    private static Mob sturdy(GameTestHelper h, EntityType<? extends Mob> type, Vec3 at) {
+        Mob prey = h.spawn(type, at);
+        prey.removeAllGoals(g -> true);
+        prey.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        prey.setHealth(1000);
+        return prey;
+    }
+
     private static void flood(GameTestHelper h) {
         for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 19, 7, 19)) h.setBlock(p, Blocks.WATER);
     }
@@ -162,6 +178,109 @@ public class MutantTests {
             m.hurt(h.getLevel().damageSources().arrow(EntityType.ARROW.create(h.getLevel()), null), 10);
             need(h, before - m.getHealth() == 5, "arrows should do half damage");
             h.succeed();
+        });
+        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.VILLAGER, EntityType.ZOMBIE, EntityType.IRON_GOLEM)) {
+            for (boolean magma : new boolean[]{false, true}) test((magma ? "magma_cube" : "slime") + "_young_hurt_" + type.toShortString(), 600, h -> {
+                Mob prey = sturdy(h, type, new Vec3(10.5, 2, 8));
+                MutantMob m = magma ? h.spawn(MutantExtra.MAGMA_CUBE.get(), new Vec3(10.5, 2, 5)) : h.spawn(MutantExtra.SLIME.get(), new Vec3(10.5, 2, 5));
+                m.setTarget(prey);
+                m.hurt(h.getLevel().damageSources().generic(), 80);
+                m.discard();
+                h.succeedWhen(() -> need(h, prey.getHealth() < 1000, "the young are harmless"));
+            });
+        }
+        test("ordinary_slimes_stay_harmless", 120, h -> {
+            Mob prey = sturdy(h, EntityType.COW, new Vec3(10.5, 2, 6));
+            Slime slime = h.spawn(EntityType.SLIME, new Vec3(10.5, 2, 5));
+            slime.setSize(2, true);
+            slime.setTarget(prey);
+            h.runAtTickTime(110, () -> { need(h, prey.getHealth() == 1000, "ordinary slimes must not change"); h.succeed(); });
+        });
+        // ---- silverfish
+        attack("silverfish_bite", MutantExtra.SILVERFISH, MutantSilverfish.BITE, 3, d -> {}, d -> need(d.helper, d.hurt(), "bite missed"));
+        attack("silverfish_scales", MutantExtra.SILVERFISH, MutantSilverfish.SCALES, 10, d -> {}, d -> need(d.helper, d.hurt(), "scales missed"));
+        test("silverfish_burrow", 140, h -> {
+            Duel<MutantSilverfish> d = duel(h, MutantExtra.SILVERFISH.get(), 10);
+            d.mutant.queueAttack(MutantSilverfish.BURROW);
+            h.runAtTickTime(25, () -> {
+                float before = d.mutant.getHealth();
+                d.mutant.hurt(h.getLevel().damageSources().generic(), 10);
+                need(h, d.mutant.isBurrowed() && d.mutant.getHealth() == before, "can be hit under the ground");
+            });
+            h.succeedWhen(() -> need(h, d.hurt() && d.prey.getDeltaMovement().y > 0.5 && !d.mutant.isBurrowed(), "did not erupt below the prey"));
+        });
+        attack("silverfish_roll", MutantExtra.SILVERFISH, MutantSilverfish.ROLL, 8, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getHealth() < 991, "roll missed"));
+        test("silverfish_flips_at_walls", 140, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(5, 2, 12, 16, 6, 12)) h.setBlock(p, Blocks.STONE);
+            Duel<MutantSilverfish> d = duel(h, MutantExtra.SILVERFISH.get(), 9);
+            d.prey.discard();
+            d.mutant.queueAttack(MutantSilverfish.ROLL);
+            h.succeedWhen(() -> {
+                need(h, d.mutant.attack() == MutantSilverfish.FLIPPED, "not flipped");
+                float before = d.mutant.getHealth();
+                d.mutant.hurt(h.getLevel().damageSources().magic(), 10);
+                need(h, before - d.mutant.getHealth() == 20, "belly not soft: " + (before - d.mutant.getHealth()));
+            });
+        });
+        test("silverfish_swarm", 60, h -> {
+            h.setBlock(new BlockPos(8, 2, 5), Blocks.INFESTED_STONE);
+            Duel<MutantSilverfish> d = duel(h, MutantExtra.SILVERFISH.get(), 9);
+            d.mutant.queueAttack(MutantSilverfish.SWARM);
+            h.succeedWhen(() -> { need(h, d.near(Silverfish.class).size() >= 4, "swarm size " + d.near(Silverfish.class).size()); h.assertBlockPresent(Blocks.AIR, 8, 2, 5); });
+        });
+        // ---- endermite
+        attack("endermite_slash", MutantExtra.ENDERMITE, MutantEndermite.SLASH, 2.5, d -> {}, d -> need(d.helper, d.hurt(), "slash missed"));
+        attack("endermite_blink", MutantExtra.ENDERMITE, MutantEndermite.BLINK, 11, d -> d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0), d -> need(d.helper, d.hurt() && d.gap() < 4, "blink failed, gap " + d.gap()));
+        test("endermite_orbs", 140, h -> {
+            Duel<MutantEndermite> d = duel(h, MutantExtra.ENDERMITE.get(), 9);
+            Vec3 start = d.prey.position();
+            d.mutant.queueAttack(MutantEndermite.ORBS);
+            h.succeedWhen(() -> need(h, d.hurt() && d.prey.position().distanceTo(start) > 1, "prey still in place"));
+        });
+        attack("endermite_spikes", MutantExtra.ENDERMITE, MutantEndermite.SPIKES, 5, d -> {}, d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.LEVITATION), "spikes missed"));
+        attack("endermite_swarm", MutantExtra.ENDERMITE, MutantEndermite.SWARM, 9, d -> {}, d -> need(d.helper, d.near(Endermite.class).size() == 4, "swarm size " + d.near(Endermite.class).size()));
+        test("endermite_hates_water", 60, h -> {
+            flood(h);
+            MutantEndermite m = h.spawn(MutantExtra.ENDERMITE.get(), new BlockPos(10, 2, 10));
+            h.runAtTickTime(30, () -> {
+                need(h, m.getHealth() < m.getMaxHealth(), "water does not hurt");
+                Vec3 at = m.position();
+                for (int i = 0; i < 12; i++) m.hurt(h.getLevel().damageSources().arrow(EntityType.ARROW.create(h.getLevel()), null), 1);
+                need(h, m.position().equals(at), "blinks although it is wet");
+                h.succeed();
+            });
+        });
+        test("endermite_dodges_arrows", 40, h -> {
+            MutantEndermite m = h.spawn(MutantExtra.ENDERMITE.get(), new BlockPos(10, 2, 10));
+            int dodged = 0;
+            for (int i = 0; i < 40; i++) {
+                Vec3 at = m.position();
+                m.setHealth(m.getMaxHealth());
+                m.invulnerableTime = 0;
+                m.hurt(h.getLevel().damageSources().arrow(EntityType.ARROW.create(h.getLevel()), null), 5);
+                if (!m.position().equals(at)) { dodged++; need(h, m.getHealth() == m.getMaxHealth(), "hurt although it dodged"); }
+            }
+            need(h, dodged > 5 && dodged < 35, "dodged " + dodged + " of 40");
+            h.succeed();
+        });
+        // ---- magma cube
+        attack("magma_cube_smash", MutantExtra.MAGMA_CUBE, MutantMagmaCube.SMASH, 3, d -> {}, d -> need(d.helper, d.hurt() && d.prey.isOnFire(), "smash missed"));
+        attack("magma_cube_leap", MutantExtra.MAGMA_CUBE, MutantMagmaCube.LEAP, 9, d -> {}, d -> need(d.helper, d.hurt() && d.near(Spike.class).size() > 8, "leap missed"));
+        attack("magma_cube_erupt", MutantExtra.MAGMA_CUBE, MutantMagmaCube.ERUPT, 9, d -> d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0), d -> need(d.helper, d.hurt() && d.prey.isOnFire(), "no bomb hit"));
+        attack("magma_cube_spikes", MutantExtra.MAGMA_CUBE, MutantMagmaCube.SPIKES, 8, d -> {}, d -> need(d.helper, d.hurt() && d.prey.isOnFire(), "spikes missed"));
+        test("magma_cube_cools", 60, h -> {
+            MutantMagmaCube m = h.spawn(MutantExtra.MAGMA_CUBE.get(), new BlockPos(10, 2, 10));
+            m.hurt(h.getLevel().damageSources().lava(), 10);
+            need(h, m.getHealth() == m.getMaxHealth(), "lava hurts");
+            Snowball ball = new Snowball(h.getLevel(), 0, 0, 0);
+            for (int i = 0; i < 4; i++) m.hurt(h.getLevel().damageSources().thrown(ball, null), 0);
+            h.runAtTickTime(5, () -> { need(h, m.attack() == MutantMob.NONE && m.getHealth() < m.getMaxHealth(), "sets too early or snow does nothing"); m.hurt(h.getLevel().damageSources().thrown(ball, null), 0); });
+            h.runAtTickTime(10, () -> { need(h, m.attack() == MutantMagmaCube.COOLED, "did not set"); h.succeed(); });
+        });
+        test("magma_cube_sets_in_water", 120, h -> {
+            flood(h);
+            MutantMagmaCube m = h.spawn(MutantExtra.MAGMA_CUBE.get(), new BlockPos(10, 2, 10));
+            h.succeedWhen(() -> need(h, m.attack() == MutantMagmaCube.COOLED, "water does nothing"));
         });
         // ---- witch
         attack("witch_claw", MutantExtra.WITCH, MutantWitch.CLAW, 2, d -> {}, d -> need(d.helper, d.hurt(), "claw missed"));
@@ -317,7 +436,7 @@ public class MutantTests {
         });
         // ---- stray
         attack("stray_volley", MutantExtra.STRAY, MutantStray.VOLLEY, 12, d -> {}, d -> need(d.helper, d.prey.getHealth() < 990 && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "volley missed, health " + d.prey.getHealth()));
-        attack("stray_glacier", MutantExtra.STRAY, MutantStray.GLACIER, 9, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getTicksFrozen() > 0 && d.near(IceSpike.class).size() > 10, "no ice"));
+        attack("stray_glacier", MutantExtra.STRAY, MutantStray.GLACIER, 9, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getTicksFrozen() > 0 && d.near(Spike.class).size() > 10, "no ice"));
         attack("stray_rain", MutantExtra.STRAY, MutantStray.RAIN, 12, d -> {}, d -> need(d.helper, d.prey.getHealth() < 990, "rain missed, health " + d.prey.getHealth()));
         attack("stray_bash", MutantExtra.STRAY, MutantStray.BASH, 3, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getTicksFrozen() > 0, "bash missed"));
         attack("stray_blizzard", MutantExtra.STRAY, MutantStray.BLIZZARD, 6, d -> {}, d -> need(d.helper, d.prey.getHealth() < 992 && d.prey.getTicksFrozen() > 100, "no frost, health " + d.prey.getHealth() + ", frozen " + d.prey.getTicksFrozen()));
@@ -346,13 +465,19 @@ public class MutantTests {
         Map<String, Supplier<? extends EntityType<? extends MutantMob>>> mobs = new LinkedHashMap<>();
         mobs.put("spider", MutantExtra.SPIDER); mobs.put("drowned", MutantExtra.DROWNED); mobs.put("slime", MutantExtra.SLIME); mobs.put("witch", MutantExtra.WITCH); mobs.put("piglin", MutantExtra.PIGLIN);
         mobs.put("ghast", MutantExtra.GHAST); mobs.put("guardian", MutantExtra.GUARDIAN); mobs.put("stray", MutantExtra.STRAY);
-        Map<String, Supplier<Item>> trophies = Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
-                "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW);
+        mobs.put("silverfish", MutantExtra.SILVERFISH); mobs.put("endermite", MutantExtra.ENDERMITE); mobs.put("magma_cube", MutantExtra.MAGMA_CUBE);
+        Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
+                "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
+        trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET));
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
-                h.spawn(type.get(), new BlockPos(4, 2, 4));
+                MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));
                 Villager villager = h.spawn(EntityType.VILLAGER, new BlockPos(16, 2, 16));
-                h.succeedWhen(() -> need(h, !villager.isAlive(), "villager survived"));
+                h.onEachTick(() -> { // rift orbs would carry it off into the other arenas
+                    Vec3 at = h.relativeVec(villager.position());
+                    if (villager.isAlive() && !new AABB(0, 1, 0, 20, 13, 20).contains(at)) villager.teleportTo(h.absoluteVec(new Vec3(12, 2, 12)).x, h.absoluteVec(new Vec3(12, 2, 12)).y, h.absoluteVec(new Vec3(12, 2, 12)).z);
+                });
+                h.succeedWhen(() -> need(h, !villager.isAlive(), "villager survived with " + villager.getHealth() + " at " + h.relativeVec(villager.position()) + ", hunter " + m.getHealth() + (m.isRemoved() ? " gone" : "") + " at " + h.relativeVec(m.position()) + " wants " + (m.getTarget() == null ? null : m.getTarget() == villager ? "it" : m.getTarget() + " at " + h.relativeVec(m.getTarget().position()))));
             });
             test(name + "_drops_trophy", 100, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(10, 2, 10));
@@ -409,7 +534,7 @@ public class MutantTests {
                 ItemStack bow = new ItemStack(MutantExtra.GLACIAL_BOW.get());
                 p.setItemInHand(InteractionHand.MAIN_HAND, bow);
                 bow.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-                need(h, h.getLevel().getEntitiesOfClass(IceSpike.class, p.getBoundingBox().inflate(20)).size() == 14 && p.getCooldowns().isOnCooldown(bow.getItem()), "no ice spikes");
+                need(h, h.getLevel().getEntitiesOfClass(Spike.class, p.getBoundingBox().inflate(20)).size() == 14 && p.getCooldowns().isOnCooldown(bow.getItem()), "no ice spikes");
                 p.getInventory().add(new ItemStack(Items.ARROW, 3));
                 bow.releaseUsing(h.getLevel(), p, bow.getUseDuration() - 20);
                 List<Arrow> arrows = h.getLevel().getEntitiesOfClass(Arrow.class, p.getBoundingBox().inflate(4));
@@ -417,13 +542,64 @@ public class MutantTests {
             });
             h.runAtTickTime(60, () -> { need(h, !near.isAlive(), "cow survived the spikes"); h.succeed(); });
         });
+        test("stonegnawer_works", 40, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(8, 2, 8, 12, 6, 9)) h.setBlock(p, Blocks.STONE);
+            h.setBlock(new BlockPos(9, 3, 8), Blocks.OBSIDIAN);
+            var p = new net.minecraftforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "gnawer"));
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 5)));
+            p.setYRot(0);
+            ItemStack pick = new ItemStack(MutantExtra.STONEGNAWER.get());
+            p.setItemInHand(InteractionHand.MAIN_HAND, pick);
+            p.setShiftKeyDown(true);
+            p.gameMode.destroyBlock(h.absolutePos(new BlockPos(10, 6, 8)));
+            need(h, pick.getDamageValue() == 1, "sneaking should dig one block, wear " + pick.getDamageValue());
+            p.setShiftKeyDown(false);
+            p.gameMode.destroyBlock(h.absolutePos(new BlockPos(10, 3, 8)));
+            for (BlockPos b : BlockPos.betweenClosed(9, 2, 8, 11, 4, 8)) h.assertBlockPresent(b.equals(new BlockPos(9, 3, 8)) ? Blocks.OBSIDIAN : Blocks.AIR, b.immutable());
+            h.assertBlockPresent(Blocks.STONE, 10, 3, 9);
+            need(h, pick.getDamageValue() == 9, "wear " + pick.getDamageValue());
+            pick.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            need(h, h.getLevel().getEntitiesOfClass(Shard.class, p.getBoundingBox().inflate(4)).size() == 5, "no scales");
+            h.succeed();
+        });
+        test("scythe_and_gauntlet_work", 100, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
+            p.setYRot(0);
+            p.setXRot(0);
+            Mob between = sturdy(h, EntityType.COW, new Vec3(10.5, 2.4, 7));
+            between.setNoGravity(true); // eye level with the player
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MutantExtra.RIFT_SCYTHE.get()));
+            p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            double moved = p.getZ() - h.absoluteVec(new Vec3(0, 0, 3)).z;
+            need(h, moved > 9 && between.getHealth() < 1000, "no blink: " + moved + ", " + between.getHealth());
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
+            p.setShiftKeyDown(true);
+            p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            Vec3 start = between.position();
+            h.runAtTickTime(20, () -> {
+                need(h, between.position().distanceTo(start) > 1, "the orb moved nobody");
+                h.getLevel().getEntitiesOfClass(Shard.class, p.getBoundingBox().inflate(20)).forEach(Entity::discard);
+                between.setNoGravity(false);
+                between.moveTo(h.absoluteVec(new Vec3(10.5, 2, 9)));
+                between.setHealth(1000);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MutantExtra.VOLCANIC_GAUNTLET.get()));
+                p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, p.hasEffect(MobEffects.FIRE_RESISTANCE) && h.getLevel().getEntitiesOfClass(Shard.class, p.getBoundingBox().inflate(6)).size() == 12, "no eruption");
+                p.setShiftKeyDown(false);
+                p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, h.getLevel().getEntitiesOfClass(Spike.class, p.getBoundingBox().inflate(20)).size() == 12, "no spikes");
+            });
+            h.runAtTickTime(80, () -> { need(h, between.getHealth() < 1000 && p.getHealth() == p.getMaxHealth(), "spikes missed, " + between.getHealth()); h.succeed(); });
+        });
         // ---- data
         test("spawns_in_biomes", 20, h -> {
             var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-            Map.of(Biomes.PLAINS, List.of("spider", "witch"), Biomes.OCEAN, List.of("drowned"), Biomes.RIVER, List.of("drowned"), Biomes.SWAMP, List.of("slime", "spider"), Biomes.NETHER_WASTES, List.of("piglin", "ghast"), Biomes.SOUL_SAND_VALLEY, List.of("ghast"), Biomes.BASALT_DELTAS, List.of("ghast"), Biomes.SNOWY_PLAINS, List.of("stray"), Biomes.ICE_SPIKES, List.of("stray")).forEach((biome, names) -> {
+            Map.ofEntries(Map.entry(Biomes.PLAINS, List.of("spider", "witch")), Map.entry(Biomes.OCEAN, List.of("drowned")), Map.entry(Biomes.RIVER, List.of("drowned")), Map.entry(Biomes.SWAMP, List.of("slime", "spider")), Map.entry(Biomes.NETHER_WASTES, List.of("piglin", "ghast", "magma_cube")), Map.entry(Biomes.SOUL_SAND_VALLEY, List.of("ghast")), Map.entry(Biomes.BASALT_DELTAS, List.of("ghast", "magma_cube")), Map.entry(Biomes.SNOWY_PLAINS, List.of("stray")), Map.entry(Biomes.ICE_SPIKES, List.of("stray")), Map.entry(Biomes.WINDSWEPT_HILLS, List.of("silverfish")), Map.entry(Biomes.STONY_PEAKS, List.of("silverfish")), Map.entry(Biomes.END_HIGHLANDS, List.of("endermite"))).forEach((biome, names) -> {
                 var spawns = biomes.getOrThrow(biome).getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
                 for (String n : names) need(h, spawns.stream().anyMatch(s -> s.type == mobs.get(n).get()), n + " missing in " + biome.location());
             });
+            need(h, biomes.getOrThrow(Biomes.THE_END).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream().noneMatch(m -> m.type == MutantExtra.ENDERMITE.get()), "the dragon fights alone");
             need(h, biomes.getOrThrow(Biomes.MUSHROOM_FIELDS).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream().noneMatch(s -> mobs.values().stream().anyMatch(t -> t.get() == s.type)), "mushroom fields must stay safe");
             h.succeed();
         });

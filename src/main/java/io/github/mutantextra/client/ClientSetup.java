@@ -4,8 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.mutantextra.MutantExtra;
-import io.github.mutantextra.entity.IceSpike;
+import io.github.mutantextra.entity.Spike;
 import io.github.mutantextra.entity.MutantGuardian;
+import io.github.mutantextra.entity.MutantMagmaCube;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.ThrownCleaver;
 import io.github.mutantextra.entity.TidalWave;
@@ -52,7 +53,8 @@ final class ClientSetup {
 
     private static final Map<String, Supplier<LayerDefinition>> LAYERS = Map.ofEntries(
             entry("spider", Geometry::spider), entry("drowned", Geometry::drowned), entry("slime", Geometry::slime), entry("witch", Geometry::witch), entry("piglin", Geometry::piglin), entry("ghast", Geometry::ghast), entry("guardian", Geometry::guardian),
-            entry("stray", Geometry::stray), entry("wave", Geometry::wave), entry("hex_bolt", Geometry::hex_bolt), entry("spine", Geometry::spine), entry("tear", Geometry::tear), entry("ice_spike", Geometry::ice_spike));
+            entry("stray", Geometry::stray), entry("wave", Geometry::wave), entry("hex_bolt", Geometry::hex_bolt), entry("spine", Geometry::spine), entry("tear", Geometry::tear), entry("ice_spike", Geometry::ice_spike),
+            entry("silverfish", Geometry::silverfish), entry("endermite", Geometry::endermite), entry("magma_cube", Geometry::magma_cube), entry("scale", Geometry::scale), entry("rift_orb", Geometry::rift_orb), entry("magma_bomb", Geometry::magma_bomb), entry("magma_spike", Geometry::magma_spike), entry("rift_spike", Geometry::rift_spike));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -82,13 +84,18 @@ final class ClientSetup {
         }));
         event.registerEntityRenderer(MutantExtra.SPINE.get(), c -> new Simple<>(c, "spine", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
         event.registerEntityRenderer(MutantExtra.TEAR.get(), c -> new Simple<>(c, "tear", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
-        event.registerEntityRenderer(MutantExtra.ICE_SPIKE.get(), c -> new Simple<>(c, "ice_spike", RenderType::entityTranslucent, false, (spike, pose, age, partial) -> {
-            pose.mulPose(Axis.YP.rotationDegrees(spike.getYRot()));
-            grow(pose, spike.age() < 0 ? 0 : 1.1F, (spike.age() + partial) * 2, IceSpike.LIFE * 2);
-        }));
+        event.registerEntityRenderer(MutantExtra.ICE_SPIKE.get(), c -> new Simple<>(c, "ice_spike", RenderType::entityTranslucent, false, ClientSetup::sprout));
+        event.registerEntityRenderer(MutantExtra.MAGMA_SPIKE.get(), c -> new Simple<>(c, "magma_spike", RenderType::entityCutoutNoCull, true, ClientSetup::sprout));
+        event.registerEntityRenderer(MutantExtra.RIFT_SPIKE.get(), c -> new Simple<>(c, "rift_spike", RenderType::entityTranslucent, true, ClientSetup::sprout));
+        event.registerEntityRenderer(MutantExtra.SCALE.get(), c -> new Simple<>(c, "scale", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.RIFT_ORB.get(), c -> new Simple<>(c, "rift_orb", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.MAGMA_BOMB.get(), c -> new Simple<>(c, "magma_bomb", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.GHAST.get(), c -> new Mutant<>(c, "ghast", RenderType::entityCutoutNoCull, MutantModel::ghast, Anims.GHAST, Anims.GHAST_DEATH, 2));
         event.registerEntityRenderer(MutantExtra.GUARDIAN.get(), Beamer::new);
         event.registerEntityRenderer(MutantExtra.STRAY.get(), c -> new Mutant<>(c, "stray", RenderType::entityCutoutNoCull, MutantModel::stray, Anims.STRAY, Anims.STRAY_DEATH, 0.8F));
+        event.registerEntityRenderer(MutantExtra.SILVERFISH.get(), c -> new Mutant<>(c, "silverfish", RenderType::entityCutoutNoCull, MutantModel::silverfish, Anims.SILVERFISH, Anims.SILVERFISH_DEATH, 1.2F));
+        event.registerEntityRenderer(MutantExtra.ENDERMITE.get(), c -> new Mutant<>(c, "endermite", RenderType::entityCutoutNoCull, MutantModel::endermite, Anims.ENDERMITE, Anims.ENDERMITE_DEATH, 1));
+        event.registerEntityRenderer(MutantExtra.MAGMA_CUBE.get(), c -> new Mutant<>(c, "magma_cube", RenderType::entityCutoutNoCull, MutantModel::magmaCube, Anims.MAGMA_CUBE, Anims.MAGMA_CUBE_DEATH, 1.5F));
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
     }
 
@@ -105,6 +112,18 @@ final class ClientSetup {
         pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partial, e.yRotO, e.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, e.xRotO, e.getXRot())));
         pose.scale(-1.2F, 1.2F, -1.2F);
+    }
+
+    private static void sprout(Spike spike, PoseStack pose, float age, float partial) {
+        pose.mulPose(Axis.YP.rotationDegrees(spike.getYRot()));
+        grow(pose, spike.age() < 0 ? 0 : 1.1F, (spike.age() + partial) * 2, Spike.LIFE * 2);
+    }
+
+    private static <T extends Entity> void tumble(T e, PoseStack pose, float age, float partial) {
+        pose.translate(0, e.getBbHeight() / 2, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(age * 13));
+        pose.mulPose(Axis.XP.rotationDegrees(age * 17));
+        pose.scale(1.3F, 1.3F, 1.3F);
     }
 
     /** Something that rises from the ground, sways and sinks back at the end of its life. */
@@ -124,6 +143,11 @@ final class ClientSetup {
             addLayer(new EyesLayer<>(this) {
                 @Override
                 public RenderType renderType() { return glow; }
+
+                @Override
+                public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
+                    if (!(mob instanceof MutantMagmaCube) || mob.attack() != MutantMagmaCube.COOLED) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch); // set lava does not shine
+                }
             });
         }
 

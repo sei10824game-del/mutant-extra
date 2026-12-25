@@ -1,6 +1,7 @@
 package io.github.mutantextra.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -30,7 +31,11 @@ public class MutantSlime extends MutantMob {
     private boolean wasOnGround;
 
     public MutantSlime(EntityType<? extends MutantSlime> type, Level level) {
-        super(type, level, new Attack(20, 12, 0, 2.6), new Attack(80, 110, 3, 16), new Attack(72, 220, 0, 2.4), new Attack(32, 90, 5, 22));
+        this(type, level, new Attack(20, 12, 0, 2.6), new Attack(80, 110, 3, 16), new Attack(72, 220, 0, 2.4), new Attack(32, 90, 5, 22));
+    }
+
+    protected MutantSlime(EntityType<? extends MutantSlime> type, Level level, Attack... attacks) {
+        super(type, level, attacks);
         moveControl = new HopControl();
     }
 
@@ -58,10 +63,7 @@ public class MutantSlime extends MutantMob {
             case LEAP -> {
                 if (tick < 10) face(target, 20);
                 if (tick == 10) {
-                    Vec3 d = target == null ? forward().scale(5) : target.position().subtract(position());
-                    Vec3 flat = new Vec3(d.x, 0, d.z);
-                    setDeltaMovement(flat.normalize().scale(Math.min(1.7, flat.length() * 0.105)).add(0, 1.05, 0));
-                    hasImpulse = true;
+                    leap(target);
                     sound(SoundEvents.SLIME_JUMP, 2.5F, 0.4F);
                 }
                 if (tick > 14 && (onGround() || isInWater())) {
@@ -103,6 +105,14 @@ public class MutantSlime extends MutantMob {
         }
     }
 
+    /** Off the ground and down on top of the target, wherever it stands right now. */
+    protected void leap(@Nullable LivingEntity target) {
+        Vec3 d = target == null ? forward().scale(5) : target.position().subtract(position());
+        Vec3 flat = new Vec3(d.x, 0, d.z);
+        setDeltaMovement(flat.normalize().scale(Math.min(1.7, flat.length() * 0.105)).add(0, 1.05, 0));
+        hasImpulse = true;
+    }
+
     private void spitOut() {
         if (!isVehicle()) return;
         Vec3 out = ahead(getBbWidth() / 2 + 0.8, 0.8);
@@ -123,18 +133,18 @@ public class MutantSlime extends MutantMob {
 
     private int stage() { return Mth.ceil(getHealth() / getMaxHealth() * SPLITS); }
 
+    protected EntityType<? extends Slime> young() { return EntityType.SLIME; }
+
+    protected ParticleOptions goo() { return ParticleTypes.ITEM_SLIME; }
+
     private void shed(int count) {
         for (int i = 0; i < count; i++) {
-            Slime slime = EntityType.SLIME.create(level());
+            Slime slime = young().create(level());
             if (slime == null) return;
             slime.setSize(2, true);
-            Vec3 dir = new Vec3(1, 0, 0).yRot(random.nextFloat() * Mth.TWO_PI);
-            slime.moveTo(getX() + dir.x * 1.4, getY() + 0.8, getZ() + dir.z * 1.4, random.nextFloat() * 360, 0);
-            slime.setDeltaMovement(dir.x * 0.35, 0.4, dir.z * 0.35);
-            slime.setTarget(getTarget());
-            level().addFreshEntity(slime);
+            Brood.release(this, slime, 1.4, 0.8);
         }
-        particles(ParticleTypes.ITEM_SLIME, position().add(0, 1, 0), 40, 1.2, 0.2);
+        particles(goo(), position().add(0, 1, 0), 40, 1.2, 0.2);
         sound(SoundEvents.SLIME_SQUISH, 2, 0.6F);
     }
 

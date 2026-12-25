@@ -1,8 +1,10 @@
 package io.github.mutantextra.entity;
 
 import io.github.mutantextra.MutantExtra;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -15,8 +17,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** Small missiles that ignore water: the spines of the mutant guardian and the scalding tears of the mutant ghast. */
+/** The small missiles: guardian spines, scalding tears, silverfish scales, rift orbs and magma bombs. None of them cares about water. */
 public class Shard extends Projectile {
+    public static final double BOMB_GRAVITY = 0.05;
+
+    private record Kind(float damage, double gravity, int life, ParticleOptions trail, ParticleOptions burst, SoundEvent sound) {}
+
+    private static final Kind SPINE = new Kind(7, 0.006, 30, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.TRIDENT_HIT_GROUND), TEAR = new Kind(5, 0.04, 100, ParticleTypes.CLOUD, ParticleTypes.CLOUD, SoundEvents.FIRE_EXTINGUISH),
+            SCALE = new Kind(6, 0.02, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.DEEPSLATE_TILES_HIT), ORB = new Kind(6, 0, 60, ParticleTypes.PORTAL, ParticleTypes.REVERSE_PORTAL, SoundEvents.CHORUS_FRUIT_TELEPORT),
+            BOMB = new Kind(7, BOMB_GRAVITY, 120, ParticleTypes.FLAME, ParticleTypes.LAVA, SoundEvents.GENERIC_EXPLODE);
+
     public Shard(EntityType<? extends Shard> type, Level level) { super(type, level); }
 
     public Shard(EntityType<? extends Shard> type, Level level, LivingEntity owner) {
@@ -24,7 +34,10 @@ public class Shard extends Projectile {
         setOwner(owner);
     }
 
-    private boolean isTear() { return getType() == MutantExtra.TEAR.get(); }
+    private Kind kind() {
+        EntityType<?> type = getType();
+        return type == MutantExtra.TEAR.get() ? TEAR : type == MutantExtra.SCALE.get() ? SCALE : type == MutantExtra.RIFT_ORB.get() ? ORB : type == MutantExtra.MAGMA_BOMB.get() ? BOMB : SPINE;
+    }
 
     @Override
     protected void defineSynchedData() {}
@@ -37,9 +50,10 @@ public class Shard extends Projectile {
         if (isRemoved()) return;
         setPos(position().add(getDeltaMovement()));
         updateRotation();
-        setDeltaMovement(getDeltaMovement().add(0, isTear() ? -0.04 : -0.006, 0));
-        if (level().isClientSide) level().addParticle(isTear() ? ParticleTypes.CLOUD : isInWater() ? ParticleTypes.BUBBLE : ParticleTypes.CRIT, getX(), getY(), getZ(), 0, 0, 0);
-        else if (tickCount > (isTear() ? 100 : 30)) discard();
+        Kind kind = kind();
+        setDeltaMovement(getDeltaMovement().add(0, -kind.gravity, 0));
+        if (level().isClientSide) level().addParticle(kind == SPINE && isInWater() ? ParticleTypes.BUBBLE : kind.trail, getX(), getY(), getZ(), 0, 0, 0);
+        else if (tickCount > kind.life) discard();
     }
 
     @Override
@@ -47,17 +61,33 @@ public class Shard extends Projectile {
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
+        Kind kind = kind();
+        if (kind == BOMB) return; // bursts instead
         LivingEntity owner = getOwner() instanceof LivingEntity l ? l : null;
-        if (!result.getEntity().hurt(damageSources().mobProjectile(this, owner), isTear() ? 5 : 7) || !(result.getEntity() instanceof LivingEntity e)) return;
-        if (isTear()) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120), owner);
+        if (!result.getEntity().hurt(damageSources().mobProjectile(this, owner), kind.damage) || !(result.getEntity() instanceof LivingEntity e)) return;
+        if (kind == TEAR) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120), owner);
+        else if (kind == ORB) displace(e);
         else MutantMob.push(e, getDeltaMovement(), 0.6, 0.1);
+    }
+
+    /** Like a bite of chorus fruit. Bosses stay where they are. */
+    private void displace(LivingEntity e) {
+        if (!e.canChangeDimensions() || !e.isAlive()) return;
+        for (int i = 0; i < 16; i++) if (MutantEndermite.teleport(e, e.position().add((random.nextDouble() - 0.5) * 16, random.nextInt(9) - 4, (random.nextDouble() - 0.5) * 16))) return;
     }
 
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (level() instanceof ServerLevel server) server.sendParticles(isTear() ? ParticleTypes.CLOUD : ParticleTypes.CRIT, getX(), getY(), getZ(), 5, 0.15, 0.1, 0.15, 0.03);
-        playSound(isTear() ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.TRIDENT_HIT_GROUND, 0.4F, 1.6F);
+        Kind kind = kind();
+        if (kind == BOMB) {
+            Entity owner = getOwner();
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5), x -> x != owner && canHitEntity(x))) {
+                if (e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), kind.damage)) e.setSecondsOnFire(4);
+            }
+        }
+        if (level() instanceof ServerLevel server) server.sendParticles(kind.burst, getX(), getY(), getZ(), kind == BOMB || kind == ORB ? 14 : 5, 0.15, 0.1, 0.15, 0.03);
+        playSound(kind.sound, 0.4F, 1.6F);
         discard();
     }
 }

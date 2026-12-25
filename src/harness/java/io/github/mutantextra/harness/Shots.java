@@ -1,5 +1,8 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantSilverfish;
+import io.github.mutantextra.entity.MutantEndermite;
+import io.github.mutantextra.entity.MutantMagmaCube;
 import io.github.mutantextra.MutantExtra;
 import io.github.mutantextra.entity.MutantGhast;
 import io.github.mutantextra.entity.MutantGuardian;
@@ -215,7 +218,7 @@ public class Shots {
             clear(level);
             level.setDayTime(18000);
             for (ServerPlayer p : level.players()) { p.setGameMode(GameType.CREATIVE); p.teleportTo(level, 0, -60, 0, 0, 0); }
-            for (String c : List.of("forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : "air")))
+            for (String c : List.of("fill 88 -51 24 120 -51 56 " + (want == MutantExtra.SILVERFISH.get() ? "stone" : "air"), "forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : "air")))
                 level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), c);
         });
         count(biome, new BlockPos(104, water ? -57 : -60, 40), want);
@@ -348,7 +351,45 @@ public class Shots {
             scene("stray_blizzard", t, MutantStray.BLIZZARD, 5, false, 40);
             death("stray", t);
         }
+        if (wants("silverfish")) {
+            var t = MutantExtra.SILVERFISH.get();
+            portrait("silverfish", t);
+            scene("silverfish_bite", t, MutantSilverfish.BITE, 3, false, 4, 7);
+            scene("silverfish_burrow", t, MutantSilverfish.BURROW, 9, false, 8, 28, 48, 52);
+            scene("silverfish_scales", t, MutantSilverfish.SCALES, 8, false, 9, 15);
+            scene("silverfish_roll", t, MutantSilverfish.ROLL, 9, false, 11, 20);
+            scene("silverfish_swarm", t, MutantSilverfish.SWARM, 8, false, 12, 26);
+            scene("silverfish_flipped", t, MutantSilverfish.FLIPPED, 8, false, 25);
+            death("silverfish", t);
+        }
+        if (wants("endermite")) {
+            var t = MutantExtra.ENDERMITE.get();
+            portrait("endermite", t);
+            scene("endermite_slash", t, MutantEndermite.SLASH, 2.6, false, 7, 13);
+            scene("endermite_blink", t, MutantEndermite.BLINK, 9, false, 13, 17);
+            scene("endermite_orbs", t, MutantEndermite.ORBS, 9, false, 11, 20);
+            scene("endermite_spikes", t, MutantEndermite.SPIKES, 6, false, 11, 24);
+            scene("endermite_swarm", t, MutantEndermite.SWARM, 8, false, 15, 26);
+            death("endermite", t);
+        }
+        if (wants("magma_cube")) {
+            var t = MutantExtra.MAGMA_CUBE.get();
+            portrait("magma_cube", t);
+            scene("magma_cube_smash", t, MutantMagmaCube.SMASH, 3.4, false, 7, 11);
+            scene("magma_cube_leap", t, MutantMagmaCube.LEAP, 10, false, 9, 20, 36);
+            scene("magma_cube_erupt", t, MutantMagmaCube.ERUPT, 9, false, 24, 44);
+            scene("magma_cube_spikes", t, MutantMagmaCube.SPIKES, 9, false, 11, 24);
+            scene("magma_cube_cooled", t, MutantMagmaCube.COOLED, 8, false, 40);
+            death("magma_cube", t);
+        }
         if (wants("spawns") || wants("monument")) monument();
+        if (wants("spawns") || wants("newspawns")) {
+            spawns("minecraft:windswept_hills", false, MutantExtra.SILVERFISH.get());
+            spawns("minecraft:stony_peaks", false, MutantExtra.SILVERFISH.get());
+            spawns("minecraft:end_highlands", false, MutantExtra.ENDERMITE.get());
+            spawns("minecraft:nether_wastes", false, MutantExtra.MAGMA_CUBE.get());
+            spawns("minecraft:basalt_deltas", false, MutantExtra.MAGMA_CUBE.get());
+        }
         if (wants("spawns")) {
             spawns("minecraft:snowy_plains", false, MutantExtra.STRAY.get());
             spawns("minecraft:nether_wastes", false, MutantExtra.GHAST.get());
@@ -370,6 +411,11 @@ public class Shots {
             held(MutantExtra.WAILING_HEART.get(), "heart");
             held(MutantExtra.ABYSSAL_EYE.get(), "eye");
             held(MutantExtra.GLACIAL_BOW.get(), "bow");
+        }
+        if (wants("items") || wants("newitems")) {
+            held(MutantExtra.STONEGNAWER.get(), "gnawer");
+            held(MutantExtra.RIFT_SCYTHE.get(), "scythe");
+            held(MutantExtra.VOLCANIC_GAUNTLET.get(), "gauntlet");
         }
     }
 }

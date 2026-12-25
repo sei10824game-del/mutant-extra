@@ -211,7 +211,6 @@ def piglin():
     cl.box((-1, -5, -39), (2, 17, 24), gold, decor=dict(right=notch(0), left=notch(1)))
     return m
 
-# ------------------------------------------------------------------ projectiles
 # ------------------------------------------------------------------ ghast
 def ghast():
     m = Model('ghast', dict(k='2a2630', K='4a4552', t='8f8a99', T='b4b0bd', o='ff8a24*', y='ffe07a*', r='e0401a*', w='fff8e0*', s='a59fae', m='1a0f12'))
@@ -337,6 +336,104 @@ def stray():
     bow.part('nock', (0, 0, 0)).box((-.5, -12, -.5), (1, 24, 1), wrap).box((-1.5, 11, -1.5), (3, 6, 3), glow).box((-.5, 16, -.5), (1, 4, 1), glow)
     return m
 
+# ------------------------------------------------------------------ silverfish
+def silverfish():
+    m = Model('silverfish', dict(k='131518', e='ffe27a*', E='e08a1e*', c='3d4043', C='55595d', g='5d7a3a'))
+    hide = mat('2b2f34 41474d 5a6168 777f86 969ea4 b6bdc1', 'chitin', contrast=.5)
+    under = mat('4b4438 655c4c 827763 a0947c bbb096', contrast=.45)
+    brick = mat('4d4d4d 656565 7d7d7d 949494 ababab', 'metal', edge=.22, contrast=.45, spots='5d7a3a 4a6630')
+    pale = mat('8f979d b3bbc0 d4dadd eef1f2', contrast=.4)
+    fang = mat('2a2420 4a3c30 6d5a46 97805f c7ae82', contrast=.4)
+    wall = lambda w, h: draw(w, h, ('c', lambda x, y: y % 6 == 5 or (x + y // 6 % 2 * 5) % 10 == 9), ('C', lambda x, y: y % 6 == 0 and (x + y // 6 % 2 * 5) % 10 != 9))
+    def shell(part, name, w, h, d, y, z, tilt=-.1):
+        part.part(name, (0, y, z), (tilt, 0, 0)).box((-w / 2, -h, 0), (w, h, d), brick, decor=dict(top=wall(w, d), back=wall(w, h), left=wall(d, h), right=wall(d, h))).box((-w / 2 + 3, -h - 3, d - 5), (w - 6, 3, 4), brick)
+    body = m.root.part('body', (0, -9, 0)).box((-11, -6, -8), (22, 12, 16), hide).box((-9, 5, -8), (18, 2, 16), under)
+    shell(body, 'plate0', 26, 6, 15, -4, -8)
+    head = body.part('head', (0, 1, -8)).box((-9, -6, -11), (18, 11, 12), hide, decor=dict(front=['', '', '...ee........ee...', '..eEEe..ee..eEEe..', '..eEke..Ee..ekEe..', '...ee........ee...', '', '....kkkkkkkkkk....', '...kkkkkkkkkkkk...', '....kk.kkkk.kk....']))
+    shell(head, 'plate_h', 21, 5, 9, -4, -10, .12)
+    for s in (-1, 1):
+        j = head.part(side('jaw', s), (6 * s, 3, -10), (.1, .35 * s, 0)).box((-2, -2, -7), (4, 4, 8), fang, share='jaw', mirror=s > 0)
+        j.part(side('jaw_tip', s), (0, 0, -6), (0, .7 * s, 0)).box((-1.5, -1.5, -8), (3, 3, 8), fang, share='jawt', mirror=s > 0)
+        a = head.part(side('ant', s), (5 * s, -6, -9), (-.55, -.45 * s, 0)).box((-1, -1, -14), (2, 2, 14), pale, share='ant', mirror=s > 0)
+        a.part(side('ant2', s), (0, 0, -13), (.5, -.2 * s, 0)).box((-.5, -.5, -14), (1, 1, 14), pale, share='ant2', mirror=s > 0)
+    prev = body
+    for i, (w, h, d, z) in enumerate(((19, 11, 13, 8), (15, 9, 12, 12), (10, 7, 11, 11))):
+        prev = prev.part(f'seg{i + 1}', (0, .6, z)).box((-w / 2, -h / 2, 0), (w, h, d), hide).box((-w / 2 + 1, h / 2 - 1, 0), (w - 2, 2, d), under)
+        shell(prev, f'plate{i + 1}', w + 4, 5, d, -h / 2 + 2, 0)
+    for i, yaw in enumerate((-.45, 0, .45)): prev.part(f'cerci{i}', (yaw * 7, -1, 10), (.18, yaw, 0)).box((-1, -1, 0), (2, 2, 13), pale, share='cer').box((-.5, -.5, 13), (1, 1, 10), pale, share='cer2')
+    segs = {p.name: p for p in m.parts}
+    for i, (seg, w, z) in enumerate((('body', 10, -5), ('body', 10, 4), ('seg1', 9, 6), ('seg2', 7, 6))):
+        for s in (-1, 1):
+            x = lambda a, n: a if s > 0 else -a - n
+            l = segs[seg].part(side(f'leg{i}', s), (w * s, 3, z), (0, (.35 - i * .3) * s, -.35 * s)).box((x(0, 11), -1.5, -1.5), (11, 3, 3), hide, share='leg', mirror=s > 0)
+            l.part(side(f'shin{i}', s), (10 * s, 0, 0), (0, 0, 1.45 * s)).box((x(0, 9), -1, -1), (9, 2, 2), fang, share='shin', mirror=s > 0)
+    return m
+
+# ------------------------------------------------------------------ endermite
+def endermite():
+    m = Model('endermite', dict(k='0c0612', p='e58cff*', P='a83aff*', w='ffffff*', v='2a1340'))
+    shell = mat('160c22 251537 382050 4e2f6c 684289 875da8', 'chitin', spots='7a35b8 9a50d8', contrast=.55)
+    flesh = mat('2b1a38 3f2850 56386b 704d88 8d68a6', contrast=.5)
+    blade = mat('3a1457 63268c 8a3bb8 b968e2 efb8ff', 'metal', edge=.25)
+    rift = mat('5a12a8 8a2be2 c060ff f0b8ff', 'slime', glow=True, contrast=.9)
+    stone = mat('8f8d5e b5b27c d6d49a efeebf', spots='a9a66e 9b985f', contrast=.5)
+    body = m.root.part('body', (0, -12, 4)).box((-9, -6, -8), (18, 12, 16), shell).box((-10, -9, -6), (20, 5, 12), stone)
+    prev = body
+    for i, (w, h, d, z, r) in enumerate(((16, 11, 11, 7, .4), (12, 9, 10, 10, .65), (8, 7, 9, 9, .7))):
+        prev = prev.part(f'seg{i + 1}', (0, -.5, z), (r, 0, 0)).box((-w / 2, -h / 2, 0), (w, h, d), shell).box((-w / 2 - 1, -h / 2 - 2, 2), (w + 2, 4, d - 3), stone if i < 2 else blade)
+    for s in (-1, 1): prev.part(side('horn', s), (3 * s, 0, 8), (0, .5 * s, 0)).box((-1, -1, 0), (2, 2, 8), blade, share='horn', mirror=s > 0).part(side('horn2', s), (0, 0, 7), (0, -1.0 * s, 0)).box((-.5, -.5, 0), (1, 1, 8), blade, share='horn2', mirror=s > 0)
+    prev.part('orb', (0, 0, 15)).box((-3.5, -3.5, -3.5), (7, 7, 7), rift, decor={f: draw(7, 7, ('w', oval(3.5, 3.5, 1.6, 1.6))) for f in ('front', 'back', 'left', 'right', 'top', 'bottom')})
+    th = body.part('thorax', (0, -3, -6), (.34, 0, 0)).box((-7, -15, -5), (14, 18, 11), flesh, decor=dict(front=draw(14, 18, ('P', lambda x, y: y % 4 == 1 and 4 <= x <= 9), ('p', lambda x, y: y % 4 == 1 and 6 <= x <= 7))))
+    th.box((-8, -16, -1), (16, 14, 8), shell)
+    head = th.part('head', (0, -14, -2), (-.34, 0, 0)).box((-8, -9, -9), (16, 11, 12), shell, decor=dict(front=['', '', '.PPPP......PPPP.', '.PppPP....PPppP.', '..PpwP....PwpP..', '...PPP....PPP...', '', '.....vkkkkv.....', '....vkkkkkkv....', '.....k.kk.k.....']))
+    head.box((-6, -12, -6), (12, 4, 9), stone)
+    for i, (x, r, h) in enumerate(((-4, -.3, 8), (0, 0, 11), (4, .3, 8))): head.part(f'spike{i}', (x, -11, 0), (-.4, 0, r)).box((-1, -h, -1), (2, h, 2), blade)
+    for s in (-1, 1):
+        head.part(side('jaw', s), (4 * s, 1, -8), (.3, 0, -.1 * s)).box((-1, 0, -1), (2, 6, 2), blade, share='jaw', mirror=s > 0)
+        c = th.part(side('claw', s), (8 * s, -11, -1), (-.75, 0, -.4 * s)).box((-2, -1, -2), (4, 14, 4), flesh, share='claw', mirror=s > 0).box((-3, -2, -3), (6, 6, 6), shell, share='shoulder', mirror=s > 0)
+        b = c.part(side('scythe', s), (0, 12, 0), (-1.75, 0, .2 * s)).box((-1.5, -1, -3), (3, 17, 5), blade, share='scythe', mirror=s > 0)
+        b.part(side('scythe_tip', s), (0, 15, -1), (.45, 0, 0)).box((-.5, 0, -1.5), (1, 10, 3), blade, share='scythet', mirror=s > 0)
+        for i, (z, yaw) in enumerate(((-5, .5), (1, 0), (6, -.5))):
+            x = lambda a, n: a if s > 0 else -a - n
+            l = body.part(side(f'leg{i}', s), (8 * s, 2, z), (0, yaw * s, -.55 * s)).box((x(0, 13), -1.5, -1.5), (13, 3, 3), shell, share='leg', mirror=s > 0)
+            l.part(side(f'shin{i}', s), (12 * s, 0, 0), (0, 0, 1.75 * s)).box((x(0, 16), -1, -1), (16, 2, 2), blade, share='shin', mirror=s > 0)
+    return m
+
+# ------------------------------------------------------------------ magma cube
+def magma_cube():
+    m = Model('magma_cube', dict(k='140806', o='ff8a1e*', y='ffe45a*', r='d83a08*', w='fff6c8*'))
+    crust = mat('1c0e0b 2e1813 42241c 5a332a 734838 8f6049', 'metal', contrast=.6, edge=.2, cell=4)
+    basalt = mat('1f1d20 302d31 434045 58545a 706b72', 'chitin', contrast=.55)
+    ember = mat('8a1c04 c83c08 f0701a ffa632 ffe45a', 'slime', glow=True, contrast=.9)
+    ivory = mat('4a2f26 6b483a 8f6a55 b89478', contrast=.4)
+    def vein(k): # cracks run where two cells of a jittered grid meet
+        cells = [(cx * 11 + (cx * 37 + cy * 61 + k * 17) % 9, cy * 9 + (cx * 53 + cy * 29 + k * 23) % 7) for cx in range(-1, 5) for cy in range(-1, 3)]
+        def gap(x, y):
+            near = sorted(math.hypot(x - a, (y - b) * 1.2) for a, b in cells)
+            return near[1] - near[0]
+        return ('r', lambda x, y: gap(x, y) < 1.3 and (x * 5 + y * 3 + k) % 11 > 1), ('o', lambda x, y: gap(x, y) < .55 and (x * 5 + y * 3 + k) % 11 > 3)
+    prev, sizes = m.root, ((32, 9), (38, 9), (40, 9), (37, 11), (29, 7))
+    for i, (w, h) in enumerate(sizes):
+        prev = prev.part(f'lay{i}', (0, 0 if i == 0 else -sizes[i - 1][1], 0))
+        front = [] if i == 3 else [*vein(i)] # a dark brow lets the eyes burn
+        if i == 3: # eyes, slanted and angry
+            for s in (-1, 1): front += [('k', lambda x, y, s=s: abs(x + .5 - 18.5 - 9 * s) < 6.5 and 2 + (6 - abs(x + .5 - 18.5 - 9 * s + 3 * s)) * -.1 - s * (x + .5 - 18.5 - 9 * s) * .28 < y < 9.5), ('r', lambda x, y, s=s: abs(x + .5 - 18.5 - 9 * s) < 5 and 3.4 - s * (x + .5 - 18.5 - 9 * s) * .28 < y < 8.6), ('o', lambda x, y, s=s: abs(x + .5 - 18.5 - 9 * s) < 3.6 and 4 - s * (x + .5 - 18.5 - 9 * s) * .28 < y < 8), ('y', lambda x, y, s=s: abs(x + .5 - 18.5 - 8 * s) < 1.6 and 4 < y < 8)]
+        prev.box((-w / 2, -h, -w / 2), (w, h, w), crust, decor=dict(front=draw(w, h, *front), back=draw(w, h, *vein(i + 7)), left=draw(w, h, *vein(i + 3)), right=draw(w, h, *vein(i + 11))))
+    lay = {p.name: p for p in m.parts}
+    lay['lay0'].part('core', (0, -3, 0)).box((-14, -36, -14), (28, 36, 28), ember)
+    for i, x in enumerate((-13, -7, 0, 7, 13)):
+        lay['lay1'].part(f'tooth{i}', (x, -8, -19.5), (.08, 0, 0)).box((-2, -5 - i % 2 * 2, -1.5), (4, 7 + i % 2 * 2, 3), ivory, share=f'tooth{i % 2}')
+        if i < 4: lay['lay2'].part(f'fang{i}', (x + 3, 0, -20.5), (-.08, 0, 0)).box((-1.5, -2, -1), (3, 6, 3), ivory, share='fang')
+    top = lay['lay4']
+    for i, (o, sz) in enumerate((((-13, -11, -13), (26, 5, 5)), ((-13, -11, 8), (26, 5, 5)), ((-13, -11, -8), (5, 5, 16)), ((8, -11, -8), (5, 5, 16)))): top.box(o, sz, basalt, share=f'rim{i // 2}')
+    top.part('lava', (0, -7, 0)).box((-8, -3, -8), (16, 3, 16), ember)
+    for i, (x, z, h, rx, rz) in enumerate(((-12, 11, 15, -.2, -.3), (11, 12, 18, -.25, .25), (-5, 14, 10, -.35, -.05), (15, 3, 9, 0, .45))): top.part(f'pillar{i}', (x, -6, z), (rx, 0, rz)).box((-3, -h, -3), (6, h, 6), basalt).box((-2, -h - 1, -2), (4, 1, 4), ember, share='vent')
+    for s in (-1, 1):
+        a = lay['lay2'].part(side('arm', s), (20 * s, -3, -3), (-.3, 0, -.3 * s)).box((-5, -4, -5), (10, 17, 10), basalt, share='arm', mirror=s > 0)
+        f = a.part(side('fist', s), (0, 12, 0), (-.5, 0, .25 * s)).box((-7, 0, -7), (14, 13, 14), crust, share='fist', mirror=s > 0, decor={f: draw(14, 13, *vein(4)) for f in ('front', 'back', 'left', 'right', 'bottom')})
+        for i in range(3): f.part(side(f'knuckle{i}', s), (-4 + i * 4, 12, -5), (.3, 0, 0)).box((-1.5, -1, -2), (3, 5, 3), basalt, share='knuckle')
+    return m
+
 # ------------------------------------------------------------------ projectiles
 def wave():
     m = Model('wave', dict(w='ffffff'))
@@ -373,5 +470,31 @@ def ice_spike():
         m.root.part(f'shard{i}', (x, 0, z), (rx, 0, rz)).box((-1.5, -h, -1.5), (3, h, 3), ice).box((-.5, -h - 4, -.5), (1, 5, 1), ice, share='tip')
     return m
 
-MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray]
-ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike]
+def scale():
+    m = Model('scale'); m.root.pivot = (0, 0, 0)
+    m.root.box((-3, -1, -4), (6, 2, 7), mat('4d4d4d 656565 7d7d7d 949494 ababab', 'metal', edge=.22, spots='5d7a3a')).box((-2, -.5, -7), (4, 1, 4), mat('777f86 969ea4 b6bdc1 d8dde0'))
+    return m
+
+def rift_orb():
+    m = Model('rift_orb', dict(k='12051f', w='ffffff*')); m.root.pivot = (0, 0, 0)
+    p = mat('5a12a8 8a2be2 c060ff f0b8ff', 'slime', glow=True, contrast=.9)
+    m.root.box((-2.5, -2.5, -2.5), (5, 5, 5), p, decor=dict(front=draw(5, 5, ('k', oval(2.5, 2.5, 1.6, 1.6)))))
+    m.root.part('ring', (0, 0, 0), (.6, .5, .3)).box((-4.5, -.5, -.5), (9, 1, 1), p).box((-.5, -4.5, -.5), (1, 9, 1), p)
+    return m
+
+def magma_bomb():
+    m = Model('magma_bomb', dict(o='ff8a1e*')); m.root.pivot = (0, 0, 0)
+    m.root.box((-3.5, -3.5, -3.5), (7, 7, 7), mat('2e1813 42241c 5a332a 734838', 'metal', contrast=.6), decor={f: draw(7, 7, ('o', lambda x, y: (x * 3 + y * 5) % 7 == 1)) for f in ('front', 'back', 'left', 'right', 'top', 'bottom')}).box((-2, -2, 3), (4, 4, 4), mat('c83c08 f0701a ffa632 ffe45a', glow=True))
+    return m
+
+def spikes(name, mats, alpha=255):
+    m = Model(name); a, b = (mat(c, 'slime', alpha=alpha, contrast=.8, edge=.2) for c in mats)
+    m.root.box((-3.5, -13, -3.5), (7, 13, 7), a).box((-2.5, -21, -2.5), (5, 9, 5), b).box((-1, -28, -1), (2, 8, 2), b)
+    for i, (x, z, rx, rz, h) in enumerate(((-3, -1, .15, -.55, 12), (3, 1, -.2, .6, 10), (0, 3, -.6, .1, 9), (1, -3, .6, -.05, 11))): m.root.part(f'shard{i}', (x, 0, z), (rx, 0, rz)).box((-1.5, -h, -1.5), (3, h, 3), a).box((-.5, -h - 4, -.5), (1, 5, 1), b, share='tip')
+    return m
+
+def magma_spike(): return spikes('magma_spike', ('2e1813 5a2a18 c83c08 f0701a ffa632', 'e85a10 ff9a2a ffd24a fff2a0'))
+def rift_spike(): return spikes('rift_spike', ('1a0a2a 3a1a5a 6a2fa0 a050e0 d8a0ff', '7a30c0 b060f0 e0a8ff ffffff'), 230)
+
+MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube]
+ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike]

@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,6 +43,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** Shared brain of every mutant: a synced "current attack" id that drives both the server logic and the client animation. */
@@ -145,8 +147,10 @@ public abstract class MutantMob extends Monster {
     protected Vec3 ahead(double distance, double height) { return position().add(forward().scale(distance)).add(0, height, 0); }
 
     /** Mutants smash whatever they fight, but area damage never starts brawls between monsters. */
-    public boolean canStrike(Entity e) {
-        return e instanceof LivingEntity && e != this && e.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(e) && (e == getTarget() || !(e instanceof Enemy)) && !isAlliedTo(e);
+    public boolean canStrike(Entity e) { return isPrey(this, e); }
+
+    static boolean isPrey(Mob hunter, Entity e) {
+        return e instanceof LivingEntity && e != hunter && e.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(e) && (e == hunter.getTarget() || !(e instanceof Enemy)) && !hunter.isAlliedTo(e);
     }
 
     protected boolean hit(LivingEntity e, float power) {
@@ -174,6 +178,17 @@ public abstract class MutantMob extends Monster {
     }
 
     protected int strike(Vec3 at, double radius, float power, double knock, double lift) { return strike(at, radius, power, knock, lift, e -> {}); }
+
+    /** One tick of a rush that tosses everyone in the way, each of them once. */
+    protected void ram(Vec3 dir, double speed, Set<LivingEntity> rammed, float power, double lift, SoundEvent impact) {
+        setDeltaMovement(dir.x * speed, getDeltaMovement().y, dir.z * speed);
+        hasImpulse = true;
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.7, 0, 0.7), this::canStrike)) {
+            if (!rammed.add(e) || !hit(e, power)) continue;
+            push(e, dir, 0.7, lift);
+            sound(impact, 2, 0.6F);
+        }
+    }
 
     public void particles(ParticleOptions type, Vec3 at, int count, double spread, double speed) {
         if (level() instanceof ServerLevel server) server.sendParticles(type, at.x, at.y, at.z, count, spread, spread * 0.4, spread, speed);
