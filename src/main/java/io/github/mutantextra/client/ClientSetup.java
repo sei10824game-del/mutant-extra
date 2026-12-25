@@ -1,5 +1,10 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantRabbit;
+import io.github.mutantextra.entity.Stampede;
+import net.minecraft.client.model.CowModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.world.entity.animal.Cow;
 import io.github.mutantextra.entity.MutantWolf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -56,7 +61,8 @@ final class ClientSetup {
             entry("spider", Geometry::spider), entry("drowned", Geometry::drowned), entry("slime", Geometry::slime), entry("witch", Geometry::witch), entry("piglin", Geometry::piglin), entry("ghast", Geometry::ghast), entry("guardian", Geometry::guardian),
             entry("stray", Geometry::stray), entry("wave", Geometry::wave), entry("hex_bolt", Geometry::hex_bolt), entry("spine", Geometry::spine), entry("tear", Geometry::tear), entry("ice_spike", Geometry::ice_spike),
             entry("silverfish", Geometry::silverfish), entry("endermite", Geometry::endermite), entry("magma_cube", Geometry::magma_cube), entry("scale", Geometry::scale), entry("rift_orb", Geometry::rift_orb), entry("magma_bomb", Geometry::magma_bomb), entry("magma_spike", Geometry::magma_spike), entry("rift_spike", Geometry::rift_spike),
-            entry("wolf", Geometry::wolf), entry("chicken", Geometry::chicken), entry("sheep", Geometry::sheep), entry("egg", Geometry::egg), entry("feather", Geometry::feather), entry("wool_ball", Geometry::wool_ball));
+            entry("wolf", Geometry::wolf), entry("chicken", Geometry::chicken), entry("sheep", Geometry::sheep), entry("egg", Geometry::egg), entry("feather", Geometry::feather), entry("wool_ball", Geometry::wool_ball),
+            entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -104,6 +110,13 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.EGG.get(), c -> new Simple<>(c, "egg", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.FEATHER.get(), c -> new Simple<>(c, "feather", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
         event.registerEntityRenderer(MutantExtra.WOOL_BALL.get(), c -> new Simple<>(c, "wool_ball", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.COW.get(), c -> new Mutant<>(c, "cow", RenderType::entityCutoutNoCull, MutantModel::cow, Anims.COW, Anims.COW_DEATH, 1.3F));
+        event.registerEntityRenderer(MutantExtra.BEE.get(), c -> new Mutant<>(c, "bee", RenderType::entityTranslucent, MutantModel::bee, Anims.BEE, Anims.BEE_DEATH, 1));
+        event.registerEntityRenderer(MutantExtra.RABBIT.get(), c -> new Mutant<>(c, "rabbit", RenderType::entityCutoutNoCull, MutantModel::rabbit, Anims.RABBIT, Anims.RABBIT_DEATH, 0.8F));
+        event.registerEntityRenderer(MutantExtra.STINGER.get(), c -> new Simple<>(c, "stinger", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.HONEY.get(), c -> new Simple<>(c, "honey_glob", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.CARROT.get(), c -> new Simple<>(c, "carrot", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.STAMPEDE.get(), Herd::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
     }
 
@@ -154,7 +167,7 @@ final class ClientSetup {
 
                 @Override
                 public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
-                    boolean dull = mob instanceof MutantMagmaCube && mob.attack() == MutantMagmaCube.COOLED || mob instanceof MutantWolf wolf && wolf.isTame(); // set lava does not shine, neither do friendly eyes
+                    boolean dull = mob instanceof MutantMagmaCube && mob.attack() == MutantMagmaCube.COOLED || mob instanceof MutantWolf wolf && wolf.isTame() || mob instanceof MutantRabbit rabbit && !rabbit.isFrenzied(); // set lava does not shine, neither do friendly eyes
                     if (!dull) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch);
                 }
             });
@@ -291,6 +304,37 @@ final class ClientSetup {
                 out.vertex(matrix, (float) (d.x * t + side.x), (float) (d.y * t) + sag + 0.31F, (float) (d.z * t + side.z)).color(shade, shade, shade, 1).uv2(light).endVertex();
             }
         }
+    }
+
+    /** Ordinary cows at full gallop. */
+    private static class Herd extends EntityRenderer<Stampede> {
+        private static final ResourceLocation COW = new ResourceLocation("textures/entity/cow/cow.png");
+        private final CowModel<Cow> model;
+
+        Herd(EntityRendererProvider.Context context) {
+            super(context);
+            model = new CowModel<>(context.bakeLayer(ModelLayers.COW));
+            model.young = false;
+            shadowRadius = 0.7F;
+        }
+
+        @Override
+        public void render(Stampede e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            float age = e.tickCount + partial + e.getId() * 3;
+            pose.pushPose();
+            pose.translate(0, Math.abs(Mth.sin(age * 0.6F)) * 0.1F, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(180 - e.getYRot()));
+            pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(age * 0.6F) * 7));
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.501F, 0);
+            model.setupAnim(null, age * 0.9F, 0.6F, age, 0, 12);
+            model.renderToBuffer(pose, buffers.getBuffer(model.renderType(COW)), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            pose.popPose();
+            super.render(e, yaw, partial, pose, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Stampede e) { return COW; }
     }
 
     private static class Cleaver extends EntityRenderer<ThrownCleaver> {

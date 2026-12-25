@@ -1,5 +1,7 @@
 package io.github.mutantextra.entity;
 
+import io.github.mutantextra.item.MutantItems;
+import net.minecraft.world.entity.player.Player;
 import io.github.mutantextra.MutantExtra;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -27,9 +29,16 @@ public class TidalWave extends Projectile {
 
     public TidalWave(Level level, LivingEntity owner, float damage) {
         this(MutantExtra.TIDAL_WAVE.get(), level);
+        own(owner, damage);
+    }
+
+    protected void own(LivingEntity owner, float damage) {
         setOwner(owner);
         this.damage = damage;
     }
+
+    /** What it leaves behind, on the client. */
+    protected void trail(Vec3 v) { for (int i = 0; i < 5; i++) level().addParticle(ParticleTypes.SPLASH, getRandomX(1), getY() + random.nextFloat() * 1.8, getRandomZ(1), v.x, 0.2, v.z); }
 
     public void launch(Vec3 from, float yaw) {
         moveTo(from.x, from.y, from.z, yaw, 0);
@@ -50,11 +59,11 @@ public class TidalWave extends Projectile {
         move(MoverType.SELF, new Vec3(v.x, -0.35, v.z));
         setDeltaMovement(v.x, 0, v.z);
         if (level().isClientSide) {
-            for (int i = 0; i < 5; i++) level().addParticle(ParticleTypes.SPLASH, getRandomX(1), getY() + random.nextFloat() * 1.8, getRandomZ(1), v.x, 0.2, v.z);
+            trail(v);
             return;
         }
         Entity owner = getOwner();
-        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.3), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)) && !(owner != null && owner.isPassengerOfSameVehicle(x)))) {
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.3), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)) && !(owner instanceof Player player && !MutantItems.mayHarm(player, x)) && !(owner != null && owner.isPassengerOfSameVehicle(x)))) {
             if (!swept.add(e)) continue;
             e.clearFire();
             if (e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), damage)) MutantMob.push(e, v, 1.5, 0.45);

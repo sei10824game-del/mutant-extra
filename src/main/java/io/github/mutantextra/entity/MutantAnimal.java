@@ -81,4 +81,8 @@ public abstract class MutantAnimal extends MutantMob {
             super.start();
         }
     }
+
+    /** Monsters shun the light, which would also keep them from ever spawning by day. */
+    @Override
+    public float getWalkTargetValue(net.minecraft.core.BlockPos pos, net.minecraft.world.level.LevelReader level) { return 0; }
 }

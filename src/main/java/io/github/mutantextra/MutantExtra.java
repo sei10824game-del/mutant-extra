@@ -1,5 +1,9 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantCow;
+import io.github.mutantextra.entity.MutantBee;
+import io.github.mutantextra.entity.MutantRabbit;
+import io.github.mutantextra.entity.Stampede;
 import io.github.mutantextra.entity.MutantAnimal;
 import io.github.mutantextra.entity.MutantWolf;
 import io.github.mutantextra.entity.MutantChicken;
@@ -89,6 +93,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantWolf>> WOLF = mutant("mutant_wolf", MutantWolf::new, 1.8F, 2.1F, 0x969AA2, 0x2B2D35);
     public static final RegistryObject<EntityType<MutantChicken>> CHICKEN = mutant("mutant_chicken", MutantChicken::new, 1.6F, 3.1F, 0xF1EDE4, 0xDE3A2E);
     public static final RegistryObject<EntityType<MutantSheep>> SHEEP = mutant("mutant_sheep", MutantSheep::new, 2.2F, 2.6F, 0xE4E3E8, 0x7AD8FF);
+    public static final RegistryObject<EntityType<MutantCow>> COW = mutant("mutant_cow", MutantCow::new, 2.2F, 2.7F, 0x4A2E1E, 0xEFE6D6);
+    public static final RegistryObject<EntityType<MutantBee>> BEE = mutant("mutant_bee", MutantBee::new, 1.8F, 1.8F, 0xF2BF46, 0x20160E);
+    public static final RegistryObject<EntityType<MutantRabbit>> RABBIT = mutant("mutant_rabbit", MutantRabbit::new, 1.4F, 2.9F, 0xB8A690, 0xF08424);
 
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
@@ -105,6 +112,10 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> EGG = projectile("volatile_egg", Shard::new, 0.4F, 0.4F);
     public static final RegistryObject<EntityType<Shard>> FEATHER = projectile("quill", Shard::new, 0.35F, 0.35F);
     public static final RegistryObject<EntityType<Shard>> WOOL_BALL = projectile("charged_wool", Shard::new, 0.6F, 0.6F);
+    public static final RegistryObject<EntityType<Shard>> STINGER = projectile("stinger", Shard::new, 0.3F, 0.3F);
+    public static final RegistryObject<EntityType<Shard>> HONEY = projectile("honey_glob", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> CARROT = projectile("carrot_dart", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<Stampede>> STAMPEDE = projectile("stampeding_cow", Stampede::new, 0.9F, 1.4F);
     public static final RegistryObject<EntityType<ThrownCleaver>> THROWN_CLEAVER = projectile("thrown_cleaver", ThrownCleaver::new, 1, 0.6F);
 
     public static final RegistryObject<Item> WEB_SLINGER = ITEMS.register("web_slinger", MutantItems.WebSlinger::new);
@@ -121,6 +132,9 @@ public class MutantExtra {
     public static final RegistryObject<Item> ALPHA_FANG = ITEMS.register("alpha_fang", MutantItems.AlphaFang::new);
     public static final RegistryObject<Item> GALE_WING = ITEMS.register("gale_wing", MutantItems.GaleWing::new);
     public static final RegistryObject<Item> THUNDER_HORN = ITEMS.register("thunder_horn", MutantItems.ThunderHorn::new);
+    public static final RegistryObject<Item> STAMPEDE_BELL = ITEMS.register("stampede_bell", MutantItems.StampedeBell::new);
+    public static final RegistryObject<Item> QUEENS_STINGER = ITEMS.register("queens_stinger", MutantItems.QueensStinger::new);
+    public static final RegistryObject<Item> LUCKY_PAW = ITEMS.register("lucky_paw", MutantItems.LuckyPaw::new);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -181,6 +195,9 @@ public class MutantExtra {
         event.put(WOLF.get(), MutantWolf.attributes().build());
         event.put(CHICKEN.get(), MutantChicken.attributes().build());
         event.put(SHEEP.get(), MutantSheep.attributes().build());
+        event.put(COW.get(), MutantCow.attributes().build());
+        event.put(BEE.get(), MutantBee.attributes().build());
+        event.put(RABBIT.get(), MutantRabbit.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -203,6 +220,9 @@ public class MutantExtra {
         event.register(PIGLIN.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random) && !level.getBlockState(pos.below()).is(Blocks.NETHER_WART_BLOCK)
                         && MutantMob.checkSpawn(level, pos, random, 2), SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(BEE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // out in the sun, like its small sisters
+                (type, level, reason, pos, random) -> reason == MobSpawnType.SPAWNER || level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && !level.getLevel().isNight()
+                        && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(DROWNED.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> level.getFluidState(pos.below()).is(FluidTags.WATER) && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
                         && Monster.isDarkEnoughToSpawn(level, pos, random) && MutantMob.checkSpawn(level, pos, random, 150), SpawnPlacementRegisterEvent.Operation.REPLACE);
@@ -217,7 +237,7 @@ public class MutantExtra {
     private record Swap(Supplier<? extends EntityType<? extends MutantMob>> mutant, int rarity) {}
 
     /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. Mutant animals turn up among their herds, by day, which monster spawns cannot do. */
-    private static final Map<EntityType<?>, Swap> SWAPS = Map.of(EntityType.GUARDIAN, new Swap(GUARDIAN, 40), EntityType.WOLF, new Swap(WOLF, 30), EntityType.CHICKEN, new Swap(CHICKEN, 75), EntityType.SHEEP, new Swap(SHEEP, 75));
+    private static final Map<EntityType<?>, Swap> SWAPS = Map.of(EntityType.GUARDIAN, new Swap(GUARDIAN, 40), EntityType.WOLF, new Swap(WOLF, 30), EntityType.CHICKEN, new Swap(CHICKEN, 75), EntityType.SHEEP, new Swap(SHEEP, 75), EntityType.COW, new Swap(COW, 75), EntityType.RABBIT, new Swap(RABBIT, 20));
 
     private static void swapSpawn(MobSpawnEvent.FinalizeSpawn event) {
         Swap swap = SWAPS.get(event.getEntity().getType());
@@ -238,7 +258,7 @@ public class MutantExtra {
             boolean swims = mutant instanceof MutantGuardian;
             BlockPos at = new BlockPos(x, swims ? pos.getY() + random.nextInt(5) - 2 : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             mutant.moveTo(at, event.getEntity().getYRot(), 0);
-            boolean fits = Math.abs(at.getY() - pos.getY()) < 6 && (swims ? level.getFluidState(at).is(FluidTags.WATER) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON));
+            boolean fits = Math.abs(at.getY() - pos.getY()) < 6 && (swims ? level.getFluidState(at).is(FluidTags.WATER) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.RABBITS_SPAWNABLE_ON)); // grass, snow and sand
             if (!fits || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
             event.setSpawnCancelled(true);
             level.addFreshEntity(mutant);

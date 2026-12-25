@@ -216,7 +216,7 @@ public class Shots {
     private static void spawns(String biome, boolean water, EntityType<?> want) {
         run(20, level -> {
             clear(level);
-            level.setDayTime(18000);
+            level.setDayTime(want == MutantExtra.BEE.get() ? 1000 : 18000);
             for (ServerPlayer p : level.players()) { p.setGameMode(GameType.CREATIVE); p.teleportTo(level, 0, -60, 0, 0, 0); }
             for (String c : List.of("fill 88 -51 24 120 -51 56 " + (want == MutantExtra.SILVERFISH.get() ? "stone" : "air"), "forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : "air")))
                 level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), c);
@@ -436,7 +436,45 @@ public class Shots {
             photo("sheep_graze_shorn");
             death("sheep", t);
         }
+        if (wants("cow")) {
+            var t = MutantExtra.COW.get();
+            portrait("cow", t);
+            scene("cow_gore", t, MutantCow.GORE, 3, false, 5, 10);
+            scene("cow_charge", t, MutantCow.CHARGE, 10, false, 8, 24);
+            scene("cow_milk", t, MutantCow.MILK, 6, false, 18, 30);
+            scene("cow_stampede", t, MutantCow.STAMPEDE, 11, false, 16, 34);
+            scene("cow_quake", t, MutantCow.QUAKE, 5, false, 11, 17);
+            scene("cow_stunned", t, MutantCow.STUNNED, 7, false, 30);
+            death("cow", t);
+        }
+        if (wants("bee")) {
+            var t = MutantExtra.BEE.get();
+            portrait("bee", t);
+            scene("bee_sting", t, MutantBee.STING, 8, false, 11, 17);
+            scene("bee_needles", t, MutantBee.NEEDLES, 9, false, 14, 20);
+            scene("bee_honey", t, MutantBee.HONEY, 8, false, 14, 34);
+            scene("bee_swarm", t, MutantBee.SWARM, 8, false, 12, 20);
+            scene("bee_buzz", t, MutantBee.BUZZ, 4, false, 18);
+            scene("bee_groggy", t, MutantBee.GROGGY, 7, false, 50);
+            death("bee", t);
+        }
+        if (wants("rabbit")) {
+            var t = MutantExtra.RABBIT.get();
+            portrait("rabbit", t);
+            scene("rabbit_jab", t, MutantRabbit.JAB, 2.6, false, 4, 9);
+            scene("rabbit_kick", t, MutantRabbit.KICK, 2.6, false, 8, 13);
+            scene("rabbit_bounce", t, MutantRabbit.BOUNCE, 8, false, 12, 18, 30);
+            scene("rabbit_carrots", t, MutantRabbit.CARROTS, 9, false, 9, 13);
+            scene("rabbit_frenzy", t, MutantRabbit.FRENZY, 7, false, 10, 18);
+            scene("rabbit_cower", t, MutantRabbit.COWER, 7, false, 24);
+            death("rabbit", t);
+        }
         if (wants("spawns") || wants("monument")) monument();
+        if (wants("spawns") || wants("beespawns")) {
+            spawns("minecraft:plains", false, MutantExtra.BEE.get());
+            spawns("minecraft:meadow", false, MutantExtra.BEE.get());
+        }
+        if (wants("herd")) scene("cow_stampede", MutantExtra.COW.get(), MutantCow.STAMPEDE, 11, false, 34);
         if (wants("spawns") || wants("newspawns")) {
             spawns("minecraft:windswept_hills", false, MutantExtra.SILVERFISH.get());
             spawns("minecraft:stony_peaks", false, MutantExtra.SILVERFISH.get());
@@ -470,6 +508,11 @@ public class Shots {
             held(MutantExtra.ALPHA_FANG.get(), "fang");
             held(MutantExtra.GALE_WING.get(), "wing");
             held(MutantExtra.THUNDER_HORN.get(), "horn");
+        }
+        if (wants("items") || wants("farmitems")) {
+            held(MutantExtra.STAMPEDE_BELL.get(), "bell");
+            held(MutantExtra.QUEENS_STINGER.get(), "stinger");
+            held(MutantExtra.LUCKY_PAW.get(), "paw");
         }
         if (wants("items") || wants("newitems")) {
             held(MutantExtra.STONEGNAWER.get(), "gnawer");

@@ -1,8 +1,8 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.animal.Wolf;
 import net.minecraftforge.event.entity.living.AnimalTameEvent;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.sounds.SoundEvents;
@@ -47,9 +47,9 @@ public final class Brood {
     public static void onTame(AnimalTameEvent event) { event.getAnimal().removeTag(TAG); }
 
     public static void onTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity() instanceof Wolf wolf && wolf.tickCount > PACK_LIFE && wolf.level() instanceof ServerLevel level && wolf.getTags().contains(TAG)) { // the pack goes home again
-            level.sendParticles(ParticleTypes.POOF, wolf.getX(), wolf.getY() + 0.4, wolf.getZ(), 15, 0.3, 0.3, 0.3, 0.02);
-            wolf.discard();
+        if (event.getEntity() instanceof Animal one && one.tickCount > PACK_LIFE && one.level() instanceof ServerLevel level && isYoung(one)) { // the pack, or the swarm, goes home again
+            level.sendParticles(ParticleTypes.POOF, one.getX(), one.getY() + 0.4, one.getZ(), 15, 0.3, 0.3, 0.3, 0.02);
+            one.discard();
             return;
         }
         if (event.getEntity().level().isClientSide || !(event.getEntity() instanceof Slime slime) || !slime.getTags().contains(TAG) || !slime.isAlive() || slime.isNoAi()) return;

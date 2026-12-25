@@ -324,5 +324,54 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "ear_r" : "ear_l").zRot += Mth.sin(age * 0.11F + s) * 0.1F;
     }
 
+    static void cow(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.55F);
+        float breath = Mth.sin(age * 0.07F);
+        m.part("chest").xRot += breath * 0.012F;
+        m.part("neck").xRot += breath * 0.03F + 0.1F * amount;
+        m.part("bell").xRot += Mth.sin(age * 0.09F) * 0.06F + Mth.cos(swing * 0.55F) * 0.5F * amount;
+        m.part("tail1").yRot += Mth.sin(age * 0.09F) * 0.22F;
+        m.part("tail2").yRot += Mth.sin(age * 0.09F - 0.8F) * 0.3F;
+        if (!mob.isAggressive()) m.part("jaw").yRot += Mth.sin(age * 0.3F) * 0.12F * Math.max(0, Mth.sin(age * 0.02F)); // chews the cud
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "ear_r" : "ear_l").zRot += Math.max(0, Mth.sin(age * 0.13F + s * 2)) * 0.25F * s;
+    }
+
+    static void bee(MutantModel<?> m, io.github.mutantextra.entity.MutantBee mob, float swing, float amount, float age) {
+        m.part("stinger").visible = mob.isArmed();
+        boolean flying = mob.attack() != io.github.mutantextra.entity.MutantBee.GROGGY && !mob.isDeadOrDying();
+        float breath = Mth.sin(age * 0.12F);
+        if (flying) {
+            m.part("trunk").y += Mth.sin(age * 0.15F) * 1.6F;
+            m.part("trunk").xRot += 0.3F * amount;
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("wing" + side).zRot += flying ? Mth.sin(age * 2.3F) * 0.6F * s : 0.55F * s;
+            m.part("wing2" + side).zRot += flying ? Mth.sin(age * 2.3F - 0.9F) * 0.5F * s : 0.4F * s;
+            m.part("antenna" + side).xRot += Mth.sin(age * 0.13F + s) * 0.12F;
+            m.part("mandible" + side).yRot += Math.max(0, Mth.sin(age * 0.22F)) * 0.2F * s;
+            for (int i = 0; i < 3; i++) m.part("leg" + i + side).xRot += flying ? Mth.sin(age * 0.12F + i) * 0.08F + 0.3F * amount : 0;
+        }
+        for (String part : new String[]{"abdomen", "abdomen2", "abdomen3"}) m.part(part).xRot += breath * 0.03F;
+        pulse(m.part("hive"), 1 + breath * 0.015F);
+    }
+
+    static void rabbit(MutantModel<?> m, io.github.mutantextra.entity.MutantRabbit mob, float swing, float amount, float age) {
+        float phase = swing * 0.55F, hop = Math.max(0, Mth.sin(phase)), push = Mth.cos(phase), breath = Mth.sin(age * (mob.isFrenzied() ? 0.35F : 0.11F));
+        m.part("trunk").y -= hop * 7 * amount;
+        m.part("trunk").xRot += 0.18F * amount - push * 0.12F * amount;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("leg" + side).xRot += (hop > 0 ? push : 0) * 0.9F * amount;
+            m.part("shin" + side).xRot -= hop * 0.6F * amount;
+            m.part("foot" + side).xRot += hop * 0.7F * amount;
+            m.part("arm" + side).xRot += -hop * 0.4F * amount + breath * 0.03F;
+            m.part("ear" + side).xRot += hop * 0.35F * amount + (mob.isFrenzied() ? 0.5F : Mth.sin(age * 0.05F + s) * 0.06F - Math.max(0, Mth.sin(age * 0.09F + s * 1.7F) - 0.85F) * 1.6F);
+        }
+        m.part("belly").xRot += breath * 0.03F;
+        m.part("teeth").y += Math.max(0, Mth.sin(age * 0.9F)) * Math.max(0, Mth.sin(age * 0.04F)) * 0.35F;
+        m.part("tail1").yRot += Mth.sin(age * 0.5F) * Math.max(0, Mth.sin(age * 0.05F)) * 0.3F;
+    }
+
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }
 }

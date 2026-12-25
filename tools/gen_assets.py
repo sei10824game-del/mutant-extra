@@ -122,6 +122,20 @@ def items():
     sprite('thunder_horn', [
         (lambda a, b, x, y: (np.abs(coil(x, y)[0] - turn(x, y)) < 1.2 + (coil(x, y)[1] + np.pi) * .48), '4a3a22 6e5834 94794a b99c66 d8c08c', lambda a, b, x, y: np.where((coil(x, y)[1] * 5).astype(int) % 2 == 0, -.18, .12)), (disc(26.5, 12.5, 3.6), '2a2224 40363a 5a4d52', flat()),
         (lambda a, b, x, y: (np.abs(x - 7 - np.where(y < 22, (22 - y) * .5, (y - 22) * -.35 + 2.4)) < 1.5) & (y > 15) & (y < 30), '3ab4ee 9ae6ff e8fbff ffffff', flat(.3)), (lambda a, b, x, y: (np.abs(x - 23 + (y - 24) * .5) < 1.4) & (y > 21) & (y < 30), '3ab4ee 9ae6ff e8fbff', flat(.3))], 24)
+    brass = '6a3e0a 9a6414 cc922a f0c04e ffe890'
+    sprite('stampede_bell', [
+        (lambda a, b, x, y: (np.abs(np.hypot(x - 16, (y - 8) * 1.1) - 4.6) < 1.5) & (y < 10), '4a0e0c 701814 962420 b83c34', flat()), (lambda a, b, x, y: (np.abs(x - 16) < 2.2) & (y > 23) & (y < 30), '100c0a 342b25 4c4038 6a5a4c', flat()),
+        (lambda a, b, x, y: (y > 9) & (y < 26) & (np.abs(x - 16) < 5.4 + (y - 9) * .3), brass, lambda a, b, x, y: (13 - x) * .05), (lambda a, b, x, y: (y > 22) & (y < 26) & (np.abs(x - 16) < 11.6), brass, lambda a, b, x, y: .15 + (13 - x) * .03),
+        (lambda a, b, x, y: ((x - 13.5) / 3.4) ** 2 + ((y - 16) / 3) ** 2 < 1, 'b0a28c e2d8c6 f4eee2', flat(.2)), (lambda a, b, x, y: ((x - 20) / 2.2) ** 2 + ((y - 19.5) / 1.8) ** 2 < 1, 'b0a28c e2d8c6 f4eee2', flat(.2))], 25)
+    sprite('queens_stinger', [
+        (lambda a, b, x, y: (a > 12) & (a < 43) & (np.abs(b) < 2.3 - (a - 12) * .05), '38261c 6a4630 a87850 e8c090 fff0d8', lambda a, b, x, y: b * -.2), (lambda a, b, x, y: (a > 34) & (a < 43) & (np.abs(b) < .8), '4aa81a 8aff3a d8ffa8', flat(.3)),
+        (bar(1, 11, -1.9, 1.9), '120c08 20160e 32231a 463326', across(.12)), *((lambda a, b, x, y, c=c: (np.abs(a - c) < .9) & (np.abs(b) < 1.9), 'a8660c ecb02c ffd050', flat(.1)) for c in (3, 6, 9)),
+        (lambda a, b, x, y: np.maximum(np.abs(b), np.abs(a - 12.5) * .87 + np.abs(b) * .5) < 5, '8a5208 b87414 e09a24 f6c04a', flat(.1)), (lambda a, b, x, y: np.maximum(np.abs(b), np.abs(a - 12.5) * .87 + np.abs(b) * .5) < 2.4, 'e88e14 ffd868 fff4b8', flat(.4))], 26)
+    fur = '7a6a5c 9a8876 b8a690 d2c2ac e6dac6'
+    sprite('lucky_paw', [
+        *((lambda a, b, x, y, o=o, e=e: (a > e) & (a < e + 4.5) & (np.abs(b - o) < .9), '17130f 2c251e 675847', flat()) for o, e in ((-4.4, 32.5), (0, 34.5), (4.4, 32.5))), *((lambda a, b, x, y, o=o, e=e: (a - e) ** 2 + (b - o) ** 2 < 10, fur, flat(.08)) for o, e in ((-4.2, 30), (4.2, 30), (0, 31.5))),
+        (lambda a, b, x, y: (a > 10) & (a < 32) & (np.abs(b) < 3.6 + np.clip((a - 16) * .22, 0, 3.2)), fur, across(.06)), (lambda a, b, x, y: ((a - 26) / 3.4) ** 2 + (b / 3) ** 2 < 1, '9a5a5a ba7676 d89696 f0b8b4', flat(.15)),
+        (bar(6, 12, -4.2, 4.2), brass, across(.1)), (lambda a, b, x, y: np.abs(np.hypot(a - 3, b) - 2.6) < 1.1, brass, flat(.1)), (lambda a, b, x, y: (a - 9) ** 2 + b * b < 4, '7a0f0a ff3b2a ff9a80', flat(.2))], 27)
 
 # ---- data ----------------------------------------------------------------------------------------------------------
 MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
@@ -139,8 +153,12 @@ MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
     'wolf': ('alpha_fang', [('bone', 4, 10), ('leather', 2, 6), ('rabbit_hide', 1, 4)], 'Mutant Wolf', 'ミュータントウルフ'),
     'chicken': ('gale_wing', [('feather', 8, 20), ('chicken', 3, 8), ('egg', 2, 6)], 'Mutant Chicken', 'ミュータントニワトリ'),
     'sheep': ('thunder_horn', [('mutton', 4, 10), ('white_wool', 4, 10), ('lightning_rod', 0, 1)], 'Mutant Sheep', 'ミュータントヒツジ'),
+    'cow': ('stampede_bell', [('leather', 4, 10), ('beef', 4, 10)], 'Mutant Cow', 'ミュータントウシ'),
+    'bee': ('queens_stinger', [('honeycomb', 4, 10), ('honey_bottle', 1, 4)], 'Mutant Bee', 'ミュータントミツバチ'),
+    'rabbit': ('lucky_paw', [('rabbit_hide', 4, 10), ('rabbit', 2, 6), ('carrot', 3, 8), ('rabbit_foot', 0, 1)], 'Mutant Rabbit', 'ミュータントウサギ'),
 }
-SPAWNS = {  # guardians and animals have no biomes: MutantExtra.swapSpawn puts them among their kind
+SPAWNS = {  # guardians and most animals have no biomes: MutantExtra.swapSpawn puts them among their kind
+    'bee': (['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:flower_forest', 'minecraft:meadow', 'minecraft:cherry_grove'], 5),
     'spider': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 5),
     'witch': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 1),
     'drowned': ('#minecraft:is_ocean', 1),
@@ -169,8 +187,8 @@ def data():
             write(D / ID / f'forge/biome_modifier/{full}_river.json', {'type': 'forge:add_spawns', 'biomes': '#minecraft:is_river', 'spawners': {'type': f'{ID}:{full}', 'weight': 10, 'minCount': 1, 'maxCount': 1}})
         write(D / 'mutantmore/mutation_type' / f'{ID}_{full}.json', {'entityType': f'minecraft:{mob}', 'resultEntityType': f'{ID}:{full}', 'screenShake': {'amount': .05, 'duration': 26, 'range': 25}, 'requiredMods': [ID]})
         write(A / f'models/item/{full}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
-    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye', 'gale_wing', 'thunder_horn'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
-    for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55), ('stonegnawer', 1.3), ('rift_scythe', 1.6), ('volcanic_gauntlet', 1), ('alpha_fang', 1.1)):
+    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye', 'gale_wing', 'thunder_horn', 'stampede_bell'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
+    for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55), ('stonegnawer', 1.3), ('rift_scythe', 1.6), ('volcanic_gauntlet', 1), ('alpha_fang', 1.1), ('queens_stinger', 1.2), ('lucky_paw', 1.1)):
         y, fy, fs = (1.5, 2.2, .6) if item == 'volcanic_gauntlet' else (9, 4.2, .85)  # worn over the fist instead of held by a handle
         hold = lambda ry, z, sc, t: {'rotation': [0, ry, z], 'translation': t, 'scale': [sc, sc, sc]}
         write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{ID}:item/{item}'}, 'display': {
@@ -191,7 +209,7 @@ def data():
         en[f'item.{ID}.mutant_{mob}_spawn_egg'], ja[f'item.{ID}.mutant_{mob}_spawn_egg'] = f'{e} Spawn Egg', f'{j}のスポーンエッグ'
     for key, e, j in (('web_shot', 'Web Shot', 'クモの糸玉'), ('acid_glob', 'Acid Glob', '酸の塊'), ('tidal_wave', 'Tidal Wave', '大波'), ('hex_bolt', 'Hex Bolt', '呪弾'), ('thrown_cleaver', 'Thrown Cleaver', '投げられた大鉈'),
                       ('spine', 'Guardian Spine', 'ガーディアンの棘'), ('scalding_tear', 'Scalding Tear', '煮えたぎる涙'), ('ice_spike', 'Ice Spike', '氷柱'),
-                      ('magma_spike', 'Magma Spike', '溶岩の棘'), ('rift_spike', 'Rift Spike', '裂け目の棘'), ('scale', 'Stone Scale', '石の鱗'), ('rift_orb', 'Rift Orb', '裂け目の宝珠'), ('magma_bomb', 'Magma Bomb', '溶岩弾'), ('volatile_egg', 'Volatile Egg', '爆裂卵'), ('quill', 'Quill', '羽根矢'), ('charged_wool', 'Charged Wool', '帯電した羊毛')):
+                      ('magma_spike', 'Magma Spike', '溶岩の棘'), ('rift_spike', 'Rift Spike', '裂け目の棘'), ('scale', 'Stone Scale', '石の鱗'), ('rift_orb', 'Rift Orb', '裂け目の宝珠'), ('magma_bomb', 'Magma Bomb', '溶岩弾'), ('volatile_egg', 'Volatile Egg', '爆裂卵'), ('quill', 'Quill', '羽根矢'), ('charged_wool', 'Charged Wool', '帯電した羊毛'), ('stinger', 'Stinger', '毒針'), ('honey_glob', 'Honey Glob', '蜂蜜の塊'), ('carrot_dart', 'Carrot Dart', 'ニンジンの槍'), ('stampeding_cow', 'Stampeding Cow', '暴走する牛')):
         en[f'entity.{ID}.{key}'], ja[f'entity.{ID}.{key}'] = e, j
     for key, e, j, et, jt in (
         ('web_slinger', 'Web Slinger', 'ウェブスリンガー', 'Use: reel yourself to a block or a mob to you. Sneak: sticky trap', '使用: ブロックへ飛ぶ/モブを引き寄せる　スニーク: 粘着トラップ'),
@@ -207,7 +225,10 @@ def data():
         ('volcanic_gauntlet', 'Volcanic Gauntlet', '火山の籠手', 'Hits set fire. Use: a line of magma spikes. Sneak: erupt all around, fire resistance', '殴ると燃やす　使用: 地を走る溶岩の棘　スニーク: 周囲に溶岩弾を降らせ、火炎耐性を得る'),
         ('alpha_fang', 'Alpha Fang', '群狼の牙', 'Use: a tearing leap. Sneak: call three wolves that fight for you for a minute', '使用: 飛びかかって切り裂く　スニーク: 1分間味方になる狼を3匹呼ぶ'),
         ('gale_wing', 'Gale Wing', '疾風の翼', 'Use: soar up while a gust blows others away. Sneak: throw five exploding eggs', '使用: 突風で敵を吹き飛ばしながら舞い上がる　スニーク: 爆裂卵を5つ投げる'),
-        ('thunder_horn', 'Thunder Horn', '雷鳴の角', 'Use: lightning that jumps between up to five foes. Sneak: wrap yourself in protective wool', '使用: 最大5体に連鎖する雷　スニーク: 羊毛をまとい、衝撃吸収と耐性を得る')):
+        ('thunder_horn', 'Thunder Horn', '雷鳴の角', 'Use: lightning that jumps between up to five foes. Sneak: wrap yourself in protective wool', '使用: 最大5体に連鎖する雷　スニーク: 羊毛をまとい、衝撃吸収と耐性を得る'),
+        ('stampede_bell', 'Stampede Bell', '暴走の鈴', 'Use: five cows run down whatever is in front of you. Sneak: a gulp of milk that heals and only cures harmful effects', '使用: 牛5頭が前方の敵を踏みつぶす　スニーク: 悪い効果だけを消して少し回復する牛乳'),
+        ('queens_stinger', "Queen's Stinger", '女王蜂の針', 'Poisons on hit. Use: three poisonous stings. Sneak: throw a sticky puddle of honey and regenerate', '殴ると毒　使用: 毒針を3本飛ばす　スニーク: 足止めする蜂蜜を投げ、自分は再生'),
+        ('lucky_paw', 'Lucky Paw', '幸運の兎足', 'Use: kick the one in front of you far away, or leap if nobody is there. Sneak: speed, jump boost and luck', '使用: 目の前の敵を遠くへ蹴り飛ばす(いなければ大ジャンプ)　スニーク: 移動速度・跳躍力・幸運')):
         en[f'item.{ID}.{key}'], ja[f'item.{ID}.{key}'], en[f'item.{ID}.{key}.tooltip'], ja[f'item.{ID}.{key}.tooltip'] = e, j, et, jt
     write(A / 'lang/en_us.json', en); write(A / 'lang/ja_jp.json', ja)
 

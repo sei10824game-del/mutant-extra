@@ -14,18 +14,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.control.MoveControl;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumSet;
 
 /** Hovers out of reach. Batting one of its own fireballs back at it knocks it out of the sky for a while. */
 public class MutantGhast extends MutantMob {
@@ -34,7 +30,7 @@ public class MutantGhast extends MutantMob {
 
     public MutantGhast(EntityType<? extends MutantGhast> type, Level level) {
         super(type, level, new Attack(50, 60, 5, 40), new Attack(110, 220, 0, 18), new Attack(40, 160, 0, 11), new Attack(70, 200, 0, 16), new Attack(24, 30, 0, 3), new Attack(110, 0, 0, -1));
-        moveControl = new FlyControl();
+        moveControl = new Hover.Control(this, 0.03);
     }
 
     public static AttributeSupplier.Builder attributes() { return stats(150, 10, 0.3, 2); }
@@ -199,61 +195,7 @@ public class MutantGhast extends MutantMob {
     protected boolean floatsFreely() { return true; }
 
     @Override
-    protected void addMovementGoals() { goalSelector.addGoal(4, new HoverGoal()); }
-
-    private boolean clear(Vec3 step) { return level().noCollision(this, getBoundingBox().expandTowards(step)); }
-
-    /** Drifts between open spots: around and above the target, or anywhere near when there is none. */
-    private class HoverGoal extends Goal {
-        HoverGoal() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
-
-        @Override
-        public boolean canUse() { return true; }
-
-        @Override
-        public boolean requiresUpdateEveryTick() { return true; }
-
-        @Override
-        public void tick() {
-            LivingEntity target = getTarget();
-            face(target, 10);
-            if (tickCount % 5 != 0 || getMoveControl().hasWanted() && random.nextInt(target == null ? 32 : 12) != 0) return;
-            Vec3 around = target == null ? position() : target.position().add(0, 6, 0);
-            double reach = target == null ? 14 : 9;
-            for (int i = 0; i < 8; i++) {
-                Vec3 at = around.add((random.nextDouble() * 2 - 1) * reach, (random.nextDouble() * 2 - 1) * reach * 0.35, (random.nextDouble() * 2 - 1) * reach);
-                int ground = level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z));
-                if (target == null && at.y > ground + 16 || !level().hasChunkAt(BlockPos.containing(at))) continue; // do not drift off into the sky
-                if (reachable(at)) {
-                    getMoveControl().setWantedPosition(at.x, at.y, at.z, 1);
-                    return;
-                }
-            }
-        }
-
-        private boolean reachable(Vec3 at) {
-            Vec3 d = at.subtract(position());
-            int steps = Mth.ceil(d.length() / 2);
-            for (int i = 1; i <= steps; i++) if (!level().noCollision(MutantGhast.this, getBoundingBox().move(d.scale((double) i / steps)).expandTowards(0, -1.5, 0)) && i > 1) return false;
-            return true;
-        }
-    }
-
-    private class FlyControl extends MoveControl {
-        FlyControl() { super(MutantGhast.this); }
-
-        @Override
-        public void tick() {
-            if (operation != Operation.MOVE_TO || attack() != NONE) return;
-            Vec3 d = new Vec3(wantedX - getX(), wantedY - getY(), wantedZ - getZ());
-            if (d.length() < 1 || !clear(d.normalize())) {
-                operation = Operation.WAIT;
-                return;
-            }
-            setDeltaMovement(getDeltaMovement().add(d.normalize().scale(getTarget() == null ? 0.012 : 0.03)));
-            if (getTarget() == null) faceYaw((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, 4);
-        }
-    }
+    protected void addMovementGoals() { goalSelector.addGoal(4, new Hover.Drift(this, 6, 9, 16)); }
 
     @Override
     protected float getStandingEyeHeight(Pose pose, EntityDimensions size) { return 2.9F; }
