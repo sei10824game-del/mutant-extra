@@ -6,7 +6,6 @@ import io.github.mutantextra.entity.MutantChicken;
 import io.github.mutantextra.entity.MutantSheep;
 import net.minecraft.util.Mth;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.phys.AABB;
 import java.util.Map;
 import io.github.mutantextra.entity.AcidGlob;
 import io.github.mutantextra.entity.HexBolt;
@@ -218,7 +217,7 @@ public class MutantExtra {
     private record Swap(Supplier<? extends EntityType<? extends MutantMob>> mutant, int rarity) {}
 
     /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. Mutant animals turn up among their herds, by day, which monster spawns cannot do. */
-    private static final Map<EntityType<?>, Swap> SWAPS = Map.of(EntityType.GUARDIAN, new Swap(GUARDIAN, 40), EntityType.WOLF, new Swap(WOLF, 60), EntityType.CHICKEN, new Swap(CHICKEN, 150), EntityType.SHEEP, new Swap(SHEEP, 150));
+    private static final Map<EntityType<?>, Swap> SWAPS = Map.of(EntityType.GUARDIAN, new Swap(GUARDIAN, 40), EntityType.WOLF, new Swap(WOLF, 30), EntityType.CHICKEN, new Swap(CHICKEN, 75), EntityType.SHEEP, new Swap(SHEEP, 75));
 
     private static void swapSpawn(MobSpawnEvent.FinalizeSpawn event) {
         Swap swap = SWAPS.get(event.getEntity().getType());
@@ -231,12 +230,15 @@ public class MutantExtra {
         MutantMob mutant = swap.mutant.get().create(level.getLevel());
         if (mutant == null) return;
         for (int i = 0; i < 24; i++) { // much bigger, so it needs a roomier spot nearby
-            BlockPos at = pos.offset(random.nextInt(9) - 4, random.nextInt(5) - 2, random.nextInt(9) - 4);
+            int x = pos.getX() + random.nextInt(9) - 4, z = pos.getZ() + random.nextInt(9) - 4;
+            if (generating) { // must not look at the neighbours of its chunk; fits everything up to 3 blocks wide
+                x = Mth.clamp(x, (pos.getX() & ~15) + 1, (pos.getX() & ~15) + 14);
+                z = Mth.clamp(z, (pos.getZ() & ~15) + 1, (pos.getZ() & ~15) + 14);
+            }
+            boolean swims = mutant instanceof MutantGuardian;
+            BlockPos at = new BlockPos(x, swims ? pos.getY() + random.nextInt(5) - 2 : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             mutant.moveTo(at, event.getEntity().getYRot(), 0);
-            AABB box = mutant.getBoundingBox().inflate(0.01);
-            // a chunk that is still being generated must not look at its neighbours
-            if (generating && (Mth.floor(box.minX) >> 4 != pos.getX() >> 4 || Mth.floor(box.maxX) >> 4 != pos.getX() >> 4 || Mth.floor(box.minZ) >> 4 != pos.getZ() >> 4 || Mth.floor(box.maxZ) >> 4 != pos.getZ() >> 4)) continue;
-            boolean fits = mutant instanceof MutantGuardian ? level.getFluidState(at).is(FluidTags.WATER) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON);
+            boolean fits = Math.abs(at.getY() - pos.getY()) < 6 && (swims ? level.getFluidState(at).is(FluidTags.WATER) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON));
             if (!fits || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
             event.setSpawnCancelled(true);
             level.addFreshEntity(mutant);
