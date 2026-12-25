@@ -3,6 +3,8 @@
 Mutant Monsters(旧 Mutant Beasts)と Mutant More にまだいないミュータントを8体追加します。
 どちらのmodも必須ではありません(単体で動作)。入れておくと、それぞれの変異アイテムにも対応します。
 
+**ダウンロード: [mutantextra-1.20.1-1.1.0.jar](https://github.com/sei10824game-del/mutant-extra/raw/claude/gallant-johnson-lihqat/dist/mutantextra-1.20.1-1.1.0.jar)**(`mods` フォルダに入れる)
+
 ## ミュータント
 
 | モブ | HP | 攻撃 | 特徴 | 出現場所 |
