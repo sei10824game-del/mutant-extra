@@ -1,5 +1,7 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.animal.Chicken;
 import io.github.mutantextra.MutantExtra;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -17,15 +19,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** The small missiles: guardian spines, scalding tears, silverfish scales, rift orbs and magma bombs. None of them cares about water. */
+/** The small missiles: guardian spines, scalding tears, silverfish scales, rift orbs, magma bombs, exploding eggs, quills and charged wool. None of them cares about water. */
 public class Shard extends Projectile {
-    public static final double BOMB_GRAVITY = 0.05;
+    private static final double LOB_GRAVITY = 0.05;
 
     private record Kind(float damage, double gravity, int life, ParticleOptions trail, ParticleOptions burst, SoundEvent sound) {}
 
     private static final Kind SPINE = new Kind(7, 0.006, 30, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.TRIDENT_HIT_GROUND), TEAR = new Kind(5, 0.04, 100, ParticleTypes.CLOUD, ParticleTypes.CLOUD, SoundEvents.FIRE_EXTINGUISH),
             SCALE = new Kind(6, 0.02, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.DEEPSLATE_TILES_HIT), ORB = new Kind(6, 0, 60, ParticleTypes.PORTAL, ParticleTypes.REVERSE_PORTAL, SoundEvents.CHORUS_FRUIT_TELEPORT),
-            BOMB = new Kind(7, BOMB_GRAVITY, 120, ParticleTypes.FLAME, ParticleTypes.LAVA, SoundEvents.GENERIC_EXPLODE);
+            BOMB = new Kind(7, LOB_GRAVITY, 120, ParticleTypes.FLAME, ParticleTypes.LAVA, SoundEvents.GENERIC_EXPLODE), EGG = new Kind(7, LOB_GRAVITY, 120, ParticleTypes.SMOKE, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE),
+            WOOL = new Kind(4, LOB_GRAVITY, 120, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.CLOUD, SoundEvents.WOOL_BREAK), FEATHER = new Kind(5, 0.01, 30, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.WOOL_HIT);
 
     public Shard(EntityType<? extends Shard> type, Level level) { super(type, level); }
 
@@ -36,8 +39,19 @@ public class Shard extends Projectile {
 
     private Kind kind() {
         EntityType<?> type = getType();
-        return type == MutantExtra.TEAR.get() ? TEAR : type == MutantExtra.SCALE.get() ? SCALE : type == MutantExtra.RIFT_ORB.get() ? ORB : type == MutantExtra.MAGMA_BOMB.get() ? BOMB : SPINE;
+        return type == MutantExtra.TEAR.get() ? TEAR : type == MutantExtra.SCALE.get() ? SCALE : type == MutantExtra.RIFT_ORB.get() ? ORB : type == MutantExtra.MAGMA_BOMB.get() ? BOMB : type == MutantExtra.EGG.get() ? EGG : type == MutantExtra.WOOL_BALL.get() ? WOOL : type == MutantExtra.FEATHER.get() ? FEATHER : SPINE;
     }
+
+    /** Throws one that bursts, in an arc that ends at {@code to} after {@code flight} ticks. */
+    public static void lob(EntityType<Shard> type, LivingEntity owner, Vec3 from, Vec3 to, int flight) {
+        Shard shard = new Shard(type, owner.level(), owner);
+        shard.setPos(from);
+        Vec3 d = to.subtract(from);
+        shard.setDeltaMovement(d.x / flight, d.y / flight + LOB_GRAVITY * (flight - 1) / 2, d.z / flight);
+        owner.level().addFreshEntity(shard);
+    }
+
+    private static boolean bursts(Kind kind) { return kind.gravity == LOB_GRAVITY; }
 
     @Override
     protected void defineSynchedData() {}
@@ -62,7 +76,7 @@ public class Shard extends Projectile {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Kind kind = kind();
-        if (kind == BOMB) return; // bursts instead
+        if (bursts(kind)) return;
         LivingEntity owner = getOwner() instanceof LivingEntity l ? l : null;
         if (!result.getEntity().hurt(damageSources().mobProjectile(this, owner), kind.damage) || !(result.getEntity() instanceof LivingEntity e)) return;
         if (kind == TEAR) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120), owner);
@@ -76,17 +90,30 @@ public class Shard extends Projectile {
         for (int i = 0; i < 16; i++) if (MutantEndermite.teleport(e, e.position().add((random.nextDouble() - 0.5) * 16, random.nextInt(9) - 4, (random.nextDouble() - 0.5) * 16))) return;
     }
 
+    /** The usual odds of a thrown egg. */
+    private void hatch() {
+        Chicken chick = EntityType.CHICKEN.create(level());
+        if (chick == null) return;
+        chick.setAge(-24000);
+        chick.moveTo(getX(), getY(), getZ(), getYRot(), 0);
+        level().addFreshEntity(chick);
+    }
+
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
         Kind kind = kind();
-        if (kind == BOMB) {
+        if (bursts(kind)) {
             Entity owner = getOwner();
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5), x -> x != owner && canHitEntity(x))) {
-                if (e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), kind.damage)) e.setSecondsOnFire(4);
+                if (!e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), kind.damage)) continue;
+                if (kind == BOMB) e.setSecondsOnFire(4);
+                else if (kind == EGG) MutantMob.push(e, e.position().subtract(position()), 0.7, 0.35);
+                else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3)); // tangled up
             }
+            if (kind == EGG && random.nextInt(8) == 0) hatch();
         }
-        if (level() instanceof ServerLevel server) server.sendParticles(kind.burst, getX(), getY(), getZ(), kind == BOMB || kind == ORB ? 14 : 5, 0.15, 0.1, 0.15, 0.03);
+        if (level() instanceof ServerLevel server) server.sendParticles(kind.burst, getX(), getY(), getZ(), kind == BOMB || kind == ORB || kind == WOOL ? 14 : kind == EGG ? 1 : 5, 0.15, 0.1, 0.15, 0.03);
         playSound(kind.sound, 0.4F, 1.6F);
         discard();
     }

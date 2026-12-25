@@ -31,6 +31,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.monster.Slime;
@@ -97,6 +98,7 @@ public class MutantTests {
     private static Mob sturdy(GameTestHelper h, EntityType<? extends Mob> type, Vec3 at) {
         Mob prey = h.spawn(type, at);
         prey.removeAllGoals(g -> true);
+        if (prey instanceof Villager villager) villager.getBrain().removeAllBehaviors(); // walks off otherwise
         prey.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         prey.setHealth(1000);
         return prey;
@@ -122,7 +124,7 @@ public class MutantTests {
             h.succeedWhen(() -> need(h, d.gap() < 8, "prey was not pulled in, gap " + d.gap()));
         });
         attack("spider_brood", MutantExtra.SPIDER, MutantSpider.BROOD, 9, d -> {}, d -> need(d.helper, d.near(CaveSpider.class).size() == 4, "brood size " + d.near(CaveSpider.class).size()));
-        test("web_dissolves", 220, h -> {
+        test("solo_web_dissolves", 220, h -> { // alone, water from a neighbouring arena would wash it away
             h.setBlock(new BlockPos(5, 2, 5), MutantExtra.STICKY_WEB.get());
             h.runAtTickTime(100, () -> h.assertBlockPresent(MutantExtra.STICKY_WEB.get(), 5, 2, 5));
             h.runAtTickTime(180, () -> { h.assertBlockPresent(Blocks.AIR, 5, 2, 5); h.succeed(); });
@@ -461,19 +463,249 @@ public class MutantTests {
             h.onEachTick(() -> m.getMoveControl().setWantedPosition(m.getX(), m.getY(), h.absoluteVec(new Vec3(0, 0, 16)).z, 1));
             h.succeedWhen(() -> need(h, m.getZ() > h.absoluteVec(new Vec3(0, 0, 12)).z && !m.isInWater() && m.getBlockStateOn().is(Blocks.FROSTED_ICE), "cannot cross"));
         });
+        // ---- wolf
+        attack("wolf_bite", MutantExtra.WOLF, MutantWolf.BITE, 2.8, d -> {}, d -> need(d.helper, d.hurt(), "bite missed"));
+        attack("wolf_lunge", MutantExtra.WOLF, MutantWolf.LUNGE, 9, d -> {}, d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "lunge missed"));
+        attack("wolf_dash", MutantExtra.WOLF, MutantWolf.DASH, 8, d -> {}, d -> need(d.helper, d.hurt() && d.mutant.getZ() > d.prey.getZ() - 1, "dash missed"));
+        test("wolf_maul", 140, h -> {
+            Duel<MutantWolf> d = duel(h, MutantExtra.WOLF.get(), 2.8);
+            d.mutant.queueAttack(MutantWolf.MAUL);
+            boolean[] seen = new boolean[1];
+            h.onEachTick(() -> seen[0] |= d.prey.getVehicle() == d.mutant);
+            h.succeedWhen(() -> need(h, seen[0] && !d.prey.isPassenger() && d.prey.getHealth() < 985, "held " + seen[0] + ", health " + d.prey.getHealth()));
+        });
+        test("wolf_maul_breaks_off", 60, h -> {
+            Duel<MutantWolf> d = duel(h, MutantExtra.WOLF.get(), 2.8);
+            d.mutant.queueAttack(MutantWolf.MAUL);
+            h.runAtTickTime(20, () -> {
+                need(h, d.prey.isPassenger(), "not grabbed");
+                d.mutant.hurt(h.getLevel().damageSources().generic(), 30);
+            });
+            h.runAtTickTime(24, () -> { need(h, !d.prey.isPassenger(), "a hard blow should free the victim"); h.succeed(); });
+        });
+        test("wolf_pack", 80, h -> {
+            Duel<MutantWolf> d = duel(h, MutantExtra.WOLF.get(), 10);
+            d.mutant.queueAttack(MutantWolf.HOWL);
+            h.runAtTickTime(40, () -> {
+                List<Wolf> pack = d.near(Wolf.class);
+                need(h, pack.size() == 3 && pack.stream().allMatch(w -> w.getTarget() == d.prey && w.hasEffect(MobEffects.MOVEMENT_SPEED)) && d.mutant.hasEffect(MobEffects.DAMAGE_BOOST), "pack of " + pack.size());
+                ForgeEventFactory.onAnimalTame(pack.get(0), h.makeMockPlayer());
+                pack.forEach(w -> w.tickCount = 1300);
+            });
+            h.runAtTickTime(45, () -> { need(h, d.near(Wolf.class).size() == 1, "only the one that got bones should stay: " + d.near(Wolf.class).size()); h.succeed(); });
+        });
+        test("solo_wolf_taming", 260, h -> {
+            var owner = new net.minecraftforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "keeper"));
+            owner.moveTo(h.absoluteVec(new Vec3(10, 2, 8)));
+            h.getLevel().players().add(owner); // so that the wolf finds its owner
+            MutantWolf wolf = h.spawn(MutantExtra.WOLF.get(), new BlockPos(10, 2, 5));
+            ItemStack bones = new ItemStack(Items.BONE, 64);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, bones);
+            wolf.interact(owner, InteractionHand.MAIN_HAND);
+            need(h, bones.getCount() == 64 && !wolf.isTame(), "a healthy one takes no bones");
+            wolf.setHealth(40);
+            for (int i = 0; i < 60 && !wolf.isTame(); i++) wolf.interact(owner, InteractionHand.MAIN_HAND);
+            need(h, wolf.isTame() && wolf.getOwner() == owner && bones.getCount() < 64 && wolf.getHealth() == 80, "not tamed, health " + wolf.getHealth());
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BEEF, 2));
+            wolf.interact(owner, InteractionHand.MAIN_HAND);
+            need(h, wolf.getHealth() == 86 && owner.getMainHandItem().getCount() == 1, "meat does not heal, " + wolf.getHealth());
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            wolf.interact(owner, InteractionHand.MAIN_HAND);
+            need(h, wolf.isSitting(), "does not sit");
+            var tag = new net.minecraft.nbt.CompoundTag();
+            wolf.saveWithoutId(tag);
+            MutantWolf copy = MutantExtra.WOLF.get().create(h.getLevel());
+            copy.load(tag);
+            need(h, copy.isSitting() && owner.getUUID().equals(copy.getOwnerUUID()), "forgets its owner");
+            Wolf dog = h.spawn(EntityType.WOLF, new BlockPos(3, 2, 3));
+            dog.setNoAi(true);
+            dog.tame(owner);
+            need(h, !wolf.canStrike(owner) && !wolf.canAttack(owner) && !wolf.canStrike(dog), "would hurt its own side");
+            MutantWolf turned = MutantExtra.WOLF.get().create(h.getLevel()); // what the potions of the other mods do to a dog
+            turned.moveTo(dog.position());
+            h.getLevel().addFreshEntity(turned);
+            need(h, owner.getUUID().equals(turned.getOwnerUUID()), "a mutated dog must stay loyal");
+            turned.discard();
+            owner.moveTo(h.absoluteVec(new Vec3(17, 2, 17)));
+            h.runAtTickTime(60, () -> {
+                need(h, h.relativeVec(wolf.position()).z < 6, "sits badly");
+                wolf.interact(owner, InteractionHand.MAIN_HAND);
+            });
+            Mob[] foe = new Mob[1];
+            h.runAtTickTime(130, () -> {
+                need(h, wolf.distanceTo(owner) < 7, "does not follow, " + wolf.distanceTo(owner));
+                foe[0] = sturdy(h, EntityType.COW, new Vec3(8, 2, 14));
+                owner.tickCount = 500; // FakePlayers do not age
+                owner.setLastHurtMob(foe[0]);
+            });
+            h.runAtTickTime(250, () -> {
+                h.getLevel().players().remove(owner);
+                need(h, foe[0].getHealth() < 1000 && dog.getHealth() == dog.getMaxHealth(), "does not help, target " + wolf.getTarget());
+                h.succeed();
+            });
+        });
+        // ---- chicken
+        attack("chicken_peck", MutantExtra.CHICKEN, MutantChicken.PECK, 2.8, d -> {}, d -> need(d.helper, d.prey.getHealth() < 1000 - 12, "one peck at most, " + d.prey.getHealth()));
+        attack("chicken_eggs", MutantExtra.CHICKEN, MutantChicken.EGGS, 11, d -> {}, d -> need(d.helper, d.hurt() && d.gap() > 3, "eggs missed"));
+        attack("chicken_talons", MutantExtra.CHICKEN, MutantChicken.TALONS, 9, d -> {}, d -> need(d.helper, d.hurt(), "talons missed"));
+        attack("chicken_gale", MutantExtra.CHICKEN, MutantChicken.GALE, 4, d -> d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0), d -> need(d.helper, d.hurt() && d.gap() > 7, "blown to " + d.gap()));
+        test("chicken_crow", 60, h -> {
+            Duel<MutantChicken> d = duel(h, MutantExtra.CHICKEN.get(), 7);
+            Mob zombie = sturdy(h, EntityType.HUSK, new Vec3(14, 2, 8));
+            zombie.setTarget(d.mutant);
+            d.mutant.queueAttack(MutantChicken.CROW);
+            h.succeedWhen(() -> need(h, d.prey.hasEffect(MobEffects.WEAKNESS) && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && !d.prey.isOnFire() && zombie.isOnFire(), "nobody listens"));
+        });
+        test("chicken_loves_seeds", 200, h -> {
+            Duel<MutantChicken> d = duel(h, MutantExtra.CHICKEN.get(), 12);
+            ItemEntity seeds = h.spawnItem(Items.WHEAT_SEEDS, 6, 2, 8);
+            seeds.setItem(new ItemStack(Items.WHEAT_SEEDS, 2));
+            h.onEachTick(() -> d.mutant.setTarget(d.prey));
+            boolean[] fed = new boolean[1];
+            h.succeedWhen(() -> {
+                if (d.mutant.attack() == MutantChicken.FEED && !fed[0]) {
+                    fed[0] = true;
+                    float before = d.mutant.getHealth();
+                    d.mutant.hurt(h.getLevel().damageSources().magic(), 10);
+                    need(h, before - d.mutant.getHealth() == 15, "it should be careless while eating");
+                }
+                need(h, fed[0] && seeds.isRemoved(), "leaves the seeds");
+            });
+        });
+        // ---- sheep
+        attack("sheep_butt", MutantExtra.SHEEP, MutantSheep.BUTT, 3, d -> {}, d -> need(d.helper, d.hurt() && d.gap() > 5, "butt missed"));
+        attack("sheep_wool", MutantExtra.SHEEP, MutantSheep.WOOL, 11, d -> d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "wool missed"));
+        attack("sheep_stomp", MutantExtra.SHEEP, MutantSheep.STOMP, 7, d -> {}, d -> need(d.helper, d.hurt(), "stomp missed"));
+        test("sheep_spark", 60, h -> {
+            Duel<MutantSheep> d = duel(h, MutantExtra.SHEEP.get(), 7);
+            Mob friend = sturdy(h, EntityType.HUSK, new Vec3(13, 2, 13)), bystander = sturdy(h, EntityType.COW, new Vec3(8, 2, 13));
+            friend.setTarget(d.mutant);
+            d.mutant.queueAttack(MutantSheep.SPARK);
+            h.runAtTickTime(40, () -> { need(h, d.hurt() && friend.getHealth() < 1000 && bystander.getHealth() == 1000, "spark: " + d.prey.getHealth() + ", " + friend.getHealth() + ", " + bystander.getHealth()); h.succeed(); });
+        });
+        test("sheep_wool_and_shears", 160, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(6, 1, 6, 14, 1, 14)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            MutantSheep m = h.spawn(MutantExtra.SHEEP.get(), new BlockPos(10, 2, 10));
+            float before = m.getHealth();
+            m.hurt(h.getLevel().damageSources().magic(), 10);
+            need(h, before - m.getHealth() == 10, "magic goes through wool");
+            m.invulnerableTime = 0;
+            m.setHealth(before);
+            m.hurt(h.getLevel().damageSources().generic(), 10);
+            need(h, before - m.getHealth() == 10, "generic damage bypasses armor");
+            m.invulnerableTime = 0;
+            m.setHealth(before);
+            Cow cow = EntityType.COW.create(h.getLevel());
+            m.hurt(h.getLevel().damageSources().mobAttack(cow), 10);
+            need(h, before - m.getHealth() <= 5, "wool does not soften blows");
+            Player p = h.makeMockPlayer();
+            ItemStack shears = new ItemStack(Items.SHEARS);
+            p.setItemInHand(InteractionHand.MAIN_HAND, shears);
+            shears.interactLivingEntity(p, m, InteractionHand.MAIN_HAND);
+            need(h, !m.isWoolly() && !m.isShearable(shears, h.getLevel(), m.blockPosition()), "still woolly");
+            h.assertItemEntityPresent(Items.WHITE_WOOL, new BlockPos(10, 2, 10), 4);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            m.saveWithoutId(tag);
+            MutantSheep copy = MutantExtra.SHEEP.get().create(h.getLevel());
+            copy.load(tag);
+            need(h, !copy.isWoolly(), "the wool is back after a restart");
+            m.setTarget(null);
+            m.setLastHurtByMob(null);
+            m.queueAttack(MutantSheep.GRAZE);
+            h.succeedWhen(() -> need(h, m.isWoolly() && BlockPos.betweenClosedStream(6, 1, 6, 14, 1, 14).anyMatch(b -> h.getBlockState(b).is(Blocks.DIRT)), "no new wool"));
+        });
+        test("sheep_wool_burns", 40, h -> {
+            MutantSheep m = h.spawn(MutantExtra.SHEEP.get(), new BlockPos(10, 2, 10));
+            m.setSecondsOnFire(3);
+            h.succeedWhen(() -> need(h, !m.isWoolly(), "fireproof wool"));
+        });
+        // ---- animals keep the peace until somebody breaks it
+        for (Supplier<? extends EntityType<? extends MutantAnimal>> type : List.of(MutantExtra.WOLF, MutantExtra.CHICKEN, MutantExtra.SHEEP)) {
+            EntityType<? extends Mob> kin = type == MutantExtra.WOLF ? EntityType.WOLF : type == MutantExtra.CHICKEN ? EntityType.CHICKEN : EntityType.SHEEP;
+            test(kin.toShortString() + "_keeps_the_peace", 160, h -> {
+                MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
+                Mob golem = h.spawn(EntityType.IRON_GOLEM, new BlockPos(12, 2, 12));
+                Mob villager = sturdy(h, EntityType.VILLAGER, new Vec3(9, 2, 6));
+                h.onEachTick(() -> need(h, m.getTarget() == null && golem.getTarget() == null, "picks a fight: " + m.getTarget() + " / " + golem.getTarget()));
+                h.runAtTickTime(90, () -> {
+                    need(h, villager.getHealth() == 1000 && m.getHealth() == m.getMaxHealth(), "somebody got hurt");
+                    h.succeed();
+                });
+            });
+            test(kin.toShortString() + "_defends_the_herd", 200, h -> {
+                MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
+                Mob one = h.spawn(kin, new BlockPos(12, 2, 12)), foe = sturdy(h, EntityType.HUSK, new Vec3(14, 2, 12)), bystander = sturdy(h, EntityType.COW, new Vec3(12.5, 2, 13));
+                one.hurt(h.getLevel().damageSources().mobAttack(foe), 1);
+                h.succeedWhen(() -> need(h, foe.getHealth() < 1000 && bystander.getHealth() == 1000 && one.getHealth() >= one.getMaxHealth() - 1, "foe " + foe.getHealth() + ", bystander " + bystander.getHealth() + ", one of the herd " + one.getHealth()));
+            });
+            test("solo_" + kin.toShortString() + "_joins_herds", 40, h -> {
+                for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+                for (MutantMob m : h.getLevel().getEntitiesOfClass(MutantMob.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(100))) m.discard(); // left over from other tests
+                int tries = 0;
+                for (; tries < 6000; tries++) {
+                    Mob one = kin.create(h.getLevel());
+                    one.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+                    ForgeEventFactory.onFinalizeSpawn(one, h.getLevel(), h.getLevel().getCurrentDifficultyAt(one.blockPosition()), MobSpawnType.NATURAL, null, null);
+                    boolean taken = !h.getEntities(type.get(), new BlockPos(10, 2, 10), 9).isEmpty();
+                    need(h, one.isSpawnCancelled() == taken, "one too many");
+                    if (taken) break;
+                }
+                need(h, tries > 0 && tries < 6000, "never comes, or always: " + tries);
+                need(h, !h.getEntities(type.get(), new BlockPos(10, 2, 10), 9).get(0).removeWhenFarAway(1e6) || h.getEntities(type.get(), new BlockPos(10, 2, 10), 9).get(0).requiresCustomPersistence(), "would vanish");
+                h.succeed();
+            });
+        }
+        test("animal_trophies_work", 60, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 4)));
+            p.setYRot(0);
+            p.setXRot(0);
+            Mob near = sturdy(h, EntityType.COW, new Vec3(10.5, 2, 8)), far = sturdy(h, EntityType.COW, new Vec3(11, 2, 12)), behind = sturdy(h, EntityType.COW, new Vec3(10.5, 2, 1.5));
+            Wolf dog = h.spawn(EntityType.WOLF, new BlockPos(9, 2, 7));
+            dog.setNoAi(true);
+            dog.tame(p);
+            Consumer<Item> use = item -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+                item.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, p.getMainHandItem().getDamageValue() == 1 && p.getCooldowns().isOnCooldown(item), item + " is free to spam");
+            };
+            use.accept(MutantExtra.THUNDER_HORN.get());
+            need(h, near.getHealth() < 1000 && far.getHealth() < 1000 && dog.getHealth() == dog.getMaxHealth(), "chain: " + near.getHealth() + ", " + far.getHealth() + ", dog " + dog.getHealth());
+            use.accept(MutantExtra.GALE_WING.get());
+            need(h, near.getDeltaMovement().z > 0.5 && behind.getDeltaMovement().z == 0 && dog.getDeltaMovement().z == 0 && p.hasEffect(MobEffects.SLOW_FALLING), "gust");
+            p.setShiftKeyDown(true);
+            use.accept(MutantExtra.THUNDER_HORN.get());
+            need(h, p.hasEffect(MobEffects.ABSORPTION), "no cloak");
+            use.accept(MutantExtra.GALE_WING.get());
+            need(h, h.getLevel().getEntitiesOfClass(Shard.class, p.getBoundingBox().inflate(4)).size() == 5, "no eggs");
+            use.accept(MutantExtra.ALPHA_FANG.get());
+            need(h, h.getLevel().getEntitiesOfClass(Wolf.class, p.getBoundingBox().inflate(5), w -> w != dog && w.isTame()).size() == 3, "no pack");
+            p.setShiftKeyDown(false);
+            h.runAtTickTime(30, () -> {
+                for (Mob cow : List.of(near, far)) cow.setHealth(1000);
+                near.setDeltaMovement(Vec3.ZERO);
+                near.moveTo(h.absoluteVec(new Vec3(10.5, 2, 7)));
+                near.invulnerableTime = 0;
+                use.accept(MutantExtra.ALPHA_FANG.get());
+                need(h, near.getHealth() <= 991 && near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the leap hurts nobody, " + near.getHealth());
+                h.succeed();
+            });
+        });
         // ---- everyone fights on their own, dies and pays out
         Map<String, Supplier<? extends EntityType<? extends MutantMob>>> mobs = new LinkedHashMap<>();
         mobs.put("spider", MutantExtra.SPIDER); mobs.put("drowned", MutantExtra.DROWNED); mobs.put("slime", MutantExtra.SLIME); mobs.put("witch", MutantExtra.WITCH); mobs.put("piglin", MutantExtra.PIGLIN);
         mobs.put("ghast", MutantExtra.GHAST); mobs.put("guardian", MutantExtra.GUARDIAN); mobs.put("stray", MutantExtra.STRAY);
         mobs.put("silverfish", MutantExtra.SILVERFISH); mobs.put("endermite", MutantExtra.ENDERMITE); mobs.put("magma_cube", MutantExtra.MAGMA_CUBE);
+        mobs.put("wolf", MutantExtra.WOLF); mobs.put("chicken", MutantExtra.CHICKEN); mobs.put("sheep", MutantExtra.SHEEP);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
-        trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET));
+        trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));
                 Villager villager = h.spawn(EntityType.VILLAGER, new BlockPos(16, 2, 16));
                 h.onEachTick(() -> { // rift orbs would carry it off into the other arenas
+                    if (m instanceof MutantAnimal && m.getTarget() == null) m.setTarget(villager); // they do not start fights
                     Vec3 at = h.relativeVec(villager.position());
                     if (villager.isAlive() && !new AABB(0, 1, 0, 20, 13, 20).contains(at)) villager.teleportTo(h.absoluteVec(new Vec3(12, 2, 12)).x, h.absoluteVec(new Vec3(12, 2, 12)).y, h.absoluteVec(new Vec3(12, 2, 12)).z);
                 });

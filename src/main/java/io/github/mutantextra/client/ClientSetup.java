@@ -1,5 +1,6 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantWolf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -54,7 +55,8 @@ final class ClientSetup {
     private static final Map<String, Supplier<LayerDefinition>> LAYERS = Map.ofEntries(
             entry("spider", Geometry::spider), entry("drowned", Geometry::drowned), entry("slime", Geometry::slime), entry("witch", Geometry::witch), entry("piglin", Geometry::piglin), entry("ghast", Geometry::ghast), entry("guardian", Geometry::guardian),
             entry("stray", Geometry::stray), entry("wave", Geometry::wave), entry("hex_bolt", Geometry::hex_bolt), entry("spine", Geometry::spine), entry("tear", Geometry::tear), entry("ice_spike", Geometry::ice_spike),
-            entry("silverfish", Geometry::silverfish), entry("endermite", Geometry::endermite), entry("magma_cube", Geometry::magma_cube), entry("scale", Geometry::scale), entry("rift_orb", Geometry::rift_orb), entry("magma_bomb", Geometry::magma_bomb), entry("magma_spike", Geometry::magma_spike), entry("rift_spike", Geometry::rift_spike));
+            entry("silverfish", Geometry::silverfish), entry("endermite", Geometry::endermite), entry("magma_cube", Geometry::magma_cube), entry("scale", Geometry::scale), entry("rift_orb", Geometry::rift_orb), entry("magma_bomb", Geometry::magma_bomb), entry("magma_spike", Geometry::magma_spike), entry("rift_spike", Geometry::rift_spike),
+            entry("wolf", Geometry::wolf), entry("chicken", Geometry::chicken), entry("sheep", Geometry::sheep), entry("egg", Geometry::egg), entry("feather", Geometry::feather), entry("wool_ball", Geometry::wool_ball));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -96,6 +98,12 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.SILVERFISH.get(), c -> new Mutant<>(c, "silverfish", RenderType::entityCutoutNoCull, MutantModel::silverfish, Anims.SILVERFISH, Anims.SILVERFISH_DEATH, 1.2F));
         event.registerEntityRenderer(MutantExtra.ENDERMITE.get(), c -> new Mutant<>(c, "endermite", RenderType::entityCutoutNoCull, MutantModel::endermite, Anims.ENDERMITE, Anims.ENDERMITE_DEATH, 1));
         event.registerEntityRenderer(MutantExtra.MAGMA_CUBE.get(), c -> new Mutant<>(c, "magma_cube", RenderType::entityCutoutNoCull, MutantModel::magmaCube, Anims.MAGMA_CUBE, Anims.MAGMA_CUBE_DEATH, 1.5F));
+        event.registerEntityRenderer(MutantExtra.WOLF.get(), c -> new Mutant<>(c, "wolf", RenderType::entityCutoutNoCull, MutantModel::wolf, Anims.WOLF, Anims.WOLF_DEATH, 1));
+        event.registerEntityRenderer(MutantExtra.CHICKEN.get(), c -> new Mutant<>(c, "chicken", RenderType::entityCutoutNoCull, MutantModel::chicken, Anims.CHICKEN, Anims.CHICKEN_DEATH, 0.9F));
+        event.registerEntityRenderer(MutantExtra.SHEEP.get(), c -> new Mutant<>(c, "sheep", RenderType::entityCutoutNoCull, MutantModel::sheep, Anims.SHEEP, Anims.SHEEP_DEATH, 1.3F));
+        event.registerEntityRenderer(MutantExtra.EGG.get(), c -> new Simple<>(c, "egg", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.FEATHER.get(), c -> new Simple<>(c, "feather", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.WOOL_BALL.get(), c -> new Simple<>(c, "wool_ball", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
     }
 
@@ -146,7 +154,8 @@ final class ClientSetup {
 
                 @Override
                 public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
-                    if (!(mob instanceof MutantMagmaCube) || mob.attack() != MutantMagmaCube.COOLED) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch); // set lava does not shine
+                    boolean dull = mob instanceof MutantMagmaCube && mob.attack() == MutantMagmaCube.COOLED || mob instanceof MutantWolf wolf && wolf.isTame(); // set lava does not shine, neither do friendly eyes
+                    if (!dull) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch);
                 }
             });
         }

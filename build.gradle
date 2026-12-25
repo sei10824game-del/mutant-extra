@@ -27,6 +27,11 @@ if (harness) sourceSets.main {
     java.srcDir 'src/harness/java'
     resources.srcDir 'src/harness/resources'
 }
+// The arenas stand on the surface of a flat world. In ordinary terrain they are underground, and cave water runs in.
+if (harness && !file('run/server.properties').exists()) {
+    file('run').mkdirs()
+    file('run/server.properties').text = 'level-type=minecraft\\:flat\ngenerate-structures=false\n'
+}
 
 minecraft {
     // Declare which mappings to use

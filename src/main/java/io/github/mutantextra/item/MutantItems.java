@@ -1,7 +1,10 @@
 package io.github.mutantextra.item;
 
+import io.github.mutantextra.entity.MutantWolf;
+import io.github.mutantextra.entity.MutantChicken;
+import io.github.mutantextra.entity.MutantSheep;
+import net.minecraft.world.entity.OwnableEntity;
 import io.github.mutantextra.MutantExtra;
-import io.github.mutantextra.entity.MutantMagmaCube;
 import io.github.mutantextra.entity.Shard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -118,6 +121,8 @@ public final class MutantItems {
     private static void play(Level level, Player player, net.minecraft.sounds.SoundEvent sound, float pitch) {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 1, pitch);
     }
+
+    private static boolean mayHarm(Player player, LivingEntity e) { return e != player && player.canAttack(e) && !player.isAlliedTo(e) && !(e instanceof Player other && !player.canHarmPlayer(other)) && !(e instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID())); }
 
     /** Mutant Spider: a reeling line; sneak to fire a sticky trap instead. */
     public static class WebSlinger extends Trophy {
@@ -239,7 +244,7 @@ public final class MutantItems {
         protected int activate(ServerLevel level, Player player, ItemStack stack) {
             Vec3 look = player.getLookAngle(), mouth = player.getEyePosition().add(look);
             if (player.isShiftKeyDown()) {
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(8), x -> x != player && player.canAttack(x) && !player.isAlliedTo(x) && !(x instanceof Player other && !player.canHarmPlayer(other)))) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(8), x -> mayHarm(player, x))) {
                     if (!player.hasLineOfSight(e)) continue;
                     MutantMob.push(e, e.position().subtract(player.position()), 1.8, 0.5);
                     e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1), player);
@@ -409,7 +414,7 @@ public final class MutantItems {
         protected int activate(ServerLevel level, Player player, ItemStack stack) {
             Vec3 at = player.position();
             if (player.isShiftKeyDown()) {
-                for (int i = 0; i < 12; i++) MutantMagmaCube.bomb(level, player, at.add(0, 2, 0), at.add(new Vec3(3 + i % 3 * 1.8, 0, 0).yRot(i * Mth.TWO_PI / 12)), 26);
+                for (int i = 0; i < 12; i++) Shard.lob(MutantExtra.MAGMA_BOMB.get(), player, at.add(0, 2, 0), at.add(new Vec3(3 + i % 3 * 1.8, 0, 0).yRot(i * Mth.TWO_PI / 12)), 26);
                 player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
                 play(level, player, SoundEvents.FIRECHARGE_USE, 0.5F);
                 return 200;
@@ -423,6 +428,77 @@ public final class MutantItems {
         public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
             target.setSecondsOnFire(5);
             return super.hurtEnemy(stack, target, attacker);
+        }
+    }
+
+    /** Mutant Wolf: a tearing leap; sneak to call a pack that fights for you. */
+    public static class AlphaFang extends Trophy {
+        public AlphaFang() { super(480, 30, 8, 1.7); }
+
+        @Override
+        protected void activateBoth(Player player) {
+            Vec3 look = player.getLookAngle();
+            if (!player.isShiftKeyDown()) player.setDeltaMovement(look.x * 1.5, Math.max(0.28, look.y * 0.9), look.z * 1.5);
+        }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                MutantWolf.callPack(player, player, 3);
+                play(level, player, SoundEvents.WOLF_HOWL, 0.8F);
+                return 1200;
+            }
+            Vec3 look = player.getLookAngle();
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().expandTowards(look.scale(5)).inflate(0.7), x -> mayHarm(player, x) && player.hasLineOfSight(x))) {
+                if (e.hurt(level.damageSources().playerAttack(player), 9)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2), player);
+            }
+            play(level, player, SoundEvents.PHANTOM_BITE, 0.8F);
+            return cooldown();
+        }
+    }
+
+    /** Mutant Chicken: a gust that carries you up and everyone else away; sneak to throw a clutch of exploding eggs. */
+    public static class GaleWing extends Trophy {
+        public GaleWing() { super(320, 80, 0, 0); }
+
+        @Override
+        protected void activateBoth(Player player) {
+            if (!player.isShiftKeyDown()) player.setDeltaMovement(player.getDeltaMovement().multiply(1, 0, 1).add(0, 0.95, 0));
+        }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                for (int i = -2; i <= 2; i++) shoot(MutantExtra.EGG.get(), level, player, i * 8, 1.1F);
+                play(level, player, SoundEvents.CHICKEN_EGG, 0.6F);
+                return 60;
+            }
+            MutantChicken.gust(player, player.getLookAngle(), 8, e -> mayHarm(player, e));
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 80));
+            play(level, player, SoundEvents.ENDER_DRAGON_FLAP, 1.2F);
+            return cooldown();
+        }
+    }
+
+    /** Mutant Sheep: lightning that jumps from the one you look at to those around; sneak to wrap yourself in wool. */
+    public static class ThunderHorn extends Trophy {
+        public ThunderHorn() { super(320, 45, 0, 0); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120));
+                play(level, player, SoundEvents.WOOL_PLACE, 0.6F);
+                return 600;
+            }
+            Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
+            LivingEntity first = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(14), x -> mayHarm(player, x) && x.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.93 && player.hasLineOfSight(x))
+                    .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+            play(level, player, SoundEvents.GOAT_HORN_BREAK, 0.7F);
+            if (first == null) return 10;
+            MutantSheep.chain(player, eye.add(look.scale(0.8)).add(0, -0.3, 0), first, 5, x -> mayHarm(player, x), x -> x.hurt(level.damageSources().indirectMagic(player, player), 9));
+            return cooldown();
         }
     }
 }

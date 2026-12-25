@@ -1,5 +1,8 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import java.util.function.Predicate;
 import io.github.mutantextra.MutantExtra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -190,6 +193,13 @@ public abstract class MutantMob extends Monster {
         }
     }
 
+    /** Something lying around that it cannot resist. */
+    @Nullable
+    protected ItemEntity nearbyItem(Predicate<ItemStack> bait, double reach) {
+        List<ItemEntity> found = level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(reach), i -> bait.test(i.getItem()));
+        return found.isEmpty() ? null : found.get(0);
+    }
+
     public void particles(ParticleOptions type, Vec3 at, int count, double spread, double speed) {
         if (level() instanceof ServerLevel server) server.sendParticles(type, at.x, at.y, at.z, count, spread, spread * 0.4, spread, speed);
     }
@@ -205,6 +215,10 @@ public abstract class MutantMob extends Monster {
         addMovementGoals();
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        addTargetGoals();
+    }
+
+    protected void addTargetGoals() {
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));

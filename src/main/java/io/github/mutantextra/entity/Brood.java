@@ -1,5 +1,10 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraftforge.event.entity.living.AnimalTameEvent;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,17 +18,23 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
-/** The young of a mutant. They fight its target; slimes among them can hurt any mob, which ordinary slimes cannot: those only ever harm players and iron golems. */
+/** The young of a mutant, or the pack it calls. They fight its target; slimes among them can hurt any mob, which ordinary slimes cannot: those only ever harm players and iron golems. */
 public final class Brood {
     private static final String TAG = "mutantextra.brood"; // saved with the entity
 
     private Brood() {}
 
-    static void release(MutantMob mother, Mob young, double distance, double height) {
+    private static final int PACK_LIFE = 1200;
+
+    static boolean isYoung(Mob mob) { return mob.getTags().contains(TAG); }
+
+    static void release(MutantMob mother, Mob young, double distance, double height) { release(mother, young, mother.getTarget(), distance, height); }
+
+    static void release(LivingEntity mother, Mob young, @Nullable LivingEntity target, double distance, double height) {
         Vec3 dir = new Vec3(1, 0, 0).yRot(mother.getRandom().nextFloat() * Mth.TWO_PI);
         young.moveTo(mother.getX() + dir.x * distance, mother.getY() + height, mother.getZ() + dir.z * distance, mother.getRandom().nextFloat() * 360, 0);
         young.setDeltaMovement(dir.x * 0.35, 0.4, dir.z * 0.35);
-        young.setTarget(mother.getTarget());
+        young.setTarget(target);
         young.addTag(TAG);
         mother.level().addFreshEntity(young);
     }
@@ -32,7 +43,15 @@ public final class Brood {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof Slime slime && slime.getTags().contains(TAG)) slime.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(slime, AbstractVillager.class, true));
     }
 
+    /** Called wolves that were given bones stay for good. */
+    public static void onTame(AnimalTameEvent event) { event.getAnimal().removeTag(TAG); }
+
     public static void onTick(LivingEvent.LivingTickEvent event) {
+        if (event.getEntity() instanceof Wolf wolf && wolf.tickCount > PACK_LIFE && wolf.level() instanceof ServerLevel level && wolf.getTags().contains(TAG)) { // the pack goes home again
+            level.sendParticles(ParticleTypes.POOF, wolf.getX(), wolf.getY() + 0.4, wolf.getZ(), 15, 0.3, 0.3, 0.3, 0.02);
+            wolf.discard();
+            return;
+        }
         if (event.getEntity().level().isClientSide || !(event.getEntity() instanceof Slime slime) || !slime.getTags().contains(TAG) || !slime.isAlive() || slime.isNoAi()) return;
         LivingEntity attacker = slime.getLastHurtByMob();
         if (slime.getTarget() == null && attacker != null && attacker.isAlive() && slime.canAttack(attacker) && !slime.isAlliedTo(attacker)) slime.setTarget(attacker);

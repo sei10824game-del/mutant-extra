@@ -382,6 +382,60 @@ public class Shots {
             scene("magma_cube_cooled", t, MutantMagmaCube.COOLED, 8, false, 40);
             death("magma_cube", t);
         }
+        if (wants("wolf")) {
+            var t = MutantExtra.WOLF.get();
+            portrait("wolf", t);
+            scene("wolf_bite", t, MutantWolf.BITE, 2.8, false, 3, 6);
+            scene("wolf_lunge", t, MutantWolf.LUNGE, 9, false, 8, 13);
+            scene("wolf_maul", t, MutantWolf.MAUL, 2.8, false, 24, 53);
+            scene("wolf_dash", t, MutantWolf.DASH, 9, false, 9, 12);
+            scene("wolf_howl", t, MutantWolf.HOWL, 8, false, 16, 30);
+            death("wolf", t);
+            for (boolean sit : new boolean[]{false, true}) {
+                run(5, level -> {
+                    clear(level);
+                    MutantWolf m = t.create(level);
+                    m.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
+                    var tag = new net.minecraft.nbt.CompoundTag();
+                    m.saveWithoutId(tag);
+                    tag.putUUID("Owner", level.players().get(0).getUUID());
+                    tag.putBoolean("Sitting", sit);
+                    tag.putBoolean("NoAI", true);
+                    m.load(tag);
+                    level.addFreshEntity(m);
+                });
+                run(12, level -> camera(level, 4, 2.4, 3.6, 1.2, 0));
+                photo("wolf_tame_" + sit);
+            }
+        }
+        if (wants("chicken")) {
+            var t = MutantExtra.CHICKEN.get();
+            portrait("chicken", t);
+            scene("chicken_peck", t, MutantChicken.PECK, 2.8, false, 5, 7);
+            scene("chicken_eggs", t, MutantChicken.EGGS, 10, false, 18, 38);
+            scene("chicken_talons", t, MutantChicken.TALONS, 8, false, 14, 26);
+            scene("chicken_gale", t, MutantChicken.GALE, 6, false, 13, 22);
+            scene("chicken_crow", t, MutantChicken.CROW, 7, false, 17);
+            scene("chicken_feed", t, MutantChicken.FEED, 8, false, 9);
+            death("chicken", t);
+        }
+        if (wants("sheep2")) {
+            scene("sheep_spark", MutantExtra.SHEEP.get(), MutantSheep.SPARK, 6, false, 15, 17, 18);
+            scene("sheep_stomp", MutantExtra.SHEEP.get(), MutantSheep.STOMP, 6, false, 13, 18, 20);
+        }
+        if (wants("sheep")) {
+            var t = MutantExtra.SHEEP.get();
+            portrait("sheep", t);
+            scene("sheep_butt", t, MutantSheep.BUTT, 3, false, 6, 10);
+            scene("sheep_spark", t, MutantSheep.SPARK, 8, false, 15, 19);
+            scene("sheep_wool", t, MutantSheep.WOOL, 9, false, 18, 32);
+            scene("sheep_stomp", t, MutantSheep.STOMP, 6, false, 13, 20);
+            scene("sheep_graze", t, MutantSheep.GRAZE, 8, false, 20);
+            run(0, level -> { if (current instanceof MutantSheep s) s.setWoolly(false); });
+            run(4, level -> {});
+            photo("sheep_graze_shorn");
+            death("sheep", t);
+        }
         if (wants("spawns") || wants("monument")) monument();
         if (wants("spawns") || wants("newspawns")) {
             spawns("minecraft:windswept_hills", false, MutantExtra.SILVERFISH.get());
@@ -411,6 +465,11 @@ public class Shots {
             held(MutantExtra.WAILING_HEART.get(), "heart");
             held(MutantExtra.ABYSSAL_EYE.get(), "eye");
             held(MutantExtra.GLACIAL_BOW.get(), "bow");
+        }
+        if (wants("items") || wants("animalitems")) {
+            held(MutantExtra.ALPHA_FANG.get(), "fang");
+            held(MutantExtra.GALE_WING.get(), "wing");
+            held(MutantExtra.THUNDER_HORN.get(), "horn");
         }
         if (wants("items") || wants("newitems")) {
             held(MutantExtra.STONEGNAWER.get(), "gnawer");

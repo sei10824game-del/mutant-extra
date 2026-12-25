@@ -256,5 +256,73 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("arm_l").zRot -= 0.06F + Mth.sin(age * 0.08F + 1) * 0.05F + Math.max(0, squish) * 0.6F;
     }
 
+    /** Diagonal pairs of legs, as in every four-legged walk. */
+    private static void trot(MutantModel<?> m, float swing, float amount, float pace) {
+        for (int i = 0; i < 4; i++) {
+            String leg = i < 2 ? "fore" : "hind", side = i % 2 == 0 ? "_r" : "_l";
+            float phase = swing * pace + (i == 0 || i == 3 ? 0 : Mth.PI);
+            m.part(leg + side).xRot += Mth.cos(phase) * 0.75F * amount;
+            m.part(leg + "shin" + side).xRot += Math.max(0, Mth.sin(phase)) * (i < 2 ? -0.6F : 0.6F) * amount;
+        }
+        m.part("trunk").y -= Math.abs(Mth.sin(swing * pace)) * 1.2F * amount;
+    }
+
+    static void wolf(MutantModel<?> m, io.github.mutantextra.entity.MutantWolf mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.62F);
+        boolean angry = mob.isAggressive() || mob.attack() != MutantMob.NONE;
+        float breath = Mth.sin(age * 0.1F), wag = Mth.sin(age * (mob.isTame() ? 0.45F : 0.08F)) * (mob.isTame() ? 0.4F : 0.12F);
+        m.part("collar").visible = mob.isTame();
+        m.part("chest").xRot += breath * 0.02F;
+        m.part("neck").xRot += breath * 0.03F + 0.25F * amount;
+        m.part("jaw").xRot += 0.08F + Math.max(0, Mth.sin(age * 0.25F)) * 0.08F;
+        m.part("tail1").yRot += wag;
+        m.part("tail2").yRot += wag * 0.8F;
+        m.part("tail1").xRot += mob.isTame() ? 0.5F : angry ? 0.55F : -0.15F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "ear_r" : "ear_l").xRot -= angry ? 0.5F : Mth.sin(age * 0.06F + s) * 0.06F;
+        if (mob.attack() == io.github.mutantextra.entity.MutantWolf.MAUL && mob.isVehicle()) m.part("neck").yRot += Mth.sin(age * 0.8F) * 0.38F;
+        if (!mob.isSitting() || mob.isDeadOrDying()) return;
+        m.part("trunk").xRot -= 0.42F;
+        m.part("trunk").y += 4.5F;
+        for (String side : new String[]{"_r", "_l"}) {
+            m.part("fore" + side).xRot += 0.42F;
+            m.part("hind" + side).xRot -= 0.95F;
+            m.part("hindshin" + side).xRot += 1.5F;
+            m.part("hindfoot" + side).xRot -= 0.15F;
+        }
+        m.part("neck").xRot += 0.35F;
+    }
+
+    static void chicken(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        float step = Mth.cos(swing * 0.6F), breath = Mth.sin(age * 0.09F);
+        m.part("leg_r").xRot += step * 0.8F * amount;
+        m.part("leg_l").xRot -= step * 0.8F * amount;
+        m.part("shin_r").xRot += Math.max(0, Mth.sin(swing * 0.6F)) * 0.6F * amount;
+        m.part("shin_l").xRot += Math.max(0, -Mth.sin(swing * 0.6F)) * 0.6F * amount;
+        m.part("belly").zRot += step * 0.06F * amount;
+        m.part("belly").xRot += breath * 0.02F;
+        float bob = Mth.cos(swing * 1.2F) * amount; // the head stays put while the body walks under it
+        m.part("neck").xRot += bob * 0.22F + breath * 0.03F;
+        m.part("neck2").xRot -= bob * 0.25F;
+        m.part("wattle").xRot += Mth.sin(age * 0.2F) * 0.12F - bob * 0.3F;
+        for (int i = 0; i < 5; i++) m.part("fan" + i).xRot += Mth.sin(age * 0.08F + i * 0.5F) * 0.05F;
+        boolean flying = !mob.onGround() && !mob.isDeadOrDying() && !mob.isInWater();
+        float flap = flying ? 1.1F + Mth.sin(age * 1.1F) * 0.7F : 0.04F + breath * 0.03F;
+        for (int s = -1; s <= 1; s += 2) {
+            m.part(s < 0 ? "wing_r" : "wing_l").zRot -= flap * s;
+            m.part(s < 0 ? "wing2_r" : "wing2_l").zRot -= flying ? Mth.sin(age * 1.1F - 0.7F) * 0.35F * s : 0;
+        }
+    }
+
+    static void sheep(MutantModel<?> m, io.github.mutantextra.entity.MutantSheep mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.6F);
+        for (String part : new String[]{"wool", "ruff", "puff", "forewool_r", "forewool_l", "hindwool_r", "hindwool_l", "tail_wool"}) m.part(part).visible = mob.isWoolly();
+        float breath = Mth.sin(age * 0.07F);
+        pulse(m.part("wool"), 1 + breath * 0.012F);
+        m.part("neck").xRot += breath * 0.03F + 0.1F * amount;
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.18F)) * 0.12F;
+        m.part("tail1").yRot += Mth.sin(age * 0.25F) * 0.15F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "ear_r" : "ear_l").zRot += Mth.sin(age * 0.11F + s) * 0.1F;
+    }
+
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }
 }

@@ -63,10 +63,7 @@ public class MutantPiglin extends MutantMob {
     protected int choose(List<Integer> usable) { return usable.contains(ADMIRE) ? ADMIRE : usable.contains(WARCRY) ? WARCRY : super.choose(usable); }
 
     @Nullable
-    private ItemEntity nearbyGold() {
-        List<ItemEntity> gold = level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(7), i -> i.getItem().is(ItemTags.PIGLIN_LOVED));
-        return gold.isEmpty() ? null : gold.get(0);
-    }
+    private ItemEntity nearbyGold() { return nearbyItem(i -> i.is(ItemTags.PIGLIN_LOVED), 7); }
 
     @Override
     protected void tickAttack(int id, int tick, @Nullable LivingEntity target) {

@@ -1,5 +1,13 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantAnimal;
+import io.github.mutantextra.entity.MutantWolf;
+import io.github.mutantextra.entity.MutantChicken;
+import io.github.mutantextra.entity.MutantSheep;
+import net.minecraft.util.Mth;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.phys.AABB;
+import java.util.Map;
 import io.github.mutantextra.entity.AcidGlob;
 import io.github.mutantextra.entity.HexBolt;
 import io.github.mutantextra.entity.MutantDrowned;
@@ -79,6 +87,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantSilverfish>> SILVERFISH = mutant("mutant_silverfish", MutantSilverfish::new, 2.1F, 1.5F, 0x777F86, 0x5D7A3A);
     public static final RegistryObject<EntityType<MutantEndermite>> ENDERMITE = mutant("mutant_endermite", MutantEndermite::new, 1.6F, 2.3F, 0x251537, 0xE58CFF);
     public static final RegistryObject<EntityType<MutantMagmaCube>> MAGMA_CUBE = mutant("mutant_magma_cube", MutantMagmaCube::new, 2.6F, 2.9F, 0x42241C, 0xFF8A1E);
+    public static final RegistryObject<EntityType<MutantWolf>> WOLF = mutant("mutant_wolf", MutantWolf::new, 1.8F, 2.1F, 0x969AA2, 0x2B2D35);
+    public static final RegistryObject<EntityType<MutantChicken>> CHICKEN = mutant("mutant_chicken", MutantChicken::new, 1.6F, 3.1F, 0xF1EDE4, 0xDE3A2E);
+    public static final RegistryObject<EntityType<MutantSheep>> SHEEP = mutant("mutant_sheep", MutantSheep::new, 2.2F, 2.6F, 0xE4E3E8, 0x7AD8FF);
 
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
@@ -92,6 +103,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> SCALE = projectile("scale", Shard::new, 0.35F, 0.35F);
     public static final RegistryObject<EntityType<Shard>> RIFT_ORB = projectile("rift_orb", Shard::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<Shard>> MAGMA_BOMB = projectile("magma_bomb", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> EGG = projectile("volatile_egg", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> FEATHER = projectile("quill", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<Shard>> WOOL_BALL = projectile("charged_wool", Shard::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<ThrownCleaver>> THROWN_CLEAVER = projectile("thrown_cleaver", ThrownCleaver::new, 1, 0.6F);
 
     public static final RegistryObject<Item> WEB_SLINGER = ITEMS.register("web_slinger", MutantItems.WebSlinger::new);
@@ -105,6 +119,9 @@ public class MutantExtra {
     public static final RegistryObject<Item> STONEGNAWER = ITEMS.register("stonegnawer", MutantItems.Stonegnawer::new);
     public static final RegistryObject<Item> RIFT_SCYTHE = ITEMS.register("rift_scythe", MutantItems.RiftScythe::new);
     public static final RegistryObject<Item> VOLCANIC_GAUNTLET = ITEMS.register("volcanic_gauntlet", MutantItems.VolcanicGauntlet::new);
+    public static final RegistryObject<Item> ALPHA_FANG = ITEMS.register("alpha_fang", MutantItems.AlphaFang::new);
+    public static final RegistryObject<Item> GALE_WING = ITEMS.register("gale_wing", MutantItems.GaleWing::new);
+    public static final RegistryObject<Item> THUNDER_HORN = ITEMS.register("thunder_horn", MutantItems.ThunderHorn::new);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -132,11 +149,11 @@ public class MutantExtra {
         MinecraftForge.EVENT_BUS.addListener(MutantExtra::keepPreyInside);
         MinecraftForge.EVENT_BUS.addListener(Brood::onJoin);
         MinecraftForge.EVENT_BUS.addListener(Brood::onTick);
-        MinecraftForge.EVENT_BUS.addListener(MutantExtra::mutateGuardian);
+        MinecraftForge.EVENT_BUS.addListener(Brood::onTame);
+        MinecraftForge.EVENT_BUS.addListener(MutantAnimal::onTarget);
+        MinecraftForge.EVENT_BUS.addListener(MutantExtra::swapSpawn);
         if (ModList.get().isLoaded(ChemicalXCompat.MOD)) MinecraftForge.EVENT_BUS.addListener(ChemicalXCompat::onJoin);
     }
-
-    private static final int GUARDIAN_RARITY = 40;
 
     public static boolean spawningEnabled() { return SPAWNING.get(); }
 
@@ -162,6 +179,9 @@ public class MutantExtra {
         event.put(SILVERFISH.get(), MutantSilverfish.attributes().build());
         event.put(ENDERMITE.get(), MutantEndermite.attributes().build());
         event.put(MAGMA_CUBE.get(), MutantMagmaCube.attributes().build());
+        event.put(WOLF.get(), MutantWolf.attributes().build());
+        event.put(CHICKEN.get(), MutantChicken.attributes().build());
+        event.put(SHEEP.get(), MutantSheep.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -194,19 +214,30 @@ public class MutantExtra {
                 (type, level, reason, pos, random) -> Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && MutantMob.checkSpawn(level, pos, random, rarity), SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
-    /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. So now and then one arrives as a mutant instead. */
-    private static void mutateGuardian(MobSpawnEvent.FinalizeSpawn event) {
-        if (event.getEntity().getType() != EntityType.GUARDIAN || event.getSpawnType() != MobSpawnType.NATURAL) return;
+    /** The place of one natural spawn, taken by a mutant once in {@code rarity} times. */
+    private record Swap(Supplier<? extends EntityType<? extends MutantMob>> mutant, int rarity) {}
+
+    /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. Mutant animals turn up among their herds, by day, which monster spawns cannot do. */
+    private static final Map<EntityType<?>, Swap> SWAPS = Map.of(EntityType.GUARDIAN, new Swap(GUARDIAN, 40), EntityType.WOLF, new Swap(WOLF, 60), EntityType.CHICKEN, new Swap(CHICKEN, 150), EntityType.SHEEP, new Swap(SHEEP, 150));
+
+    private static void swapSpawn(MobSpawnEvent.FinalizeSpawn event) {
+        Swap swap = SWAPS.get(event.getEntity().getType());
+        boolean generating = event.getSpawnType() == MobSpawnType.CHUNK_GENERATION;
+        if (swap == null || !generating && event.getSpawnType() != MobSpawnType.NATURAL) return;
         BlockPos pos = event.getEntity().blockPosition();
         ServerLevelAccessor level = event.getLevel();
         RandomSource random = level.getRandom();
-        if (!MutantMob.checkSpawn(level, pos, random, GUARDIAN_RARITY)) return;
-        MutantGuardian mutant = GUARDIAN.get().create(level.getLevel());
+        if (!MutantMob.checkSpawn(level, pos, random, swap.rarity)) return;
+        MutantMob mutant = swap.mutant.get().create(level.getLevel());
         if (mutant == null) return;
-        for (int i = 0; i < 24; i++) { // three times as wide as a guardian, so it needs a roomier spot nearby
+        for (int i = 0; i < 24; i++) { // much bigger, so it needs a roomier spot nearby
             BlockPos at = pos.offset(random.nextInt(9) - 4, random.nextInt(5) - 2, random.nextInt(9) - 4);
             mutant.moveTo(at, event.getEntity().getYRot(), 0);
-            if (!level.getFluidState(at).is(FluidTags.WATER) || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
+            AABB box = mutant.getBoundingBox().inflate(0.01);
+            // a chunk that is still being generated must not look at its neighbours
+            if (generating && (Mth.floor(box.minX) >> 4 != pos.getX() >> 4 || Mth.floor(box.maxX) >> 4 != pos.getX() >> 4 || Mth.floor(box.minZ) >> 4 != pos.getZ() >> 4 || Mth.floor(box.maxZ) >> 4 != pos.getZ() >> 4)) continue;
+            boolean fits = mutant instanceof MutantGuardian ? level.getFluidState(at).is(FluidTags.WATER) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON);
+            if (!fits || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
             event.setSpawnCancelled(true);
             level.addFreshEntity(mutant);
             return;

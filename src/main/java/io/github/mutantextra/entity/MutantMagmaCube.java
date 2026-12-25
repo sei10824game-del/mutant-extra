@@ -70,7 +70,7 @@ public class MutantMagmaCube extends MutantSlime {
                 if (tick % 2 != 0) return;
                 Vec3 at = target == null ? ahead(8, 0) : target.position();
                 double r = 5 * Math.sqrt(random.nextDouble()), a = random.nextDouble() * Mth.TWO_PI;
-                bomb(level(), this, position().add(0, 3.2, 0), at.add(Math.cos(a) * r, 0, Math.sin(a) * r), BOMB_FLIGHT);
+                Shard.lob(MutantExtra.MAGMA_BOMB.get(), this, position().add(0, 3.2, 0), at.add(Math.cos(a) * r, 0, Math.sin(a) * r), BOMB_FLIGHT);
                 sound(SoundEvents.FIRECHARGE_USE, 1.4F, 0.6F);
             }
             case SPIKES -> {
@@ -85,15 +85,6 @@ public class MutantMagmaCube extends MutantSlime {
             }
             default -> {}
         }
-    }
-
-    /** Lobs a bomb that lands on {@code to} after {@code flight} ticks. */
-    public static void bomb(Level level, LivingEntity owner, Vec3 from, Vec3 to, int flight) {
-        Shard bomb = new Shard(MutantExtra.MAGMA_BOMB.get(), level, owner);
-        bomb.setPos(from);
-        Vec3 d = to.subtract(from);
-        bomb.setDeltaMovement(d.x / flight, d.y / flight + Shard.BOMB_GRAVITY * (flight - 1) / 2, d.z / flight);
-        level.addFreshEntity(bomb);
     }
 
     @Override
