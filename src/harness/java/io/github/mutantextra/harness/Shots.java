@@ -1,6 +1,9 @@
 package io.github.mutantextra.harness;
 
 import io.github.mutantextra.MutantExtra;
+import io.github.mutantextra.entity.MutantGhast;
+import io.github.mutantextra.entity.MutantGuardian;
+import io.github.mutantextra.entity.MutantStray;
 import io.github.mutantextra.entity.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -127,7 +130,8 @@ public class Shots {
         run(4, level -> {
             clear(level);
             if (water) for (BlockPos p : BlockPos.betweenClosed(-8, -60, -5, 8, -56, 14)) level.setBlock(p, (p.getX() == -8 || p.getX() == 8 || p.getZ() == -5 || p.getZ() == 14 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
-            camera(level, water ? 6.4 : 4.5 + distance * 0.4, water ? 2.6 : 2.4, distance / 2 + (water ? 0 : 1.5), 1.4, distance / 2);
+            if (type == MutantExtra.GHAST.get()) camera(level, 13, 5, distance / 2 + 3, 4, distance / 2);
+            else camera(level, water ? 6.4 : 4.5 + distance * 0.4, water ? 2.6 : 2.4, distance / 2 + (water ? 0 : 1.5), 1.4, distance / 2);
         });
         run(8, level -> {
             current = type.create(level);
@@ -157,13 +161,14 @@ public class Shots {
         });
         for (int i = 0; i < 3; i++) {
             double[] v = views[i];
-            run(12, level -> camera(level, v[0], v[1], v[2], 1.35, 0));
+            double far = Math.max(1, type.getWidth() / 2.3);
+            run(12, level -> camera(level, v[0] * far, v[1] * far, v[2] * far, 1.35 * far, 0));
             photo(name + "_view" + i);
         }
     }
 
     private static void death(String name, EntityType<? extends MutantMob> type) {
-        run(3, level -> { clear(level); camera(level, 6.5, 2.6, 1.5, 1, 0); });
+        run(3, level -> { clear(level); camera(level, type == MutantExtra.GHAST.get() ? 11 : 6.5, 2.6, 1.5, 1, 0); });
         run(8, level -> {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
@@ -198,6 +203,10 @@ public class Shots {
             }
         });
         photo("first_" + name);
+        if (!(item instanceof net.minecraft.world.item.BowItem)) return;
+        run(26, level -> Minecraft.getInstance().options.keyUse.setDown(true));
+        photo("first_" + name + "_drawn");
+        run(10, level -> Minecraft.getInstance().options.keyUse.setDown(false));
     }
 
     /** Runs the vanilla spawner for a real player, just out of tracking range, and reports how rare the mutant is. */
@@ -209,21 +218,48 @@ public class Shots {
             for (String c : List.of("forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : "air")))
                 level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), c);
         });
-        run(5, level -> {
-            int others = 0, calls = 0, found = 0, kin = 0;
-            String usual = EntityType.getKey(want).getPath().substring(7);
-            long end = System.currentTimeMillis() + 4000;
-            while (System.currentTimeMillis() < end) {
-                calls++;
-                net.minecraft.world.level.NaturalSpawner.spawnCategoryForPosition(net.minecraft.world.entity.MobCategory.MONSTER, level, new BlockPos(104, water ? -57 : -60, 40));
-                for (Mob m : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(70, -64, 10, 136, -40, 70))) {
-                    if (m.getType() == want) found++; else others++;
-                    if (EntityType.getKey(m.getType()).getPath().equals(usual)) kin++;
-                    m.discard();
-                }
-            }
-            System.out.println("[spawn] " + biome + " " + EntityType.getKey(want) + " x" + found + " vs " + kin + " " + usual + " among " + others + " others, " + calls + " calls");
+        count(biome, new BlockPos(104, water ? -57 : -60, 40), want);
+    }
+
+    /** A real ocean monument, flooded because a flat world has no sea; guardians spawn by its structure rules, not by biome. */
+    private static void monument() {
+        run(40, level -> {
+            for (ServerPlayer p : level.players()) { p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(level, 104, 45, 80, 0, 0); }
+            var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.OCEAN_MONUMENT);
+            var chunks = level.getChunkSource();
+            var home = new net.minecraft.world.level.ChunkPos(6, 2);
+            var start = structure.generate(level.registryAccess(), chunks.getGenerator(), new net.minecraft.world.level.biome.FixedBiomeSource(level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.DEEP_OCEAN)), chunks.randomState(), level.getStructureManager(), 0, home, 0, level, biome -> true);
+            var box = start.getBoundingBox();
+            net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(box.minX() >> 4, box.minZ() >> 4), new net.minecraft.world.level.ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).forEach(c -> {
+                level.getChunk(c.x, c.z).addReferenceForStructure(structure, home.toLong());
+                start.placeInChunk(level, level.structureManager(), chunks.getGenerator(), level.random, new net.minecraft.world.level.levelgen.structure.BoundingBox(c.getMinBlockX(), -64, c.getMinBlockZ(), c.getMaxBlockX(), 319, c.getMaxBlockZ()), c);
+            });
+            level.getChunk(home.x, home.z).setStartForStructure(structure, start);
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) if (level.getBlockState(p).isAir()) level.setBlock(p, Blocks.WATER.defaultBlockState(), 2);
+            System.out.println("[shots] monument " + box);
+            monument = box.getCenter();
         });
+        count("monument", null, MutantExtra.GUARDIAN.get());
+    }
+
+    private static BlockPos monument;
+
+    private static void count(String place, BlockPos at, EntityType<?> want) { run(5, level -> count(level, place, at == null ? monument : at, want)); }
+
+    private static void count(ServerLevel level, String place, BlockPos at, EntityType<?> want) {
+        int others = 0, calls = 0, found = 0, kin = 0;
+        String usual = EntityType.getKey(want).getPath().substring(7);
+        long end = System.currentTimeMillis() + 4000;
+        while (System.currentTimeMillis() < end) {
+            calls++;
+            net.minecraft.world.level.NaturalSpawner.spawnCategoryForPosition(net.minecraft.world.entity.MobCategory.MONSTER, level, place.equals("monument") ? at.offset(16 * (calls % 3 - 1), 0, 16 * (calls / 3 % 3 - 1)) : at);
+            for (Mob m : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(at).inflate(40, 20, 40))) {
+                if (m.getType() == want) found++; else others++;
+                if (EntityType.getKey(m.getType()).getPath().equals(usual)) kin++;
+                m.discard();
+            }
+        }
+        System.out.println("[spawn] " + place + " " + EntityType.getKey(want) + " x" + found + " vs " + kin + " " + usual + " among " + others + " others, " + calls + " calls");
     }
 
     private static boolean wants(String name) { return MODE.equals("all") || List.of(MODE.split(",")).contains(name); }
@@ -279,7 +315,45 @@ public class Shots {
             scene("piglin_stun", t, MutantPiglin.STUN, 7, false, 20);
             death("piglin", t);
         }
+        if (wants("ghast")) {
+            var t = MutantExtra.GHAST.get();
+            portrait("ghast", t);
+            scene("ghast_barrage", t, MutantGhast.BARRAGE, 11, false, 14, 26);
+            scene("ghast_grab", t, MutantGhast.GRAB, 8, false, 12, 38, 48);
+            scene("ghast_wail", t, MutantGhast.WAIL, 8, false, 16);
+            scene("ghast_tears", t, MutantGhast.TEARS, 7, false, 50);
+            scene("ghast_lash", t, MutantGhast.LASH, 5, false, 11);
+            scene("ghast_fallen", t, MutantGhast.FALLEN, 9, false, 50);
+            death("ghast", t);
+        }
+        if (wants("guardian")) {
+            var t = MutantExtra.GUARDIAN.get();
+            portrait("guardian", t);
+            scene("guardian_beam", t, MutantGuardian.BEAM, 11, true, 24, 50);
+            scene("guardian_beamland", t, MutantGuardian.BEAM, 11, false, 24, 50);
+            scene("guardian_spines", t, MutantGuardian.SPINES, 8, true, 15);
+            scene("guardian_charge", t, MutantGuardian.CHARGE, 9, true, 15);
+            scene("guardian_curse", t, MutantGuardian.CURSE, 7, true, 27);
+            scene("guardian_tail", t, MutantGuardian.TAIL, 4, true, 9);
+            scene("guardian_stun", t, MutantGuardian.STUN, 7, true, 20);
+            death("guardian", t);
+        }
+        if (wants("stray")) {
+            var t = MutantExtra.STRAY.get();
+            portrait("stray", t);
+            scene("stray_volley", t, MutantStray.VOLLEY, 10, false, 15, 19);
+            scene("stray_glacier", t, MutantStray.GLACIER, 8, false, 12, 24);
+            scene("stray_rain", t, MutantStray.RAIN, 9, false, 13, 40);
+            scene("stray_bash", t, MutantStray.BASH, 3, false, 5, 9);
+            scene("stray_blizzard", t, MutantStray.BLIZZARD, 5, false, 40);
+            death("stray", t);
+        }
+        if (wants("spawns") || wants("monument")) monument();
         if (wants("spawns")) {
+            spawns("minecraft:snowy_plains", false, MutantExtra.STRAY.get());
+            spawns("minecraft:nether_wastes", false, MutantExtra.GHAST.get());
+            spawns("minecraft:soul_sand_valley", false, MutantExtra.GHAST.get());
+            spawns("minecraft:basalt_deltas", false, MutantExtra.GHAST.get());
             spawns("minecraft:plains", false, MutantExtra.SPIDER.get());
             spawns("minecraft:plains", false, MutantExtra.WITCH.get());
             spawns("minecraft:swamp", false, MutantExtra.SLIME.get());
@@ -293,6 +367,9 @@ public class Shots {
             held(MutantExtra.WEB_SLINGER.get(), "slinger");
             held(MutantExtra.SLIME_CORE.get(), "core");
             held(MutantExtra.WITCH_FLASK.get(), "flask");
+            held(MutantExtra.WAILING_HEART.get(), "heart");
+            held(MutantExtra.ABYSSAL_EYE.get(), "eye");
+            held(MutantExtra.GLACIAL_BOW.get(), "bow");
         }
     }
 }

@@ -20,7 +20,7 @@ def entities():
     for build in mutants.ALL:
         m = build(); m.pack(); tex, glow = m.texture()
         tex.save(out / f'{m.name}.png')
-        if glow and m.name != 'hex_bolt': glow.save(out / f'{m.name}_glow.png')
+        if build in mutants.MOBS: glow.save(out / f'{m.name}_glow.png')
         java += [m.java(), '']
     java[-1] = '}'
     (JAVA / 'client/Geometry.java').write_text('\n'.join(java) + '\n')
@@ -73,6 +73,27 @@ def items():
         (lambda a, b, x, y: ((a - 17) / 11.5) ** 2 + (b / 8) ** 2 < 1, '120d0c 1f1715 2c211d 3a2c26 4b3a31 6d4a40', lambda a, b, x, y: -b * .05 + np.where(np.round(a) % 5 == 0, -.3, .05)),
         (lambda a, b, x, y: ((a - 17) / 5) ** 2 + (b / 2.6) ** 2 < 1, '5c1213 841d1a c4262a ee3420', flat(.1)), (lambda a, b, x, y: (a - 28) ** 2 + b * b < 9, '6e5f49 94836a b8a788 d8caa9 efe5c9', across(.1)),
         (lambda a, b, x, y: (a - 10) ** 2 + (np.abs(b) - 5.5) ** 2 < 6, '2c5a0c 69b01c 95d934 c6f56a', flat(.2))], 15)
+    heart = lambda a, b, x, y: ((x - 15.5) / 12.5) ** 2 + ((18 - y) / 12 - np.sqrt(np.abs(x - 15.5) / 12.5) * .62) ** 2 < .98
+    sprite('wailing_heart', [
+        (heart, '6e6878 a29dab c4c1ca dcdae0 f0eff3 ffffff', ball(13, 12, 14)), (lambda a, b, x, y: (np.abs(np.abs(x - 15.5) - 5.5) < 3.2) & (np.abs(y - 13 - (np.abs(x - 15.5) - 5.5) ** 2 * -.12) < 1.1), '2a2630 3a3542', flat()),
+        (lambda a, b, x, y: (np.abs(np.abs(x - 15.5) - 5.2) < 1) & (y > 14) & (y < 21) & ((x + y) % 5 > 0), '8f8a99 a59fae b4b0bd', flat()), (disc(15.5, 21, 4.2, 1.2), '2a1210 7a1606 ea6212 ffa02e ffe07a', ball(15.5, 23, 3)),
+        (lambda a, b, x, y: (np.abs(x - 15.5 - np.sin(y * 1.1) * 1.6) < .8) & (y > 4) & (y < 11), 'ea6212 ff8a24 ffe07a', flat(.2))], 16)
+    polar = lambda x, y: (np.hypot(x - 15.5, y - 15.5), np.arctan2(y - 15.5, x - 15.5))
+    sprite('abyssal_eye', [
+        (lambda a, b, x, y: polar(x, y)[0] < 9 + 6.5 * np.maximum(0, 1 - np.abs((polar(x, y)[1] * 4 / np.pi + .5) % 1 - .5) * 5), '7a2a14 a8431c d2662a f08f42 ffbf74', flat(.1)), (disc(15.5, 15.5, 11), '1c3a36 28544c 387264 4f9480 6fb89c 9ad9bc', ball(15.5, 15.5, 11)),
+        (disc(15.5, 15.5, 7.8), '9a6a72 d8cfae efe8cc fffbe8', ball(15.5, 15.5, 9)), (disc(15.5, 15.5, 5.2), '5a0c14 8a1420 b82226 e0342e ff6a4a', ball(15.5, 17, 6)), (lambda a, b, x, y: ((x - 15.5) / 1.5) ** 2 + ((y - 15.5) / 4.6) ** 2 < 1, '14090c 14090c', flat()),
+        (disc(13, 12.5, 1.2), 'fff2d8 ffffff', flat(.3))], 17)
+    frost = '2a4a66 3a6a8c 5593b8 82c0e0 baeafc f2fcff'
+    for name, pull in (('glacial_bow', 0), ('glacial_bow_pulling_0', 3), ('glacial_bow_pulling_1', 7), ('glacial_bow_pulling_2', 11)):
+        arc = lambda a, k=0: -11 + k + 12.4 * ((a - 22) / 16.3) ** 2
+        cord = lambda a: 1.4 + pull * (1 - np.abs(a - 22) / 16.3)
+        arrow = [(lambda a, b, x, y: (np.abs(a - 22) < .8) & (b > -13) & (b < 1.4 + pull), '2c2018 5a4430 755b41', flat()), (lambda a, b, x, y: (np.abs(a - 22) < (b + 19) * .45) & (b < -12.5) & (b > -19), '1a78b8 5cd6f5 b0f6ff ffffff', flat(.2)),
+                 (lambda a, b, x, y: (np.abs(a - 22) < 2.2) & (np.abs(b - pull + 1) < 1.8), '7cb2d4 c6ebfb eefbff', flat())] if pull else []
+        sprite(name, [
+            (lambda a, b, x, y: (np.abs(b - cord(a)) < .62) & (a > 5.5) & (a < 38.5), 'b0eaff e8fbff ffffff', flat(.3)),
+            *((lambda a, b, x, y, c=c: (np.abs(a - c - (b - arc(c)) * (.5 if c > 22 else -.5) * -1) < 1.9 + (b - arc(c)) * .28) & (b < arc(c)) & (b > arc(c) - 6.5), '5c8fb4 a0d2ee c6ebfb eefbff', flat(.1)) for c in (12, 32)),
+            (lambda a, b, x, y: (np.abs(b - arc(a)) < 2.5 - np.abs(a - 22) * .055) & (a > 4.6) & (a < 39.4), frost, lambda a, b, x, y: (arc(a) - b) * .14), (lambda a, b, x, y: (np.abs(a - 22) < 3.4) & (np.abs(b - arc(a)) < 2.3), '2c2018 40301f 5a4430 755b41', lambda a, b, x, y: np.where(np.round(a) % 2 == 0, -.2, .1)),
+            *arrow], 18)
 
 # ---- data ----------------------------------------------------------------------------------------------------------
 MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
@@ -81,13 +102,18 @@ MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
     'slime': ('slime_core', [('slime_ball', 8, 18), ('bone', 1, 4)], 'Mutant Slime', 'ミュータントスライム'),
     'witch': ('witch_flask', [('redstone', 4, 10), ('glowstone_dust', 4, 10), ('gunpowder', 2, 6), ('ghast_tear', 0, 1)], 'Mutant Witch', 'ミュータントウィッチ'),
     'piglin': ('gilded_cleaver', [('gold_ingot', 4, 10), ('gold_block', 0, 1), ('leather', 2, 5)], 'Mutant Piglin', 'ミュータントピグリン'),
+    'ghast': ('wailing_heart', [('ghast_tear', 2, 5), ('gunpowder', 5, 12), ('fire_charge', 1, 4)], 'Mutant Ghast', 'ミュータントガスト'),
+    'guardian': ('abyssal_eye', [('prismarine_shard', 6, 14), ('prismarine_crystals', 5, 10), ('cod', 2, 6), ('wet_sponge', 0, 1)], 'Mutant Guardian', 'ミュータントガーディアン'),
+    'stray': ('glacial_bow', [('bone', 4, 10), ('arrow', 8, 20), ('blue_ice', 1, 3)], 'Mutant Stray', 'ミュータントストレイ'),
 }
-SPAWNS = {
+SPAWNS = {  # guardians have no biome: MutantExtra.mutateGuardian swaps them in at monuments
     'spider': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 5),
     'witch': ({'type': 'forge:and', 'values': ['#minecraft:is_overworld', {'type': 'forge:not', 'value': ['minecraft:mushroom_fields', 'minecraft:deep_dark']}]}, 1),
     'drowned': ('#minecraft:is_ocean', 1),
     'slime': (['minecraft:swamp', 'minecraft:mangrove_swamp'], 5),
     'piglin': (['minecraft:nether_wastes', 'minecraft:crimson_forest'], 1),
+    'ghast': (['minecraft:nether_wastes', 'minecraft:soul_sand_valley', 'minecraft:basalt_deltas'], 1),
+    'stray': (['minecraft:snowy_plains', 'minecraft:ice_spikes', 'minecraft:snowy_slopes', 'minecraft:frozen_peaks', 'minecraft:jagged_peaks', 'minecraft:frozen_river'], 5),
 }
 
 def data():
@@ -99,18 +125,23 @@ def data():
                 {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}},
                 {'function': 'minecraft:looting_enchant', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 1}}]}]})
         write(D / ID / f'loot_tables/entities/{full}.json', {'type': 'minecraft:entity', 'pools': pools})
-        biomes, weight = SPAWNS[mob]
-        write(D / ID / f'forge/biome_modifier/{full}.json', {'type': 'forge:add_spawns', 'biomes': biomes, 'spawners': {'type': f'{ID}:{full}', 'weight': weight, 'minCount': 1, 'maxCount': 1}})
+        if mob in SPAWNS:
+            biomes, weight = SPAWNS[mob]
+            write(D / ID / f'forge/biome_modifier/{full}.json', {'type': 'forge:add_spawns', 'biomes': biomes, 'spawners': {'type': f'{ID}:{full}', 'weight': weight, 'minCount': 1, 'maxCount': 1}})
         if mob == 'drowned': # ordinary drowned are 20 times as common in rivers
             write(D / ID / f'forge/biome_modifier/{full}_river.json', {'type': 'forge:add_spawns', 'biomes': '#minecraft:is_river', 'spawners': {'type': f'{ID}:{full}', 'weight': 10, 'minCount': 1, 'maxCount': 1}})
         write(D / 'mutantmore/mutation_type' / f'{ID}_{full}.json', {'entityType': f'minecraft:{mob}', 'resultEntityType': f'{ID}:{full}', 'screenShake': {'amount': .05, 'duration': 26, 'range': 25}, 'requiredMods': [ID]})
         write(A / f'models/item/{full}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
-    for item in ('web_slinger', 'slime_core', 'witch_flask'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
+    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
     for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55)):
         hold = lambda y, z, sc, t: {'rotation': [0, y, z], 'translation': t, 'scale': [sc, sc, sc]}
         write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{ID}:item/{item}'}, 'display': {
             'thirdperson_righthand': hold(-90, 55, s, [0, 9, 1.5]), 'thirdperson_lefthand': hold(90, -55, s, [0, 9, 1.5]),
             'firstperson_righthand': hold(-90, 25, .85, [1.13, 4.2, 1.13]), 'firstperson_lefthand': hold(90, -25, .85, [1.13, 4.2, 1.13])}})
+    drawn = lambda i: f'glacial_bow_pulling_{i}'
+    write(A / 'models/item/glacial_bow.json', {'parent': 'minecraft:item/bow', 'textures': {'layer0': f'{ID}:item/glacial_bow'}, 'overrides': [
+        {'predicate': {'pulling': 1, **({'pull': pull} if pull else {})}, 'model': f'{ID}:item/{drawn(i)}'} for i, pull in enumerate((0, .65, .9))]})
+    for i in range(3): write(A / f'models/item/{drawn(i)}.json', {'parent': 'minecraft:item/bow', 'textures': {'layer0': f'{ID}:item/{drawn(i)}'}})
     write(A / 'blockstates/sticky_web.json', {'variants': {'': {'model': 'minecraft:block/cobweb'}}})
 
     en = {'itemGroup.mutantextra': 'Mutant Extra', 'block.mutantextra.sticky_web': 'Sticky Web'}
@@ -118,14 +149,18 @@ def data():
     for mob, (_, _, e, j) in MOBS.items():
         en[f'entity.{ID}.mutant_{mob}'], ja[f'entity.{ID}.mutant_{mob}'] = e, j
         en[f'item.{ID}.mutant_{mob}_spawn_egg'], ja[f'item.{ID}.mutant_{mob}_spawn_egg'] = f'{e} Spawn Egg', f'{j}のスポーンエッグ'
-    for key, e, j in (('web_shot', 'Web Shot', 'クモの糸玉'), ('acid_glob', 'Acid Glob', '酸の塊'), ('tidal_wave', 'Tidal Wave', '大波'), ('hex_bolt', 'Hex Bolt', '呪弾'), ('thrown_cleaver', 'Thrown Cleaver', '投げられた大鉈')):
+    for key, e, j in (('web_shot', 'Web Shot', 'クモの糸玉'), ('acid_glob', 'Acid Glob', '酸の塊'), ('tidal_wave', 'Tidal Wave', '大波'), ('hex_bolt', 'Hex Bolt', '呪弾'), ('thrown_cleaver', 'Thrown Cleaver', '投げられた大鉈'),
+                      ('spine', 'Guardian Spine', 'ガーディアンの棘'), ('scalding_tear', 'Scalding Tear', '煮えたぎる涙'), ('ice_spike', 'Ice Spike', '氷柱')):
         en[f'entity.{ID}.{key}'], ja[f'entity.{ID}.{key}'] = e, j
     for key, e, j, et, jt in (
         ('web_slinger', 'Web Slinger', 'ウェブスリンガー', 'Use: reel yourself to a block or a mob to you. Sneak: sticky trap', '使用: ブロックへ飛ぶ/モブを引き寄せる　スニーク: 粘着トラップ'),
         ('drowned_anchor', "Drowned's Anchor", '溺死者の錨', 'Use: send out a tidal wave. Three waves when wet', '使用: 大波を放つ。濡れていると3つに増える'),
         ('slime_core', 'Slime Core', 'スライムコア', 'Use: leap high. Use in mid-air: slam down, the fall hurts others instead', '使用: 大ジャンプ。空中で使用: 急降下し、落下ダメージを周囲へ与える'),
         ('witch_flask', 'Bottomless Flask', '底なしのフラスコ', 'Use: throw a random harmful brew. Sneak: drink a random helpful one', '使用: ランダムな有害ポーションを投げる　スニーク: ランダムな良い効果を飲む'),
-        ('gilded_cleaver', 'Gilded Cleaver', '金飾りの大鉈', 'Use: throw a golden echo that returns, cutting both ways', '使用: 往復して切り裂く金の刃を投げる')):
+        ('gilded_cleaver', 'Gilded Cleaver', '金飾りの大鉈', 'Use: throw a golden echo that returns, cutting both ways', '使用: 往復して切り裂く金の刃を投げる'),
+        ('wailing_heart', 'Wailing Heart', '慟哭の心臓', 'Use: spit a fireball that breaks no blocks. Sneak: wail everything away and weaken it', '使用: 地形を壊さない火球を撃つ　スニーク: 叫びで周囲を吹き飛ばし弱体化させる'),
+        ('abyssal_eye', 'Abyssal Eye', '深淵の眼', 'Use: a piercing beam. Sneak: water breathing, night vision, dolphin\'s grace, and no mining fatigue', '使用: 貫通ビーム　スニーク: 水中呼吸・暗視・イルカの好意を得て、採掘速度低下を消す'),
+        ('glacial_bow', 'Glacial Bow', '氷河の弓', 'Arrows chill and pierce. Sneak + use: a line of ice spikes', '矢が貫通し、敵を凍えさせる　スニーク+使用: 地を走る氷柱')):
         en[f'item.{ID}.{key}'], ja[f'item.{ID}.{key}'], en[f'item.{ID}.{key}.tooltip'], ja[f'item.{ID}.{key}.tooltip'] = e, j, et, jt
     write(A / 'lang/en_us.json', en); write(A / 'lang/ja_jp.json', ja)
 

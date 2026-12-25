@@ -1,6 +1,9 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantGhast;
+import io.github.mutantextra.entity.MutantGuardian;
 import io.github.mutantextra.entity.MutantMob;
+import io.github.mutantextra.entity.MutantStray;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -143,6 +146,64 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         }
         m.part("arm_r").zRot += 0.1F + Mth.sin(age * 0.1F) * 0.08F - squish * 0.5F;
         m.part("arm_l").zRot -= 0.1F + Mth.sin(age * 0.1F + 1) * 0.08F - squish * 0.5F;
+    }
+
+    static void ghast(MutantModel<?> m, MutantGhast mob, float swing, float amount, float age) {
+        m.part("body").y += Mth.sin(age * 0.06F) * 2;
+        m.part("body").xRot += amount * 0.12F;
+        boolean calm = mob.attack() == MutantMob.NONE && !mob.isDeadOrDying();
+        m.part("lid_r").visible = m.part("lid_l").visible = calm;
+        if (calm) m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.05F)) * 0.06F;
+        String[] joints = {"", "b", "c"};
+        for (int i = 0; i < 7; i++) {
+            for (int j = 0; j < 3; j++) {
+                ModelPart joint = m.part("tent" + i + joints[j]);
+                joint.xRot += Mth.sin(age * 0.1F + i * 1.3F - j * 0.8F) * 0.07F * (j + 1) + amount * 0.25F;
+                joint.zRot += Mth.cos(age * 0.08F + i * 2.1F - j * 0.8F) * 0.05F * (j + 1);
+            }
+        }
+        float clasp = mob.isVehicle() ? 0.5F : 0;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("arm" + side).zRot += (Mth.sin(age * 0.07F + s) * 0.06F + clasp) * s;
+            m.part("arm" + side).xRot += amount * 0.3F - clasp * 0.3F;
+            m.part("arm2" + side).xRot += Mth.sin(age * 0.09F + s) * 0.1F - clasp * 0.6F;
+            m.part("arm3" + side).xRot += Mth.sin(age * 0.09F + s - 0.8F) * 0.14F + clasp;
+        }
+    }
+
+    static void guardian(MutantModel<?> m, MutantGuardian mob, float swing, float amount, float age) {
+        float beat = age * 0.12F + swing * 0.5F, sweep = 0.08F + 0.22F * amount;
+        for (int i = 0; i < 3; i++) m.part("tail" + i).yRot += Mth.sin(beat - i * 0.7F) * sweep * (1 + i * 0.4F);
+        m.part("head").yRot -= Mth.sin(beat) * 0.12F * amount;
+        m.part("head").y += Mth.sin(age * 0.07F) * 0.8F;
+        for (int s = -1; s <= 1; s += 2) {
+            m.part(s < 0 ? "fin_r" : "fin_l").zRot += Mth.sin(age * 0.11F) * (0.14F + 0.2F * amount) * s;
+            m.part(s < 0 ? "fin2_r" : "fin2_l").zRot += Mth.sin(age * 0.11F - 0.9F) * 0.2F * s;
+        }
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.08F)) * 0.12F;
+        float in = (1 - Mth.lerp(Mth.frac(age), mob.spinesO, mob.spines)) * 11, quiver = Mth.sin(age * 1.3F) * 0.25F * (1 - Math.min(1, amount * 2));
+        for (int i = 0; i < 15; i++) { // slide every spine along its own axis
+            ModelPart spine = m.part("spine" + i);
+            float depth = in + quiver, side = Mth.cos(spine.xRot);
+            spine.x -= Mth.sin(spine.zRot) * side * depth;
+            spine.y += Mth.cos(spine.zRot) * side * depth;
+            spine.z += Mth.sin(spine.xRot) * depth;
+        }
+        float blink = mob.attack() == MutantMob.NONE && !mob.isDeadOrDying() ? Math.max(0, 1 - Math.abs(age % 90 - 4) / 3) : 0;
+        m.part("lid_u").y += blink * 8;
+        m.part("lid_d").y -= blink * 6;
+        if (!mob.isInWater() && !mob.isDeadOrDying()) m.part("head").zRot += Mth.sin(age * 0.4F) * 0.12F; // gasping on the beach
+    }
+
+    static void stray(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.6F);
+        m.part("nock").visible = mob.attack() == MutantStray.VOLLEY || mob.attack() == MutantStray.RAIN;
+        m.part("cape").xRot += 0.05F + Mth.sin(age * 0.08F) * 0.05F + amount * 0.55F;
+        m.part("cape2").xRot += Mth.sin(age * 0.08F - 0.8F) * 0.07F + amount * 0.2F;
+        m.part("flap_f").xRot -= Math.abs(Mth.cos(swing * 0.6F)) * 0.6F * amount;
+        m.part("flap_b").xRot += Math.abs(Mth.cos(swing * 0.6F)) * 0.6F * amount;
+        pulse(m.part("heart"), 1 + Mth.sin(age * 0.13F) * 0.1F);
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

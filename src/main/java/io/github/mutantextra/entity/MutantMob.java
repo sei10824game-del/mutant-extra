@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -58,6 +59,7 @@ public abstract class MutantMob extends Monster {
     private final int[] cooldowns;
     private int gap;
     private int queued = NONE;
+    private float grip;
     protected int attackTick;
 
     protected MutantMob(EntityType<? extends MutantMob> type, Level level, Attack... attacks) {
@@ -151,7 +153,7 @@ public abstract class MutantMob extends Monster {
         return e.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * power);
     }
 
-    protected static void push(Entity e, Vec3 dir, double strength, double lift) {
+    public static void push(Entity e, Vec3 dir, double strength, double lift) {
         double resist = e instanceof LivingEntity l ? 1 - l.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 1;
         Vec3 flat = new Vec3(dir.x, 0, dir.z).normalize().scale(strength * resist);
         e.setDeltaMovement(flat.x, Math.max(e.getDeltaMovement().y, lift * resist), flat.z);
@@ -185,8 +187,7 @@ public abstract class MutantMob extends Monster {
     protected void registerGoals() {
         if (!floatsFreely()) goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new AttackGoal());
-        goalSelector.addGoal(2, new ChaseGoal());
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        addMovementGoals();
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -195,7 +196,61 @@ public abstract class MutantMob extends Monster {
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
     }
 
+    protected void addMovementGoals() {
+        goalSelector.addGoal(2, new ChaseGoal());
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+    }
+
     protected boolean floatsFreely() { return false; }
+
+    /** Weightless movement for swimmers and fliers, called from travel. */
+    protected void glide(Vec3 input, double drag) {
+        moveRelative(0.01F, input);
+        move(MoverType.SELF, getDeltaMovement());
+        setDeltaMovement(getDeltaMovement().scale(drag));
+    }
+
+    // ---- holding a victim -------------------------------------------------------------------------------------------
+
+    /** Sneaking does not free a held victim (see MutantExtra), hurting the mutant by {@code strength} does. */
+    protected boolean grab(LivingEntity prey, float strength) {
+        if (!prey.startRiding(this, true)) return false;
+        grip = strength;
+        return true;
+    }
+
+    public boolean isHolding() { return grip > 0; }
+
+    /** The held victim, or null once it died or the mutant was hurt enough to let go. */
+    @Nullable
+    protected LivingEntity held() { return isHolding() && getFirstPassenger() instanceof LivingEntity prey && prey.isAlive() ? prey : null; }
+
+    /** Lets go and puts the victim at {@code out} if there is room. */
+    protected void release(Vec3 out, Vec3 dir, double strength, double lift) {
+        grip = 0;
+        if (!(getFirstPassenger() instanceof LivingEntity prey)) return;
+        prey.stopRiding();
+        if (level().noCollision(prey, prey.getDimensions(prey.getPose()).makeBoundingBox(out))) prey.teleportTo(out.x, out.y, out.z);
+        push(prey, dir, strength, lift);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float before = getHealth();
+        if (!super.hurt(source, amount)) return false;
+        grip = Math.max(0, grip - Math.max(0, before - getHealth()));
+        return true;
+    }
+
+    @Override
+    public boolean shouldRiderSit() { return false; }
+
+    @Override
+    public boolean canRiderInteract() { return true; }
+
+    @Override
+    @Nullable
+    public LivingEntity getControllingPassenger() { return null; }
 
     @Override
     public void aiStep() {
@@ -210,6 +265,9 @@ public abstract class MutantMob extends Monster {
             }
         }
     }
+
+    @Override
+    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(2); } // tails and tentacles reach far out of the hitbox
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
@@ -287,7 +345,7 @@ public abstract class MutantMob extends Monster {
         }
     }
 
-    private class ChaseGoal extends MeleeAttackGoal {
+    protected class ChaseGoal extends MeleeAttackGoal {
         ChaseGoal() { super(MutantMob.this, 1.0, true); }
 
         @Override

@@ -5,16 +5,13 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Zombie;
@@ -33,7 +30,7 @@ public class MutantDrowned extends MutantMob {
 
     public MutantDrowned(EntityType<? extends MutantDrowned> type, Level level) {
         super(type, level, new Attack(24, 10, 0, 3.4), new Attack(34, 80, 0, 11), new Attack(36, 120, 6, 28), new Attack(70, 200, 0, 12), new Attack(34, 100, 4, 18));
-        moveControl = new SwimControl();
+        moveControl = new SwimControl(this);
         setPathfindingMalus(BlockPathTypes.WATER, 0);
     }
 
@@ -129,36 +126,8 @@ public class MutantDrowned extends MutantMob {
 
     @Override
     public void travel(Vec3 input) {
-        if (isControlledByLocalInstance() && isInWater()) {
-            moveRelative(0.01F, input);
-            move(MoverType.SELF, getDeltaMovement());
-            setDeltaMovement(getDeltaMovement().scale(0.9));
-        } else super.travel(input);
-    }
-
-    private class SwimControl extends MoveControl {
-        SwimControl() { super(MutantDrowned.this); }
-
-        @Override
-        public void tick() {
-            if (!isInWater()) {
-                super.tick();
-                return;
-            }
-            if (getTarget() == null) setDeltaMovement(getDeltaMovement().add(0, -0.005, 0));
-            if (operation != Operation.MOVE_TO || getNavigation().isDone()) {
-                setSpeed(0);
-                return;
-            }
-            Vec3 d = new Vec3(wantedX - getX(), wantedY - getY(), wantedZ - getZ());
-            if (d.lengthSqr() < 1.0E-4) return;
-            setYRot(rotlerp(getYRot(), (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, 20));
-            yBodyRot = getYRot();
-            Vec3 n = d.normalize();
-            double s = speedModifier * getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.12;
-            setDeltaMovement(getDeltaMovement().add(n.x * s, n.y * s, n.z * s));
-            if (horizontalCollision) setDeltaMovement(getDeltaMovement().add(0, 0.04, 0)); // climb out onto the shore
-        }
+        if (isControlledByLocalInstance() && isInWater()) glide(input, 0.9);
+        else super.travel(input);
     }
 
     @Override

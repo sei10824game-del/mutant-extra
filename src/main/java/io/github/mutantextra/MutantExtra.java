@@ -3,6 +3,11 @@ package io.github.mutantextra;
 import io.github.mutantextra.entity.AcidGlob;
 import io.github.mutantextra.entity.HexBolt;
 import io.github.mutantextra.entity.MutantDrowned;
+import io.github.mutantextra.entity.MutantGhast;
+import io.github.mutantextra.entity.MutantGuardian;
+import io.github.mutantextra.entity.MutantStray;
+import io.github.mutantextra.entity.Shard;
+import io.github.mutantextra.entity.IceSpike;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.MutantPiglin;
 import io.github.mutantextra.entity.MutantSlime;
@@ -13,12 +18,16 @@ import io.github.mutantextra.entity.TidalWave;
 import io.github.mutantextra.entity.WebShot;
 import io.github.mutantextra.item.MutantItems;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTab;
@@ -32,6 +41,7 @@ import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
@@ -59,11 +69,17 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantSlime>> SLIME = mutant("mutant_slime", MutantSlime::new, 2.4F, 2.2F, 0x55B83C, 0xF4FF8A);
     public static final RegistryObject<EntityType<MutantWitch>> WITCH = mutant("mutant_witch", MutantWitch::new, 1.2F, 3.1F, 0x38204B, 0x7DFF4A);
     public static final RegistryObject<EntityType<MutantPiglin>> PIGLIN = mutant("mutant_piglin", MutantPiglin::new, 1.9F, 2.9F, 0xB86757, 0xF7C93C);
+    public static final RegistryObject<EntityType<MutantGhast>> GHAST = mutant("mutant_ghast", MutantGhast::new, 4, 4.4F, 0xE6E5E8, 0xFF8A24);
+    public static final RegistryObject<EntityType<MutantGuardian>> GUARDIAN = mutant("mutant_guardian", MutantGuardian::new, 2.9F, 2.8F, 0x387264, 0xE0342E);
+    public static final RegistryObject<EntityType<MutantStray>> STRAY = mutant("mutant_stray", MutantStray::new, 1.4F, 3.5F, 0x455462, 0xA3D8F5);
 
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
     public static final RegistryObject<EntityType<HexBolt>> HEX_BOLT = projectile("hex_bolt", HexBolt::new, 0.45F, 0.45F);
+    public static final RegistryObject<EntityType<Shard>> SPINE = projectile("spine", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<Shard>> TEAR = projectile("scalding_tear", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<IceSpike>> ICE_SPIKE = projectile("ice_spike", IceSpike::new, 0.8F, 1.7F);
     public static final RegistryObject<EntityType<ThrownCleaver>> THROWN_CLEAVER = projectile("thrown_cleaver", ThrownCleaver::new, 1, 0.6F);
 
     public static final RegistryObject<Item> WEB_SLINGER = ITEMS.register("web_slinger", MutantItems.WebSlinger::new);
@@ -71,6 +87,9 @@ public class MutantExtra {
     public static final RegistryObject<Item> SLIME_CORE = ITEMS.register("slime_core", MutantItems.SlimeCore::new);
     public static final RegistryObject<Item> WITCH_FLASK = ITEMS.register("witch_flask", MutantItems.WitchFlask::new);
     public static final RegistryObject<Item> GILDED_CLEAVER = ITEMS.register("gilded_cleaver", MutantItems.GildedCleaver::new);
+    public static final RegistryObject<Item> WAILING_HEART = ITEMS.register("wailing_heart", MutantItems.WailingHeart::new);
+    public static final RegistryObject<Item> ABYSSAL_EYE = ITEMS.register("abyssal_eye", MutantItems.AbyssalEye::new);
+    public static final RegistryObject<Item> GLACIAL_BOW = ITEMS.register("glacial_bow", MutantItems.GlacialBow::new);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -96,8 +115,11 @@ public class MutantExtra {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CONFIG);
         MinecraftForge.EVENT_BUS.addListener(MutantItems.SlimeCore::onFall);
         MinecraftForge.EVENT_BUS.addListener(MutantExtra::keepPreyInside);
+        MinecraftForge.EVENT_BUS.addListener(MutantExtra::mutateGuardian);
         if (ModList.get().isLoaded(ChemicalXCompat.MOD)) MinecraftForge.EVENT_BUS.addListener(ChemicalXCompat::onJoin);
     }
+
+    private static final int GUARDIAN_RARITY = 40;
 
     public static boolean spawningEnabled() { return SPAWNING.get(); }
 
@@ -117,6 +139,9 @@ public class MutantExtra {
         event.put(SLIME.get(), MutantSlime.attributes().build());
         event.put(WITCH.get(), MutantWitch.attributes().build());
         event.put(PIGLIN.get(), MutantPiglin.attributes().build());
+        event.put(GHAST.get(), MutantGhast.attributes().build());
+        event.put(GUARDIAN.get(), MutantGuardian.attributes().build());
+        event.put(STRAY.get(), MutantStray.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -124,6 +149,12 @@ public class MutantExtra {
         ground(event, SPIDER, 1);
         ground(event, SLIME, 3);
         ground(event, WITCH, 5);
+        event.register(STRAY.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && (reason == MobSpawnType.SPAWNER || level.canSeeSky(pos))
+                        && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(GHAST.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && Monster.checkMobSpawnRules(type, level, reason, pos, random)
+                        && MutantMob.checkSpawn(level, pos, random, 20), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(PIGLIN.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random) && !level.getBlockState(pos.below()).is(Blocks.NETHER_WART_BLOCK)
                         && MutantMob.checkSpawn(level, pos, random, 2), SpawnPlacementRegisterEvent.Operation.REPLACE);
@@ -137,9 +168,28 @@ public class MutantExtra {
                 (type, level, reason, pos, random) -> Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && MutantMob.checkSpawn(level, pos, random, rarity), SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
-    /** Sneaking does not get you out of a mutant slime; hurting it does. */
+    /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. So now and then one arrives as a mutant instead. */
+    private static void mutateGuardian(MobSpawnEvent.FinalizeSpawn event) {
+        if (event.getEntity().getType() != EntityType.GUARDIAN || event.getSpawnType() != MobSpawnType.NATURAL) return;
+        BlockPos pos = event.getEntity().blockPosition();
+        ServerLevelAccessor level = event.getLevel();
+        RandomSource random = level.getRandom();
+        if (!MutantMob.checkSpawn(level, pos, random, GUARDIAN_RARITY)) return;
+        MutantGuardian mutant = GUARDIAN.get().create(level.getLevel());
+        if (mutant == null) return;
+        for (int i = 0; i < 24; i++) { // three times as wide as a guardian, so it needs a roomier spot nearby
+            BlockPos at = pos.offset(random.nextInt(9) - 4, random.nextInt(5) - 2, random.nextInt(9) - 4);
+            mutant.moveTo(at, event.getEntity().getYRot(), 0);
+            if (!level.getFluidState(at).is(FluidTags.WATER) || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
+            event.setSpawnCancelled(true);
+            level.addFreshEntity(mutant);
+            return;
+        }
+    }
+
+    /** Sneaking does not get you out of the grip of a mutant; hurting it does. */
     private static void keepPreyInside(EntityMountEvent event) {
-        if (event.isDismounting() && event.getEntityBeingMounted() instanceof MutantSlime slime && slime.isHolding() && slime.isAlive() && !slime.isRemoved()
+        if (event.isDismounting() && event.getEntityBeingMounted() instanceof MutantMob mutant && mutant.isHolding() && mutant.isAlive() && !mutant.isRemoved()
                 && event.getEntityMounting() instanceof LivingEntity prey && prey.isAlive() && !prey.isRemoved()) event.setCanceled(true);
     }
 }

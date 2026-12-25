@@ -1,5 +1,15 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantGhast;
+import io.github.mutantextra.entity.MutantGuardian;
+import io.github.mutantextra.entity.MutantStray;
+import io.github.mutantextra.entity.IceSpike;
+import net.minecraft.world.entity.projectile.LargeFireball;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.monster.Guardian;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraftforge.event.ForgeEventFactory;
 import io.github.mutantextra.MutantExtra;
 import io.github.mutantextra.entity.*;
 import io.github.mutantextra.item.MutantItems;
@@ -42,7 +52,11 @@ public class MutantTests {
 
     private static void test(String name, int ticks, Consumer<GameTestHelper> body) {
         if (!name.matches(System.getProperty("mutantextra.tests", ".*"))) return;
-        TESTS.add(new TestFunction("b" + TESTS.size() / 24, "mutantextra." + name, "mutantextra:arena", ticks, 0, true, body));
+        TESTS.add(new TestFunction(name.startsWith("solo_") ? name : "b" + TESTS.size() / 24, "mutantextra." + name, "mutantextra:arena", ticks, 0, true, h -> {
+            AABB arena = new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(20, 13, 20))).inflate(2); // the world is kept between runs, leftovers included
+            h.getLevel().getEntitiesOfClass(Entity.class, arena, e -> !(e instanceof Player)).forEach(Entity::discard);
+            body.accept(h);
+        }));
     }
 
     /** A mutant and a sturdy, passive cow in front of it. The arena floor is at relative y 1, so everything stands on y 2. */
@@ -212,10 +226,128 @@ public class MutantTests {
                 h.succeed();
             });
         });
+        // ---- ghast
+        attack("ghast_barrage", MutantExtra.GHAST, MutantGhast.BARRAGE, 10, d -> {}, d -> need(d.helper, d.hurt(), "no fireball hit"));
+        attack("ghast_lash", MutantExtra.GHAST, MutantGhast.LASH, 5, d -> {}, d -> need(d.helper, d.hurt(), "tentacles missed"));
+        attack("ghast_wail", MutantExtra.GHAST, MutantGhast.WAIL, 9, d -> {}, d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.CONFUSION) && d.prey.hasEffect(MobEffects.WEAKNESS), "wail did nothing"));
+        attack("ghast_tears", MutantExtra.GHAST, MutantGhast.TEARS, 6, d -> {}, d -> need(d.helper, d.prey.getHealth() < 992 && d.prey.hasEffect(MobEffects.WEAKNESS), "tears missed"));
+        test("ghast_grab", 200, h -> {
+            Duel<MutantGhast> d = duel(h, MutantExtra.GHAST.get(), 9);
+            float[] low = {1000};
+            double[] high = {0};
+            d.mutant.queueAttack(MutantGhast.GRAB);
+            h.onEachTick(() -> { if (d.prey.isPassenger()) { low[0] = Math.min(low[0], d.prey.getHealth()); high[0] = Math.max(high[0], d.prey.getY() - h.absolutePos(BlockPos.ZERO).getY()); d.prey.stopRiding(); } });
+            h.runAtTickTime(150, () -> { need(h, low[0] < 995 && high[0] > 7 && !d.prey.isPassenger(), "squeezed to " + low[0] + ", lifted to " + high[0]); h.succeed(); });
+        });
+        test("ghast_break_free", 90, h -> {
+            Duel<MutantGhast> d = duel(h, MutantExtra.GHAST.get(), 7);
+            d.mutant.queueAttack(MutantGhast.GRAB);
+            h.runAtTickTime(60, () -> { need(h, d.prey.isPassenger(), "not grabbed"); d.mutant.hurt(h.getLevel().damageSources().magic(), 25); });
+            h.runAtTickTime(64, () -> { need(h, !d.prey.isPassenger(), "damage did not free the prey"); h.succeed(); });
+        });
+        test("ghast_reflected_fireball", 120, h -> {
+            MutantGhast m = h.spawn(MutantExtra.GHAST.get(), new BlockPos(10, 8, 10));
+            Player player = h.makeMockPlayer();
+            LargeFireball ball = new LargeFireball(h.getLevel(), player, 0, 0, 1, 1);
+            h.runAtTickTime(20, () -> { need(h, !m.onGround(), "does not fly"); m.hurt(h.getLevel().damageSources().fireball(ball, player), 6); });
+            h.runAtTickTime(60, () -> {
+                need(h, m.attack() == MutantGhast.FALLEN && m.onGround() && m.getHealth() < 125, "still up, attack " + m.attack() + ", health " + m.getHealth());
+                float before = m.getHealth();
+                m.invulnerableTime = 0;
+                m.hurt(h.getLevel().damageSources().magic(), 10);
+                need(h, before - m.getHealth() == 15, "not vulnerable on the ground");
+                h.succeed();
+            });
+        });
+        test("ghast_wanders", 260, h -> {
+            MutantGhast m = h.spawn(MutantExtra.GHAST.get(), new BlockPos(10, 2, 10));
+            Vec3 start = m.position();
+            h.succeedWhen(() -> need(h, !m.onGround() && m.getY() > start.y + 1 && m.distanceToSqr(start) > 9, "stays put"));
+        });
+        // ---- guardian
+        attack("guardian_beam", MutantExtra.GUARDIAN, MutantGuardian.BEAM, 11, d -> flood(d.helper), d -> need(d.helper, d.prey.getHealth() <= 980, "beam health " + d.prey.getHealth()));
+        attack("guardian_beam_on_land", MutantExtra.GUARDIAN, MutantGuardian.BEAM, 11, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 980, "beam health " + d.prey.getHealth()));
+        attack("guardian_spines", MutantExtra.GUARDIAN, MutantGuardian.SPINES, 8, d -> flood(d.helper), d -> need(d.helper, d.hurt(), "no spine hit"));
+        attack("guardian_charge", MutantExtra.GUARDIAN, MutantGuardian.CHARGE, 10, d -> flood(d.helper), d -> need(d.helper, d.hurt(), "charge missed"));
+        attack("guardian_curse", MutantExtra.GUARDIAN, MutantGuardian.CURSE, 10, d -> flood(d.helper), d -> need(d.helper, d.prey.hasEffect(MobEffects.DIG_SLOWDOWN) && d.prey.hasEffect(MobEffects.DARKNESS), "no curse"));
+        attack("guardian_tail", MutantExtra.GUARDIAN, MutantGuardian.TAIL, 4, d -> flood(d.helper), d -> need(d.helper, d.hurt(), "tail missed"));
+        test("guardian_beam_stops_at_walls", 110, h -> {
+            Duel<MutantGuardian> d = duel(h, MutantExtra.GUARDIAN.get(), 11);
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 9, 19, 9, 9)) h.setBlock(p, Blocks.STONE);
+            d.mutant.queueAttack(MutantGuardian.BEAM);
+            h.runAtTickTime(85, () -> { need(h, d.mutant.attack() == MutantGuardian.BEAM && !d.hurt(), "burnt through the wall"); h.succeed(); });
+        });
+        test("guardian_eye_can_be_struck", 80, h -> {
+            flood(h);
+            Duel<MutantGuardian> d = duel(h, MutantExtra.GUARDIAN.get(), 11);
+            d.mutant.queueAttack(MutantGuardian.BEAM);
+            h.runAtTickTime(15, () -> d.mutant.hurt(h.getLevel().damageSources().magic(), 15));
+            h.runAtTickTime(60, () -> { need(h, d.mutant.attack() == MutantGuardian.STUN && !d.hurt(), "beam went on, attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("guardian_thorns_and_dry_skin", 60, h -> {
+            MutantGuardian dry = h.spawn(MutantExtra.GUARDIAN.get(), new BlockPos(5, 2, 5));
+            h.setBlock(new BlockPos(14, 2, 14), Blocks.WATER);
+            MutantGuardian wet = h.spawn(MutantExtra.GUARDIAN.get(), new BlockPos(14, 2, 14));
+            for (MutantGuardian g : List.of(dry, wet)) g.setNoAi(true);
+            Cow attacker = h.spawn(EntityType.COW, new BlockPos(10, 2, 10));
+            h.runAtTickTime(10, () -> {
+                dry.hurt(h.getLevel().damageSources().magic(), 10);
+                wet.hurt(h.getLevel().damageSources().magic(), 10);
+                need(h, dry.getMaxHealth() - dry.getHealth() == 15 && wet.getMaxHealth() - wet.getHealth() == 10, "dry " + dry.getHealth() + ", wet " + wet.getHealth());
+                wet.invulnerableTime = 0;
+                wet.hurt(h.getLevel().damageSources().mobAttack(attacker), 20);
+                need(h, attacker.getHealth() == attacker.getMaxHealth() - 4, "no thorns");
+                h.succeed();
+            });
+        });
+        test("solo_guardian_spawns", 60, h -> {
+            flood(h);
+            int[] count = {0, 0};
+            for (MutantMob m : h.getLevel().getEntitiesOfClass(MutantMob.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(100))) m.discard(); // left over from other tests
+            for (int i = 0; i < 4000; i++) {
+                Guardian g = EntityType.GUARDIAN.create(h.getLevel());
+                g.moveTo(h.absoluteVec(new Vec3(10, 3, 10)));
+                ForgeEventFactory.onFinalizeSpawn(g, h.getLevel(), h.getLevel().getCurrentDifficultyAt(g.blockPosition()), MobSpawnType.NATURAL, null, null);
+                if (g.isSpawnCancelled()) count[0]++;
+                for (MutantGuardian m : h.getLevel().getEntitiesOfClass(MutantGuardian.class, g.getBoundingBox().inflate(3))) { count[1]++; m.discard(); }
+                g.discard();
+            }
+            need(h, count[0] == count[1] && count[0] > 50 && count[0] < 160, "swapped " + count[0] + ", mutants " + count[1]);
+            h.succeed();
+        });
+        // ---- stray
+        attack("stray_volley", MutantExtra.STRAY, MutantStray.VOLLEY, 12, d -> {}, d -> need(d.helper, d.prey.getHealth() < 990 && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "volley missed, health " + d.prey.getHealth()));
+        attack("stray_glacier", MutantExtra.STRAY, MutantStray.GLACIER, 9, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getTicksFrozen() > 0 && d.near(IceSpike.class).size() > 10, "no ice"));
+        attack("stray_rain", MutantExtra.STRAY, MutantStray.RAIN, 12, d -> {}, d -> need(d.helper, d.prey.getHealth() < 990, "rain missed, health " + d.prey.getHealth()));
+        attack("stray_bash", MutantExtra.STRAY, MutantStray.BASH, 3, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getTicksFrozen() > 0, "bash missed"));
+        attack("stray_blizzard", MutantExtra.STRAY, MutantStray.BLIZZARD, 6, d -> {}, d -> need(d.helper, d.prey.getHealth() < 992 && d.prey.getTicksFrozen() > 100, "no frost, health " + d.prey.getHealth() + ", frozen " + d.prey.getTicksFrozen()));
+        test("stray_fears_fire", 60, h -> {
+            Duel<MutantStray> d = duel(h, MutantExtra.STRAY.get(), 12);
+            d.mutant.queueAttack(MutantStray.BLIZZARD);
+            h.runAtTickTime(20, () -> {
+                need(h, d.mutant.attack() == MutantStray.BLIZZARD, "no blizzard");
+                d.mutant.setSecondsOnFire(5);
+                float before = d.mutant.getHealth();
+                d.mutant.hurt(h.getLevel().damageSources().inFire(), 5);
+                need(h, before - d.mutant.getHealth() > 7, "fire did only " + (before - d.mutant.getHealth()));
+            });
+            h.runAtTickTime(25, () -> { need(h, d.mutant.attack() != MutantStray.BLIZZARD, "blizzard went on"); h.succeed(); });
+        });
+        test("stray_freezes_water", 200, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 6, 19, 2, 19)) h.setBlock(p, Blocks.WATER);
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 19, 2, 5)) h.setBlock(p, Blocks.STONE);
+            MutantStray m = h.spawn(MutantExtra.STRAY.get(), new BlockPos(10, 3, 3));
+            m.goalSelector.removeAllGoals(g -> true);
+            m.setOnGround(true);
+            h.onEachTick(() -> m.getMoveControl().setWantedPosition(m.getX(), m.getY(), h.absoluteVec(new Vec3(0, 0, 16)).z, 1));
+            h.succeedWhen(() -> need(h, m.getZ() > h.absoluteVec(new Vec3(0, 0, 12)).z && !m.isInWater() && m.getBlockStateOn().is(Blocks.FROSTED_ICE), "cannot cross"));
+        });
         // ---- everyone fights on their own, dies and pays out
         Map<String, Supplier<? extends EntityType<? extends MutantMob>>> mobs = new LinkedHashMap<>();
         mobs.put("spider", MutantExtra.SPIDER); mobs.put("drowned", MutantExtra.DROWNED); mobs.put("slime", MutantExtra.SLIME); mobs.put("witch", MutantExtra.WITCH); mobs.put("piglin", MutantExtra.PIGLIN);
-        Map<String, Supplier<Item>> trophies = Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER);
+        mobs.put("ghast", MutantExtra.GHAST); mobs.put("guardian", MutantExtra.GUARDIAN); mobs.put("stray", MutantExtra.STRAY);
+        Map<String, Supplier<Item>> trophies = Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
+                "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 h.spawn(type.get(), new BlockPos(4, 2, 4));
@@ -235,7 +367,7 @@ public class MutantTests {
         test("items_work", 60, h -> {
             Player p = h.makeMockPlayer();
             p.setPos(h.absoluteVec(new Vec3(10, 2, 10)));
-            Map<Item, Class<? extends Entity>> shots = Map.of(MutantExtra.WEB_SLINGER.get(), WebShot.class, MutantExtra.DROWNED_ANCHOR.get(), TidalWave.class, MutantExtra.WITCH_FLASK.get(), ThrownPotion.class, MutantExtra.GILDED_CLEAVER.get(), ThrownCleaver.class);
+            Map<Item, Class<? extends Entity>> shots = Map.of(MutantExtra.WEB_SLINGER.get(), WebShot.class, MutantExtra.DROWNED_ANCHOR.get(), TidalWave.class, MutantExtra.WITCH_FLASK.get(), ThrownPotion.class, MutantExtra.GILDED_CLEAVER.get(), ThrownCleaver.class, MutantExtra.WAILING_HEART.get(), LargeFireball.class);
             shots.forEach((item, type) -> {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
                 item.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
@@ -253,10 +385,42 @@ public class MutantTests {
             need(h, !second.isCanceled(), "fall protection must be used up");
             h.succeed();
         });
+        test("eye_and_bow_work", 80, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10, 2, 3)));
+            p.setYRot(0);
+            p.setXRot(8);
+            Cow near = h.spawn(EntityType.COW, new BlockPos(10, 2, 7)), far = h.spawn(EntityType.COW, new BlockPos(10, 2, 10));
+            for (Cow c : List.of(near, far)) c.goalSelector.removeAllGoals(g -> true);
+            Player victim = h.makeMockPlayer(); // creative, so out of bounds
+            victim.setPos(h.absoluteVec(new Vec3(12, 2, 5)));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MutantExtra.ABYSSAL_EYE.get()));
+            p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            need(h, near.getHealth() <= 1 && far.getHealth() <= 1, "beam does not pierce: " + near.getHealth() + ", " + far.getHealth());
+            p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 1000));
+            p.setShiftKeyDown(true);
+            p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            need(h, p.hasEffect(MobEffects.WATER_BREATHING) && !p.hasEffect(MobEffects.DIG_SLOWDOWN), "no blessing");
+            h.runAtTickTime(20, () -> { // after the beam's invulnerability window
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MutantExtra.WAILING_HEART.get()));
+                p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, near.hasEffect(MobEffects.WEAKNESS) && near.getDeltaMovement().z > 1 && !victim.hasEffect(MobEffects.WEAKNESS), "wail hits the wrong ones");
+                near.setDeltaMovement(Vec3.ZERO);
+                ItemStack bow = new ItemStack(MutantExtra.GLACIAL_BOW.get());
+                p.setItemInHand(InteractionHand.MAIN_HAND, bow);
+                bow.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, h.getLevel().getEntitiesOfClass(IceSpike.class, p.getBoundingBox().inflate(20)).size() == 14 && p.getCooldowns().isOnCooldown(bow.getItem()), "no ice spikes");
+                p.getInventory().add(new ItemStack(Items.ARROW, 3));
+                bow.releaseUsing(h.getLevel(), p, bow.getUseDuration() - 20);
+                List<Arrow> arrows = h.getLevel().getEntitiesOfClass(Arrow.class, p.getBoundingBox().inflate(4));
+                need(h, arrows.size() == 1 && arrows.get(0).getPierceLevel() == 1 && arrows.get(0).getBaseDamage() == 3, "wrong arrow " + arrows.size() + (arrows.isEmpty() ? "" : " pierce " + arrows.get(0).getPierceLevel() + " damage " + arrows.get(0).getBaseDamage()));
+            });
+            h.runAtTickTime(60, () -> { need(h, !near.isAlive(), "cow survived the spikes"); h.succeed(); });
+        });
         // ---- data
         test("spawns_in_biomes", 20, h -> {
             var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-            Map.of(Biomes.PLAINS, List.of("spider", "witch"), Biomes.OCEAN, List.of("drowned"), Biomes.RIVER, List.of("drowned"), Biomes.SWAMP, List.of("slime", "spider"), Biomes.NETHER_WASTES, List.of("piglin")).forEach((biome, names) -> {
+            Map.of(Biomes.PLAINS, List.of("spider", "witch"), Biomes.OCEAN, List.of("drowned"), Biomes.RIVER, List.of("drowned"), Biomes.SWAMP, List.of("slime", "spider"), Biomes.NETHER_WASTES, List.of("piglin", "ghast"), Biomes.SOUL_SAND_VALLEY, List.of("ghast"), Biomes.BASALT_DELTAS, List.of("ghast"), Biomes.SNOWY_PLAINS, List.of("stray"), Biomes.ICE_SPIKES, List.of("stray")).forEach((biome, names) -> {
                 var spawns = biomes.getOrThrow(biome).getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
                 for (String n : names) need(h, spawns.stream().anyMatch(s -> s.type == mobs.get(n).get()), n + " missing in " + biome.location());
             });

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.mutantextra.MutantExtra;
+import io.github.mutantextra.entity.IceSpike;
+import io.github.mutantextra.entity.MutantGuardian;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.ThrownCleaver;
 import io.github.mutantextra.entity.TidalWave;
@@ -22,6 +24,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -34,18 +37,22 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import org.joml.Matrix4f;
 
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static java.util.Map.entry;
+
 @Mod.EventBusSubscriber(modid = MutantExtra.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 final class ClientSetup {
     private ClientSetup() {}
 
-    private static final Map<String, Supplier<LayerDefinition>> LAYERS = Map.of("spider", Geometry::spider, "drowned", Geometry::drowned, "slime", Geometry::slime, "witch", Geometry::witch,
-            "piglin", Geometry::piglin, "wave", Geometry::wave, "hex_bolt", Geometry::hex_bolt);
+    private static final Map<String, Supplier<LayerDefinition>> LAYERS = Map.ofEntries(
+            entry("spider", Geometry::spider), entry("drowned", Geometry::drowned), entry("slime", Geometry::slime), entry("witch", Geometry::witch), entry("piglin", Geometry::piglin), entry("ghast", Geometry::ghast), entry("guardian", Geometry::guardian),
+            entry("stray", Geometry::stray), entry("wave", Geometry::wave), entry("hex_bolt", Geometry::hex_bolt), entry("spine", Geometry::spine), entry("tear", Geometry::tear), entry("ice_spike", Geometry::ice_spike));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -63,9 +70,48 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.PIGLIN.get(), c -> new Mutant<>(c, "piglin", RenderType::entityCutoutNoCull, MutantModel::piglin, Anims.PIGLIN, Anims.PIGLIN_DEATH, 1));
         event.registerEntityRenderer(MutantExtra.ACID_GLOB.get(), c -> new ThrownItemRenderer<>(c, 1.6F, false));
         event.registerEntityRenderer(MutantExtra.WEB_SHOT.get(), Web::new);
-        event.registerEntityRenderer(MutantExtra.TIDAL_WAVE.get(), c -> new Simple<>(c, "wave", RenderType::entityTranslucent, false));
-        event.registerEntityRenderer(MutantExtra.HEX_BOLT.get(), c -> new Simple<>(c, "hex_bolt", RenderType::entityCutoutNoCull, true));
+        event.registerEntityRenderer(MutantExtra.TIDAL_WAVE.get(), c -> new Simple<>(c, "wave", RenderType::entityTranslucent, false, (wave, pose, age, partial) -> {
+            pose.mulPose(Axis.YP.rotationDegrees(180 - wave.getYRot()));
+            grow(pose, 1.15F, age, TidalWave.LIFE);
+        }));
+        event.registerEntityRenderer(MutantExtra.HEX_BOLT.get(), c -> new Simple<>(c, "hex_bolt", RenderType::entityCutoutNoCull, true, (bolt, pose, age, partial) -> {
+            pose.translate(0, bolt.getBbHeight() / 2, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partial, bolt.yRotO, bolt.getYRot())));
+            pose.mulPose(Axis.ZP.rotationDegrees(age * 14));
+            pose.scale(-1.3F, -1.3F, -1.3F);
+        }));
+        event.registerEntityRenderer(MutantExtra.SPINE.get(), c -> new Simple<>(c, "spine", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.TEAR.get(), c -> new Simple<>(c, "tear", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.ICE_SPIKE.get(), c -> new Simple<>(c, "ice_spike", RenderType::entityTranslucent, false, (spike, pose, age, partial) -> {
+            pose.mulPose(Axis.YP.rotationDegrees(spike.getYRot()));
+            grow(pose, spike.age() < 0 ? 0 : 1.1F, (spike.age() + partial) * 2, IceSpike.LIFE * 2);
+        }));
+        event.registerEntityRenderer(MutantExtra.GHAST.get(), c -> new Mutant<>(c, "ghast", RenderType::entityCutoutNoCull, MutantModel::ghast, Anims.GHAST, Anims.GHAST_DEATH, 2));
+        event.registerEntityRenderer(MutantExtra.GUARDIAN.get(), Beamer::new);
+        event.registerEntityRenderer(MutantExtra.STRAY.get(), c -> new Mutant<>(c, "stray", RenderType::entityCutoutNoCull, MutantModel::stray, Anims.STRAY, Anims.STRAY_DEATH, 0.8F));
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
+    }
+
+    @SubscribeEvent
+    static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> { // same as the vanilla bow
+            ItemProperties.register(MutantExtra.GLACIAL_BOW.get(), new ResourceLocation("pull"), (stack, level, user, seed) -> user == null || user.getUseItem() != stack ? 0 : (stack.getUseDuration() - user.getUseItemRemainingTicks()) / 20F);
+            ItemProperties.register(MutantExtra.GLACIAL_BOW.get(), new ResourceLocation("pulling"), (stack, level, user, seed) -> user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
+        });
+    }
+
+    private static <T extends Entity> void alongFlight(T e, PoseStack pose, float age, float partial) {
+        pose.translate(0, e.getBbHeight() / 2, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partial, e.yRotO, e.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, e.xRotO, e.getXRot())));
+        pose.scale(-1.2F, 1.2F, -1.2F);
+    }
+
+    /** Something that rises from the ground, sways and sinks back at the end of its life. */
+    private static void grow(PoseStack pose, float size, float age, int life) {
+        float grow = Mth.clamp(Math.min(age / 5, (life + 1 - age) / 6), 0.05F, 1);
+        pose.scale(-size, -size * grow * (1 + Mth.sin(age * 0.6F) * 0.06F), size);
+        pose.translate(0, -1.5F, 0);
     }
 
     private static class Mutant<T extends MutantMob> extends MobRenderer<T, MutantModel<T>> {
@@ -100,36 +146,87 @@ final class ClientSetup {
         protected float getFlipDegrees(T mob) { return 0; } // deaths are animated instead of tipping over
     }
 
+    /** The mutant guardian and its beam: a thin aiming thread while it charges, then the real thing. */
+    private static class Beamer extends Mutant<MutantGuardian> {
+        private static final RenderType BEAM = RenderType.entityCutoutNoCull(new ResourceLocation("textures/entity/guardian_beam.png"));
+
+        Beamer(EntityRendererProvider.Context context) { super(context, "guardian", RenderType::entityCutoutNoCull, MutantModel::guardian, Anims.GUARDIAN, Anims.GUARDIAN_DEATH, 1.4F); }
+
+        @Override
+        public boolean shouldRender(MutantGuardian mob, Frustum frustum, double x, double y, double z) { return mob.attack() == MutantGuardian.BEAM || super.shouldRender(mob, frustum, x, y, z); }
+
+        @Override
+        public void render(MutantGuardian mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            super.render(mob, yaw, partial, pose, buffers, light);
+            float t = mob.attackAnims[MutantGuardian.BEAM].getAccumulatedTime() / 50F;
+            if (mob.attack() != MutantGuardian.BEAM || !mob.isAlive() || t < 4 || t > MutantGuardian.BEAM_END + 1) return;
+            boolean burning = t >= MutantGuardian.BEAM_START;
+            float charge = Math.min(1, t / MutantGuardian.BEAM_START), width = burning ? 0.42F + Mth.sin(t * 1.7F) * 0.05F : 0.05F + charge * 0.06F;
+            Vec3 from = mob.getEyePosition(partial), dir = mob.getViewVector(partial);
+            float start = 1.5F, length = (float) MutantGuardian.beamEnd(mob, from, dir, MutantGuardian.BEAM_RANGE).distanceTo(from);
+            int red = burning ? 255 : 90 + (int) (charge * 150), green = burning ? 245 : 50 + (int) (charge * 130), blue = burning ? 215 : 170 - (int) (charge * 60);
+            pose.pushPose();
+            pose.translate(0, mob.getEyeHeight(), 0);
+            pose.mulPose(Axis.YP.rotationDegrees(90 - (float) Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG));
+            pose.mulPose(Axis.XP.rotationDegrees((float) Math.acos(dir.y) * Mth.RAD_TO_DEG));
+            pose.mulPose(Axis.YP.rotationDegrees(t * 9));
+            VertexConsumer out = buffers.getBuffer(BEAM);
+            float v0 = -t * 0.12F % 1, v1 = v0 + (length - start) * 1.2F;
+            for (int i = 0; i < 4; i++) {
+                float x = Mth.cos(i * Mth.PI / 4) * width, z = Mth.sin(i * Mth.PI / 4) * width;
+                corner(out, pose, -x, start, -z, 0, v0, red, green, blue);
+                corner(out, pose, -x, length, -z, 0, v1, red, green, blue);
+                corner(out, pose, x, length, z, 0.4999F, v1, red, green, blue);
+                corner(out, pose, x, start, z, 0.4999F, v0, red, green, blue);
+            }
+            if (burning) {
+                VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
+                shaft(glow, pose, start, length, width * 0.35F, 255, 225, 190, 200);
+                shaft(glow, pose, start, length, width * 0.8F, 255, 90, 60, 90);
+            }
+            pose.popPose();
+        }
+
+        /** A square tube, visible from inside and outside. */
+        private static void shaft(VertexConsumer out, PoseStack pose, float start, float length, float r, int red, int green, int blue, int alpha) {
+            Matrix4f matrix = pose.last().pose();
+            for (int i = 0; i < 8; i++) {
+                float a = i / 2 * Mth.HALF_PI, b = a + Mth.HALF_PI, from = i % 2 == 0 ? a : b, to = i % 2 == 0 ? b : a;
+                out.vertex(matrix, Mth.cos(from) * r, start, Mth.sin(from) * r).color(red, green, blue, alpha).endVertex();
+                out.vertex(matrix, Mth.cos(from) * r, length, Mth.sin(from) * r).color(red, green, blue, alpha).endVertex();
+                out.vertex(matrix, Mth.cos(to) * r, length, Mth.sin(to) * r).color(red, green, blue, alpha).endVertex();
+                out.vertex(matrix, Mth.cos(to) * r, start, Mth.sin(to) * r).color(red, green, blue, alpha).endVertex();
+            }
+        }
+
+        private static void corner(VertexConsumer out, PoseStack pose, float x, float y, float z, float u, float v, int red, int green, int blue) {
+            out.vertex(pose.last().pose(), x, y, z).color(red, green, blue, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(pose.last().normal(), 0, 1, 0).endVertex();
+        }
+    }
+
+    private interface Placer<T> { void place(T e, PoseStack pose, float age, float partial); }
+
     /** Fixed little models for projectiles. */
     private static class Simple<T extends Entity> extends EntityRenderer<T> {
         private final ModelPart model;
         private final RenderType type;
         private final ResourceLocation texture;
         private final boolean glowing;
+        private final Placer<T> placer;
 
-        Simple(EntityRendererProvider.Context context, String name, Function<ResourceLocation, RenderType> type, boolean glowing) {
+        Simple(EntityRendererProvider.Context context, String name, Function<ResourceLocation, RenderType> type, boolean glowing, Placer<T> placer) {
             super(context);
             model = context.bakeLayer(layer(name));
             texture = texture(name);
             this.type = type.apply(texture);
             this.glowing = glowing;
+            this.placer = placer;
         }
 
         @Override
         public void render(T e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             pose.pushPose();
-            float age = e.tickCount + partial;
-            if (glowing) {
-                pose.translate(0, e.getBbHeight() / 2, 0);
-                pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partial, e.yRotO, e.getYRot())));
-                pose.mulPose(Axis.ZP.rotationDegrees(age * 14));
-                pose.scale(-1.3F, -1.3F, -1.3F);
-            } else {
-                float grow = Mth.clamp(Math.min(age / 5, (TidalWave.LIFE + 1 - age) / 6), 0.05F, 1);
-                pose.mulPose(Axis.YP.rotationDegrees(180 - e.getYRot()));
-                pose.scale(-1.15F, -1.15F * grow * (1 + Mth.sin(age * 0.6F) * 0.06F), 1.15F);
-                pose.translate(0, -1.5F, 0);
-            }
+            placer.place(e, pose, e.tickCount + partial, partial);
             model.render(pose, buffers.getBuffer(type), glowing ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
             super.render(e, yaw, partial, pose, buffers, light);

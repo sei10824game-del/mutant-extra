@@ -32,6 +32,9 @@ final class ChemicalXCompat {
             changed |= map.putIfAbsent(EntityType.SLIME, MutantExtra.SLIME.get()) == null;
             changed |= map.putIfAbsent(EntityType.WITCH, MutantExtra.WITCH.get()) == null;
             changed |= map.putIfAbsent(EntityType.PIGLIN, MutantExtra.PIGLIN.get()) == null;
+            changed |= map.putIfAbsent(EntityType.GHAST, MutantExtra.GHAST.get()) == null;
+            changed |= map.putIfAbsent(EntityType.GUARDIAN, MutantExtra.GUARDIAN.get()) == null;
+            changed |= map.putIfAbsent(EntityType.STRAY, MutantExtra.STRAY.get()) == null;
             if (changed) field.set(config, map);
         } catch (ReflectiveOperationException | ClassCastException e) {
             broken = true;

@@ -28,8 +28,6 @@ public class MutantSlime extends MutantMob {
     /** Client-side squash and stretch, same idea as the vanilla slime. */
     public float squish, squishO, squishTarget;
     private boolean wasOnGround;
-    private boolean holding;
-    private float hurtWhileHolding;
 
     public MutantSlime(EntityType<? extends MutantSlime> type, Level level) {
         super(type, level, new Attack(20, 12, 0, 2.6), new Attack(80, 110, 3, 16), new Attack(72, 220, 0, 2.4), new Attack(32, 90, 5, 22));
@@ -77,13 +75,12 @@ public class MutantSlime extends MutantMob {
             }
             case ENGULF -> {
                 if (tick < 10) face(target, 25);
-                if (tick == 10 && target != null && gapTo(target) < 2.6 && target.startRiding(this, true)) {
-                    holding = true;
-                    hurtWhileHolding = 0;
+                if (tick == 10 && target != null && gapTo(target) < 2.6 && grab(target, BREAK_FREE_DAMAGE)) {
                     sound(SoundEvents.HONEY_BLOCK_SLIDE, 2.5F, 0.5F);
                 } else if (tick > 10) {
-                    if (!holding || !(getFirstPassenger() instanceof LivingEntity prey) || !prey.isAlive() || hurtWhileHolding >= BREAK_FREE_DAMAGE || tick >= 66) {
-                        release();
+                    LivingEntity prey = held();
+                    if (prey == null || tick >= 66) {
+                        spitOut();
                         endAttack();
                     } else if (tick % 10 == 0 && hit(prey, 0.35F)) {
                         heal(2);
@@ -106,28 +103,20 @@ public class MutantSlime extends MutantMob {
         }
     }
 
-    public boolean isHolding() { return holding; }
-
-    private void release() {
-        holding = false;
-        if (getFirstPassenger() instanceof LivingEntity prey) {
-            prey.stopRiding();
-            Vec3 out = ahead(getBbWidth() / 2 + 0.8, 0.8);
-            if (level().noCollision(prey, prey.getDimensions(prey.getPose()).makeBoundingBox(out))) prey.teleportTo(out.x, out.y, out.z);
-            push(prey, forward(), 1.1, 0.5);
-            particles(ParticleTypes.ITEM_SLIME, out, 30, 0.5, 0.2);
-            sound(SoundEvents.SLIME_JUMP, 2, 0.5F);
-        }
+    private void spitOut() {
+        if (!isVehicle()) return;
+        Vec3 out = ahead(getBbWidth() / 2 + 0.8, 0.8);
+        release(out, forward(), 1.1, 0.5);
+        particles(ParticleTypes.ITEM_SLIME, out, 30, 0.5, 0.2);
+        sound(SoundEvents.SLIME_JUMP, 2, 0.5F);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_PROJECTILE)) amount *= 0.5F; // arrows just sink in
         int before = stage();
-        float health = getHealth();
         if (!super.hurt(source, amount)) return false;
         if (level().isClientSide) return true;
-        hurtWhileHolding += health - getHealth();
         for (int i = before; i > stage() && isAlive(); i--) shed(2);
         return true;
     }
@@ -152,7 +141,7 @@ public class MutantSlime extends MutantMob {
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide && !dead) {
-            release();
+            spitOut();
             shed(4);
         }
         super.die(source);
@@ -168,22 +157,12 @@ public class MutantSlime extends MutantMob {
             else if (!onGround() && wasOnGround) squishTarget = 0.8F;
             wasOnGround = onGround();
             squishTarget *= 0.7F;
-        } else if (!holding && isVehicle()) ejectPassengers();
+        } else if (!isHolding() && isVehicle()) ejectPassengers();
     }
 
     // ---- the victim is carried inside the body ----
     @Override
     protected void positionRider(Entity rider, Entity.MoveFunction move) { if (hasPassenger(rider)) move.accept(rider, getX(), getY() + 0.35, getZ()); }
-
-    @Override
-    public boolean shouldRiderSit() { return false; }
-
-    @Override
-    public boolean canRiderInteract() { return true; }
-
-    @Override
-    @Nullable
-    public LivingEntity getControllingPassenger() { return null; }
 
     // ---- hopping ----
     private class HopControl extends MoveControl {

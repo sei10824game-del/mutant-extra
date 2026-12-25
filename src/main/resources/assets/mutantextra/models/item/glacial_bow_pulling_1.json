@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "mutantextra:item/glacial_bow_pulling_1"
+  }
+}

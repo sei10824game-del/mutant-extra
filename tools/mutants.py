@@ -1,7 +1,14 @@
-"""The five mutants (and their projectiles) described with modelgen."""
+"""The mutants (and their projectiles) described with modelgen."""
+import math
 from modelgen import Model, mat
 
 def side(name, s): return f'{name}_{"r" if s < 0 else "l"}'
+
+def draw(w, h, *layers):
+    """Rows of decor from (character, condition(x, y)) pairs; later layers win."""
+    return [''.join(next((c for c, f in reversed(layers) if f(x, y)), '.') for x in range(w)) for y in range(h)]
+
+def oval(cx, cy, rx, ry): return lambda x, y: ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1
 
 # ------------------------------------------------------------------ spider
 def spider():
@@ -205,6 +212,132 @@ def piglin():
     return m
 
 # ------------------------------------------------------------------ projectiles
+# ------------------------------------------------------------------ ghast
+def ghast():
+    m = Model('ghast', dict(k='2a2630', K='4a4552', t='8f8a99', T='b4b0bd', o='ff8a24*', y='ffe07a*', r='e0401a*', w='fff8e0*', s='a59fae', m='1a0f12'))
+    skin = mat('b4afbc cac6d0 dbd8df e9e7ec f4f3f6 ffffff', contrast=.35, cell=7)
+    under = mat('6e6878 837d8d 9a94a3 b1acb9 c6c2cc', contrast=.5, cell=4)
+    limb = mat('877f92 9d96a7 b3adbb c8c3ce dcd9e0', 'chitin', contrast=.4)
+    tip = mat('2c2733 3f3947 554e5f 6d6577', contrast=.5)
+    ember = mat('7a1606 b8300a ea6212 ffa02e ffe07a', 'slime', glow=True, contrast=.9)
+    ivory = mat('9a917c b9b098 d8d0b8 efe9d6', contrast=.4)
+    weep = lambda cx, y0: lambda x, y: y > y0 and abs(x - cx - math.sin(y * .5 + cx) * .8) < 1.4 and (x * 7 + y * 3) % 11 > 1
+    crack = lambda x, y: abs(x - 28 - 5 * math.sin(y * .55)) < .8 and y < 12 or abs(y - 5 - (x - 30) * .35 - math.sin(x) * 1.3) < .7 and 30 < x < 46 or abs(y - 8 + (x - 8) * .3 + math.sin(x * 1.3)) < .7 and 10 < x < 25
+    eye = lambda cx: (('s', oval(cx, 18, 9.5, 7.5)), ('k', oval(cx, 18, 7.8, 5.8)), ('r', oval(cx, 18.5, 5, 4.2)), ('o', oval(cx, 18.5, 3.8, 3.2)), ('y', oval(cx, 18.5, 2, 2)))
+    face = draw(56, 34, ('t', weep(12, 23)), ('t', weep(17, 23)), ('t', weep(39, 23)), ('t', weep(44, 23)), ('o', crack), *eye(14), *eye(42), ('K', lambda x, y: y > 31 and x % 9 < 7))
+    small = draw(22, 20, ('t', weep(6, 9)), ('t', weep(15, 9)), ('k', lambda x, y: y in (8, 9) and (3 <= x <= 8 or 13 <= x <= 18) and not (y == 8 and x in (3, 8, 13, 18))), ('k', oval(11, 15, 3.4, 2.6)), ('r', oval(11, 15.4, 1.8, 1.4)))
+    tiny = draw(16, 14, ('t', weep(4, 6)), ('t', weep(11, 6)), ('k', lambda x, y: y == 5 and (2 <= x <= 5 or 10 <= x <= 13)), ('k', lambda x, y: 9 <= y <= 11 and 6 <= x <= 9))
+    body = m.root.part('body', (0, -48, 0))
+    head = body.part('head', (0, 0, 0)).box((-28, -26, -26), (56, 34, 52), skin, decor=dict(front=face))
+    head.box((-24, 6, -23), (48, 7, 38), ember)
+    head.box((-20, -30, -18), (38, 5, 36), skin)
+    for i, x in enumerate((-22, -13, 6, 16)): head.part(f'fang{i}', (x + 2, 7, -24)).box((-2, 0, -2), (4, 5 + i % 2 * 3, 4), ivory, share=f'fang{i % 2}')
+    for s in (-1, 1): head.part(side('lid', s), (14 * s, -8, -26.4)).box((-8, -6, -.5), (16, 12, 1), skin, share='lid', mirror=s > 0, decor=dict(front=draw(16, 12, ('s', lambda x, y: y in (5, 9)), ('k', lambda x, y: abs(y - 7 - ((x - 7.5) / 6) ** 2 * -1.6) < 1 and 1 <= x <= 14), ('t', lambda x, y: y > 8 and x in (4, 5, 10)))))
+    jaw = head.part('jaw', (0, 8, 22)).box((-27, 0, -47), (54, 10, 48), under)
+    for i, x in enumerate((-17, -7, 2, 13, 21)): jaw.part(f'tooth{i}', (x, 1, -45)).box((-2, -6, -2), (4, 6, 4), ivory, share='tooth')
+    head.part('lump0', (20, -24, 4), (.1, -.25, .22)).box((-11, -14, -14), (22, 20, 24), skin, decor=dict(front=small))
+    head.part('lump1', (-23, -18, 14), (-.1, .7, -.25)).box((-10, -9, -8), (16, 14, 16), skin, decor=dict(front=tiny))
+    head.part('lump2', (-13, -28, -8), (.1, .2, -.15)).box((-6, -6, -6), (12, 9, 12), under)
+    for i, (x, z, L) in enumerate(((-16, -8, 13), (-4, -13, 11), (13, -9, 13), (-14, 12, 12), (2, 4, 14), (16, 13, 11), (3, 17, 12))):
+        a = body.part(f'tent{i}', (x, 15, z), (.06 * (z > 0) - .06, 0, 0)).box((-3, 0, -3), (6, L, 6), limb, share=f'ta{L}')
+        b = a.part(f'tent{i}b', (0, L - 1, 0)).box((-2.5, 0, -2.5), (5, L, 5), limb, share=f'tb{L}')
+        b.part(f'tent{i}c', (0, L - 1, 0)).box((-1.5, 0, -1.5), (3, L, 3), tip, share=f'tc{L}')
+    for s in (-1, 1):
+        a = body.part(side('arm', s), (25 * s, 12, -12), (-.25, 0, -.3 * s)).box((-5, -3, -5), (10, 20, 10), limb, share='arma', mirror=s > 0)
+        b = a.part(side('arm2', s), (0, 16, 0), (-.35, 0, .3 * s)).box((-4, 0, -4), (8, 20, 8), limb, share='armb', mirror=s > 0)
+        c = b.part(side('arm3', s), (0, 19, 0), (-.35, 0, .15 * s)).box((-3, 0, -3), (6, 14, 6), tip, share='armc', mirror=s > 0)
+        c.part(side('hook', s), (0, 13, 0), (-.7, 0, 0)).box((-1.5, 0, -1.5), (3, 9, 3), ivory, share='hook', mirror=s > 0)
+    return m
+
+# ------------------------------------------------------------------ guardian
+def guardian():
+    m = Model('guardian', dict(k='14090c', r='e0342e*', R='8a1420*', p='ff8a6a*', w='fff2d8*', W='d8cfae', v='9a6a72', g='bfffe6*', G='5fd6b4*', o='f08a3c', d='16302c', b='c9bfa0'))
+    scale = mat('1c3a36 28544c 387264 4f9480 6fb89c 9ad9bc', 'chitin', spots='2c6a78 3f8a94', contrast=.55)
+    plate = mat('3e5a4e 5a7a66 7a9a7e 9db898 c2d3b2 dfe6c8', 'metal', edge=.18, contrast=.5)
+    thorn = mat('7a2a14 a8431c d2662a f08f42 ffbf74', contrast=.4)
+    fin = mat('1f4f58 2c7078 419896 63bfae 98e2c6', strips=False, contrast=.6, cell=2)
+    lantern = mat('7fc4b0 a8e4d0 d0fbe8 f4fff8', 'slime', glow=True, contrast=.7)
+    coral = mat('7a1f5c a62c84 cf45a8 ee6dc8', spots='ffd0f0', contrast=.7)
+    lid = mat('24423c 34605a 477f74 5d9f8e', 'chitin')
+    head = m.root.part('head', (0, -23, 0)).box((-16, -16, -16), (32, 32, 32), scale)
+    head.box((-19, -12, -13), (38, 24, 26), scale).box((-12, -19, -13), (24, 38, 26), scale)
+    head.box((-13, -13, -18), (26, 26, 36), scale, decor=dict(front=draw(26, 26, ('d', oval(13, 13, 11.5, 11.5)), ('v', oval(13, 13, 10, 10)))))
+    for i, (o, sz, r) in enumerate((((0, -18, -2), (22, 5, 24), 0), ((-17, -10, 2), (5, 16, 20), .1), ((17, -10, 2), (5, 16, 20), -.1))):
+        head.part(f'plate{i}', o, (0, 0, r)).box(tuple(-q / 2 for q in sz), sz, plate)
+    e = head.part('eye', (0, 0, -18)).box((-8, -7, -2), (16, 14, 9), mat('b8ae8e d8cfae efe8cc fffbe8', contrast=.3), decor=dict(front=draw(16, 14, ('v', lambda x, y: (x * 5 + y * 3) % 13 == 0))))
+    e.part('pupil', (0, 0, -2)).box((-5, -5, -1), (10, 10, 1), mat('8a1420 b82226 e0342e ff6a4a', 'slime', glow=True), decor=dict(front=draw(10, 10, ('r', lambda x, y: 1), ('p', oval(5, 5, 4, 4)), ('R', oval(5, 5, 3, 3.6)), ('k', oval(5, 5, 1.3, 3.4)), ('w', lambda x, y: x in (2, 3) and y in (2,)), ('_', lambda x, y: x in (0, 9) and y in (0, 1, 8, 9) or y in (0, 9) and x in (0, 1, 8, 9)))))
+    head.part('lid_u', (0, -7, -18)).box((-10, -9, -4), (20, 9, 6), lid)
+    head.part('lid_d', (0, 8, -18)).box((-10, 0, -4), (20, 6, 6), lid)
+    for i, (x, y, q) in enumerate(((-11, -12, 4), (12, -11, 5), (-13, 9, 3), (13, 8, 4))):
+        head.part(f'mini{i}', (x, y, -16.5)).box((-q / 2, -q / 2, -1.5), (q, q, 3), mat('8a1420 b82226 e0342e ff6a4a', 'slime', glow=True), decor=dict(front=draw(q, q, ('k', oval(q / 2, q / 2, .8, q / 3)))))
+    jaw = head.part('jaw', (0, 14, -8), (.15, 0, 0)).box((-11, 0, -12), (22, 5, 14), plate)
+    for i in range(5): jaw.part(f'tooth{i}', (i * 4.4 - 8.8, 0, -10.5), (.1, 0, 0)).box((-1, -5 - i % 2 * 2, -1), (2, 6 + i % 2 * 2, 2), thorn, share=f'tooth{i % 2}')
+    n = 0
+    for d in [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-.75, .75)] + [(0, -1, -.25), (0, -1, .7), (0, 1, .5), (-1, .05, -.55), (1, .05, -.55), (-.5, -1, .2), (.5, -1, .2)]:
+        L = math.hypot(*d); x, y, z = (q / L for q in d)
+        head.part(f'spine{n}', (x * 17, y * 17, z * 17), (math.asin(-z), 0, math.atan2(x, -y))).box((-2, -9, -2), (4, 10, 4), thorn, share='spine').box((-1, -17, -1), (2, 9, 2), thorn, share='spinet'); n += 1
+    for s in (-1, 1):
+        f = head.part(side('fin', s), (17 * s, 6, 2), (.1, -.35 * s, .3 * s))
+        x = lambda a, w: a if s > 0 else -a - w
+        f.box((x(0, 16), -1, -5), (16, 3, 5), plate, share='fina', mirror=s > 0).box((x(0, 17), 0, 0), (17, 1, 13), fin, share='finb', mirror=s > 0)
+        f.part(side('fin2', s), (15 * s, 0, -3), (0, -.3 * s, .25 * s)).box((x(0, 14), -1, -1), (14, 2, 3), thorn, share='finc', mirror=s > 0).box((x(0, 13), 0, 2), (13, 1, 10), fin, share='find', mirror=s > 0)
+    t = head.part('tail0', (0, 0, 16)).box((-9, -9, 0), (18, 18, 13), scale).box((-10, -6, 3), (20, 12, 6), plate)
+    t2 = t.part('tail1', (0, 0, 12)).box((-6, -6, 0), (12, 12, 14), scale)
+    t2.part('ridge0', (0, -6, 6), (-.5, 0, 0)).box((-1, -8, -2), (2, 9, 4), thorn, share='ridge')
+    t.part('ridge1', (0, -9, 6), (-.5, 0, 0)).box((-1, -8, -2), (2, 9, 4), thorn, share='ridge')
+    t3 = t2.part('tail2', (0, 0, 13)).box((-4, -4, 0), (8, 8, 12), scale)
+    t3.part('fluke', (0, 0, 10)).box((-1, -5, -1), (2, 10, 10), plate)
+    for s in (-1, 1): t3.part('fluke_u' if s < 0 else 'fluke_d', (0, 3 * s, 12), (-.55 * s, 0, 0)).box((-.5, -18 if s < 0 else 0, -3), (1, 18, 13), fin, share=f'fl{s}').box((-1, -20 if s < 0 else 0, -5), (2, 20, 3), thorn, share='flt')
+    for i, (x, y, z, q) in enumerate(((-8, -18, 9, 7), (10, -15, 13, 6), (15, 11, 10, 6), (-14, 13, 8, 5))): head.part(f'lamp{i}', (x, y, z), (.3, .4, .2)).box((-q / 2,) * 3, (q,) * 3, lantern)
+    for i, (x, z, h) in enumerate(((-7, -9, 6), (-4, -7, 9), (-9, -5, 4))): head.part(f'coral{i}', (x, -20, z), (-.1, 0, -.2 + i * .2)).box((-1, -h, -1), (2, h, 2), coral)
+    return m
+
+# ------------------------------------------------------------------ stray
+def stray():
+    m = Model('stray', dict(k='0c1418', c='7df3ff*', C='2fa8d8*', w='ffffff*', b='8d9aa3', B='5f6d78', i='a3d8f5', I='e8fbff', s='3a4652'))
+    bone = mat('8794a0 a0adb7 b9c5cc d0dadf e4ecef f6fafb', contrast=.45)
+    frost = mat('5c8fb4 7cb2d4 a0d2ee c6ebfb eefbff', 'slime', contrast=.8, edge=.2)
+    glow = mat('1a78b8 2fa8d8 5cd6f5 b0f6ff', 'slime', glow=True, contrast=.9)
+    cloth = mat('28323c 35424e 455462 576878 6b7d8d', 'cloth', tear=5)
+    hood = mat('222b34 2e3944 3c4955 4c5b69 5d6e7d', 'cloth')
+    wrap = mat('2c2018 40301f 5a4430 755b41', 'cloth')
+    wood = mat('2a4a66 3a6a8c 5593b8 82c0e0 baeafc', 'metal', edge=.22)
+    ribs = lambda w, h, mid: draw(w, h, ('_', lambda x, y: y % 4 in (2, 3) and 0 < x < w - 1 and not (mid and abs(x - w / 2 + .5) < 1.6) and y < h - 1), ('b', lambda x, y: y % 4 == 1 and not (mid and abs(x - w / 2 + .5) < 1.6)))
+    hips = m.root.part('hips', (0, -25, 1)).box((-6, -3, -3), (12, 5, 6), bone).box((-7, -2, -4), (14, 3, 8), wrap)
+    hips.part('flap_f', (0, 0, -4)).box((-4, 0, -.5), (8, 15, 1), cloth); hips.part('flap_b', (0, 0, 4)).box((-6, 0, -.5), (12, 17, 1), cloth)
+    for s in (-1, 1):
+        l = m.root.part(side('leg', s), (4.5 * s, -24, 1), (-.16, 0, -.05 * s)).box((-2.5, -1, -2.5), (5, 13, 5), bone, share='leg', mirror=s > 0)
+        k = l.part(side('shin', s), (0, 12, 0), (.28, 0, 0)).box((-2, 0, -2), (4, 11, 4), bone, share='shin', mirror=s > 0).box((-3, -2, -3), (6, 5, 5), frost, share='knee', mirror=s > 0)
+        k.part(side('foot', s), (0, 11, 0), (-.12, 0, 0)).box((-3, -1, -7), (6, 2, 9), bone, share='foot', mirror=s > 0)
+    belly = m.root.part('belly', (0, -27, 1), (.12, 0, 0)).box((-2, -10, -2), (4, 11, 4), bone).box((-4, -5, -3), (8, 2, 5), bone)
+    chest = belly.part('chest', (0, -9, 0), (.2, 0, 0)).box((-9, -14, -5), (18, 14, 10), bone, decor=dict(front=ribs(18, 14, 1), back=ribs(18, 14, 1), sides=ribs(10, 14, 0)))
+    chest.part('heart', (1, -7, -1)).box((-3, -3, -2.5), (6, 6, 5), glow)
+    chest.box((-12, -17, -7), (24, 8, 14), cloth)
+    chest.part('cape', (0, -14, 6.5), (.1, 0, 0)).box((-11, 0, 0), (22, 18, 1), cloth).part('cape2', (0, 14, .4), (.06, 0, 0)).box((-10, 0, 0), (20, 18, 1), cloth)
+    q = chest.part('quiver', (-5, -8, 9), (.12, 0, .5)).box((-3.5, -8, -3), (7, 18, 6), wrap, decor={f: ['iiIiiIi', 'IiiIiiI'] for f in ('front', 'back', 'left', 'right')})
+    for i, (x, z) in enumerate(((-2, -1), (0, 1), (2, -1), (1.5, 1.5))): q.part(f'arrow{i}', (x, -8, z), (.08 * z, 0, .06 * x)).box((-.5, -7, -.5), (1, 8, 1), wrap, share='shaft').box((-1.5, -9, -.5), (3, 4, 1), frost, share='fletch')
+    head = chest.part('head', (0, -15, -2), (-.3, 0, 0)).box((-5, -10, -7), (10, 9, 10), bone, decor=dict(front=['', '...b......', '....b.....', '.kkkb.kkk.', '.kCck.kcCk', '.kCwk.kwCk', '.kkk..kkk.', '....kk....', '.b.bkkb.b.']))
+    head.box((-6, -12, -6), (12, 13, 11), hood, inflate=.6, decor=dict(front=[''] + ['..' + '_' * 8 + '..'] * 12, bottom=['_' * 12] * 11))
+    head.part('peak', (0, -11, 3), (-.7, 0, 0)).box((-4, -1, 0), (8, 7, 8), hood)
+    head.part('jaw', (0, -1, -1), (.12, 0, 0)).box((-4, 0, -5.5), (8, 3, 7), bone, decor=dict(front=['kbkbkbkb', 'b.b.b.b.']))
+    for i, (x, h, r) in enumerate(((-6, 4, -.75), (-3.5, 7, -.4), (0, 9, .03), (3.5, 6, .42), (6, 4, .8))): head.part(f'ice{i}', (x, -12, -5), (.1, 0, r)).box((-1.5, -h, -1.5), (3, h, 3), frost).box((-.5, -h - 4, -.5), (1, 5, 1), frost, share='itip')
+    for s in (-1, 1):
+        a = chest.part(side('arm', s), (11.5 * s, -12, 0), (-.3, 0, -.14 * s)).box((-2.5, -2, -2.5), (5, 14, 5), bone, share='arm', mirror=s > 0)
+        f = a.part(side('forearm', s), (0, 11, 0), (-.5, 0, 0)).box((-2, 0, -2), (4, 13, 4), bone, share='fore', mirror=s > 0).box((-3, 2, -3), (6, 7, 6), wrap, share='bracer', mirror=s > 0)
+        f.part(side('hand', s), (0, 12, 0)).box((-2.5, 0, -3), (5, 4, 6), bone, share='hand', mirror=s > 0)
+        if s < 0:
+            for i, (x, y, r, h) in enumerate(((-1, -1, -.9, 12), (-2, 1, -1.5, 9), (1, -2, -.35, 9))): a.part(f'shard{i}', (x, y, 0), (0.1, 0, r)).box((-2, -h, -2), (4, h, 4), frost).box((-1, -h - 5, -1), (2, 6, 2), frost, share='stip')
+    bow = m.parts[[p.name for p in m.parts].index('forearm_l')].part('bow', (-2, 14, 0)).box((-1.5, -1.5, -6), (3, 4, 12), wrap)
+    for s, n in ((-1, 'u'), (1, 'd')):
+        z = lambda a, L: a if s > 0 else -a - L
+        l1 = bow.part(f'limb_{n}', (0, 0, 5 * s), (.35 * s, 0, 0)).box((-1.5, -1.5, z(0, 15)), (3, 4, 15), wood, share=f'limb{s}')
+        l2 = l1.part(f'limb_{n}2', (0, 0, 14 * s), (.4 * s, 0, 0)).box((-1, -1, z(0, 10)), (2, 3, 10), wood, share=f'limbt{s}')
+        l2.part(f'barb_{n}', (0, 1, 6 * s), (-.5 * s, 0, 0)).box((-.5, 0, z(0, 7)), (1, 2, 7), frost, share=f'barb{s}')
+        bow.part(f'string_{n}', (0, -11, 24.5 * s)).box((-.5, -.5, -25 if s > 0 else 0), (1, 1, 25), mat('b0eaff e8fbff ffffff', glow=True), share='string')
+    bow.part('nock', (0, 0, 0)).box((-.5, -12, -.5), (1, 24, 1), wrap).box((-1.5, 11, -1.5), (3, 6, 3), glow).box((-.5, 16, -.5), (1, 4, 1), glow)
+    return m
+
+# ------------------------------------------------------------------ projectiles
 def wave():
     m = Model('wave', dict(w='ffffff'))
     sea = mat('0f4a86 1a69ac 2a8ccc 4db2e4 8fdcf6 e6fbff', 'slime', alpha=190, contrast=.7)
@@ -220,4 +353,25 @@ def hex_bolt():
     m.root.part('tail', (0, 0, 3)).box((-2, -2, 0), (4, 4, 4), p).box((-1, -1, 4), (2, 2, 4), p)
     return m
 
-ALL = [spider, drowned, slime, witch, piglin, wave, hex_bolt]
+def spine():
+    m = Model('spine'); m.root.pivot = (0, 0, 0)
+    thorn = mat('7a2a14 a8431c d2662a f08f42 ffbf74', contrast=.4)
+    m.root.box((-1.5, -1.5, 2), (3, 3, 4), mat('1c3a36 28544c 387264 4f9480 6fb89c')).box((-1, -1, -6), (2, 2, 9), thorn).box((-.5, -.5, -10), (1, 1, 5), thorn)
+    return m
+
+def tear():
+    m = Model('tear'); m.root.pivot = (0, 0, 0)
+    drop = mat('5ab4d8 8ad8f0 c0f4ff ffffff', 'slime', contrast=.8)
+    m.root.box((-2, -2, -4), (4, 4, 5), drop).box((-1, -1, 1), (2, 2, 3), drop).box((-.5, -.5, 4), (1, 1, 3), drop)
+    return m
+
+def ice_spike():
+    m = Model('ice_spike')
+    ice = mat('4a86b4 6cacd8 98d2f2 c8eefd f6feff', 'slime', alpha=235, contrast=.8, edge=.2)
+    m.root.box((-3.5, -15, -3.5), (7, 15, 7), ice).box((-2.5, -22, -2.5), (5, 8, 5), ice).box((-1, -28, -1), (2, 7, 2), ice)
+    for i, (x, z, rx, rz, h) in enumerate(((-3, -1, .1, -.45, 13), (3, 1, -.15, .5, 11), (0, 3, -.5, .1, 10), (1, -3, .5, -.05, 9))):
+        m.root.part(f'shard{i}', (x, 0, z), (rx, 0, rz)).box((-1.5, -h, -1.5), (3, h, 3), ice).box((-.5, -h - 4, -.5), (1, 5, 1), ice, share='tip')
+    return m
+
+MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray]
+ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike]

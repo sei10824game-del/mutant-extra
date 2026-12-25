@@ -1,0 +1,17 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:snowy_plains",
+    "minecraft:ice_spikes",
+    "minecraft:snowy_slopes",
+    "minecraft:frozen_peaks",
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_river"
+  ],
+  "spawners": {
+    "type": "mutantextra:mutant_stray",
+    "weight": 5,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

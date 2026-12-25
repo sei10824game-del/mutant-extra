@@ -90,7 +90,7 @@ class Model:
                 if b.share and b.share in seen: b.src = seen[b.share]; continue
                 b.src = b; uniq.append(b)
                 if b.share: seen[b.share] = b
-        for W, H in ((64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256)):
+        for W, H in ((64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)):
             x = y = row = 0; ok = True
             for b in sorted(uniq, key=lambda b: -(b.size[1] + b.size[2])):
                 w, h, d = b.size; bw, bh = 2 * (w + d), h + d
