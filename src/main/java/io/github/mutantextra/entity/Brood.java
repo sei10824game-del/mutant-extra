@@ -1,5 +1,6 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,7 @@ public final class Brood {
 
     static void release(MutantMob mother, Mob young, double distance, double height) { release(mother, young, mother.getTarget(), distance, height); }
 
-    static void release(LivingEntity mother, Mob young, @Nullable LivingEntity target, double distance, double height) {
+    public static void release(LivingEntity mother, Mob young, @Nullable LivingEntity target, double distance, double height) {
         Vec3 dir = new Vec3(1, 0, 0).yRot(mother.getRandom().nextFloat() * Mth.TWO_PI);
         young.moveTo(mother.getX() + dir.x * distance, mother.getY() + height, mother.getZ() + dir.z * distance, mother.getRandom().nextFloat() * 360, 0);
         young.setDeltaMovement(dir.x * 0.35, 0.4, dir.z * 0.35);
@@ -47,7 +48,7 @@ public final class Brood {
     public static void onTame(AnimalTameEvent event) { event.getAnimal().removeTag(TAG); }
 
     public static void onTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity() instanceof Animal one && one.tickCount > PACK_LIFE && one.level() instanceof ServerLevel level && isYoung(one)) { // the pack, or the swarm, goes home again
+        if (event.getEntity() instanceof Mob one && (one instanceof Animal || one instanceof IronGolem) && one.tickCount > PACK_LIFE && one.level() instanceof ServerLevel level && isYoung(one)) { // the pack, the swarm or the guard goes home again
             level.sendParticles(ParticleTypes.POOF, one.getX(), one.getY() + 0.4, one.getZ(), 15, 0.3, 0.3, 0.3, 0.02);
             one.discard();
             return;

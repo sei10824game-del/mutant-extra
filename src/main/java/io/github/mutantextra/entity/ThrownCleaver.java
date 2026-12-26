@@ -1,5 +1,6 @@
 package io.github.mutantextra.entity;
 
+import io.github.mutantextra.item.MutantItems;
 import io.github.mutantextra.MutantExtra;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -15,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Boomerang blade: cuts on the way out, turns at a wall or after 14 ticks, cuts again on the way home. */
+/** Boomerang blade, or the fist of an iron golem: cuts on the way out, turns at a wall or after 14 ticks, cuts again on the way home. */
 public class ThrownCleaver extends Projectile {
     private static final int TURN = 14, LIFE = 90;
     private final Set<Entity> cut = new HashSet<>();
@@ -27,14 +28,18 @@ public class ThrownCleaver extends Projectile {
         noPhysics = true;
     }
 
-    public ThrownCleaver(Level level, LivingEntity owner, float damage) {
-        this(MutantExtra.THROWN_CLEAVER.get(), level);
+    public ThrownCleaver(Level level, LivingEntity owner, float damage) { this(MutantExtra.THROWN_CLEAVER.get(), level, owner, damage); }
+
+    public ThrownCleaver(EntityType<ThrownCleaver> type, Level level, LivingEntity owner, float damage) {
+        this(type, level);
         setOwner(owner);
         this.damage = damage;
     }
 
     @Override
     protected void defineSynchedData() {}
+
+    private boolean isFist() { return getType() == MutantExtra.IRON_FIST.get(); }
 
     @Override
     public boolean shouldBeSaved() { return false; }
@@ -57,6 +62,7 @@ public class ThrownCleaver extends Projectile {
                 Vec3 home = owner.position().add(0, owner.getBbHeight() * 0.6, 0).subtract(position());
                 if (home.length() < 1.6) {
                     if (owner instanceof MutantPiglin piglin) piglin.catchCleaver();
+                    if (owner instanceof MutantGolem golem) golem.catchFist();
                     discard();
                     return;
                 }
@@ -64,8 +70,8 @@ public class ThrownCleaver extends Projectile {
                 hasImpulse = true;
             }
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)))) {
-                if (owner instanceof Player p && e instanceof Player other && !p.canHarmPlayer(other)) continue;
-                if (cut.add(e) && e.hurt(damageSources().mobProjectile(this, (LivingEntity) owner), damage)) MutantMob.push(e, v, 0.5, 0.2);
+                if (owner instanceof Player p && !MutantItems.mayHarm(p, e)) continue;
+                if (cut.add(e) && e.hurt(damageSources().mobProjectile(this, (LivingEntity) owner), damage)) MutantMob.push(e, v, isFist() && !returning ? 1.5 : 0.5, isFist() ? 0.4 : 0.2);
             }
             if (tickCount % 4 == 0) playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.7F);
         }

@@ -1,5 +1,7 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.entity.player.Player;
+import io.github.mutantextra.item.MutantItems;
 import io.github.mutantextra.MutantExtra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,20 +37,43 @@ public class Spike extends Projectile {
         double y = from.y;
         for (int i = 0; i < count; i++) {
             Vec3 at = from.add(step.scale(i));
-            double floor = Double.NaN;
-            for (BlockPos pos = BlockPos.containing(at.x, y + 1.2, at.z); pos.getY() >= y - 3 && Double.isNaN(floor); pos = pos.below()) {
-                if (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP) && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) floor = pos.getY();
-            }
+            double floor = floor(level, at.x, y, at.z);
             if (Double.isNaN(floor)) return;
             y = floor;
-            Spike spike = new Spike(type, level);
-            spike.setOwner(owner);
-            spike.damage = damage;
-            spike.entityData.set(DELAY, i);
-            spike.moveTo(at.x, y, at.z, level.random.nextFloat() * 360, 0);
-            level.addFreshEntity(spike);
+            place(new Spike(type, level), owner, new Vec3(at.x, y, at.z), level.random.nextFloat() * 360, i, damage);
         }
     }
+
+    /** The top of the ground around {@code y}, or NaN where there is a wall or an abyss. */
+    protected static double floor(Level level, double x, double y, double z) {
+        for (BlockPos pos = BlockPos.containing(x, y + 1.2, z); pos.getY() >= y - 3; pos = pos.below()) {
+            if (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP) && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return pos.getY();
+        }
+        return Double.NaN;
+    }
+
+    protected static void place(Spike spike, LivingEntity owner, Vec3 at, float yaw, int delay, float damage) {
+        spike.setOwner(owner);
+        spike.damage = damage;
+        spike.entityData.set(DELAY, delay);
+        spike.moveTo(at.x, at.y, at.z, yaw, 0);
+        owner.level().addFreshEntity(spike);
+    }
+
+    /** When it hurts, and when it is gone, in ticks since it broke the surface. */
+    protected int sting() { return 2; }
+
+    protected int life() { return LIFE; }
+
+    /** Whatever happens to its victims besides the damage. */
+    protected void touch(LivingEntity e) {
+        MutantMob.push(e, e.position().subtract(position()), 0.25, 0.55);
+        if (isMagma()) e.setSecondsOnFire(5);
+        else if (isRift()) e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
+        else chill(e, 100);
+    }
+
+    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
 
     private boolean isMagma() { return getType() == MutantExtra.MAGMA_SPIKE.get(); }
 
@@ -64,19 +89,16 @@ public class Spike extends Projectile {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server)) return;
-        if (age() == 2) {
-            playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F);
+        if (age() == sting()) {
+            crack();
             shatter(server, 8);
             Entity owner = getOwner();
-            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.35, 0, 0.35), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)) && !(owner != null && owner.isPassengerOfSameVehicle(x)))) {
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.35, 0, 0.35), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)) && !(owner instanceof Player player && !MutantItems.mayHarm(player, x)) && !(owner != null && owner.isPassengerOfSameVehicle(x)))) {
                 if (e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), damage)) {
-                    MutantMob.push(e, e.position().subtract(position()), 0.25, 0.55);
-                    if (isMagma()) e.setSecondsOnFire(5);
-                    else if (isRift()) e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
-                    else chill(e, 100);
+                    touch(e);
                 }
             }
-        } else if (age() > LIFE) {
+        } else if (age() > life()) {
             shatter(server, 14);
             discard();
         }
@@ -88,7 +110,7 @@ public class Spike extends Projectile {
         if (e.canFreeze()) e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() * 2, e.getTicksFrozen() + ticks));
     }
 
-    private void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
+    protected void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {

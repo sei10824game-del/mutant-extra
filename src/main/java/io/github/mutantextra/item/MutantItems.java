@@ -1,5 +1,10 @@
 package io.github.mutantextra.item;
 
+import io.github.mutantextra.entity.Brood;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.animal.IronGolem;
+import io.github.mutantextra.entity.Fangs;
 import io.github.mutantextra.entity.Stampede;
 import net.minecraft.world.effect.MobEffectCategory;
 import io.github.mutantextra.entity.MutantWolf;
@@ -580,6 +585,77 @@ public final class MutantItems {
             if (victim != null && victim.hurt(level.damageSources().playerAttack(player), 10)) MutantMob.push(victim, player.getLookAngle(), 2.8, 0.6);
             play(level, player, victim == null ? SoundEvents.RABBIT_JUMP : SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.6F);
             return cooldown();
+        }
+    }
+
+    /** Mutant Villager: an anvil on a stick that throws emeralds; sneak to hire a golem for a minute. */
+    public static class MastersMaul extends Trophy {
+        public MastersMaul() { super(700, 40, 12, 0.9); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                IronGolem golem = EntityType.IRON_GOLEM.create(level);
+                if (golem == null) return 20;
+                golem.setPlayerCreated(true);
+                Brood.release(player, golem, player.getLastHurtMob(), 2.2, 0.3);
+                play(level, player, SoundEvents.BELL_BLOCK, 0.8F);
+                return 1200;
+            }
+            for (int i = -2; i <= 2; i++) shoot(MutantExtra.EMERALD.get(), level, player, i * 6, 1.9F);
+            play(level, player, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.9F);
+            return cooldown();
+        }
+
+        @Override
+        public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) { return true; }
+    }
+
+    /** Mutant Iron Golem: a fist that flies out and comes back, and tosses whoever it punches; sneak to turn to iron. */
+    public static class RocketFist extends Trophy {
+        public RocketFist() { super(600, 50, 9, 1.4); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 2));
+                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 1));
+                play(level, player, SoundEvents.IRON_GOLEM_REPAIR, 0.6F);
+                return 600;
+            }
+            ThrownCleaver fist = new ThrownCleaver(MutantExtra.IRON_FIST.get(), level, player, 11);
+            Vec3 look = player.getLookAngle(), from = player.getEyePosition().add(look);
+            fist.setPos(from.x, from.y - 0.6, from.z);
+            fist.setDeltaMovement(look.scale(1.3));
+            level.addFreshEntity(fist);
+            play(level, player, SoundEvents.PISTON_EXTEND, 0.6F);
+            return cooldown();
+        }
+
+        @Override
+        public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+            target.setDeltaMovement(target.getDeltaMovement().add(0, 0.45 * (1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0));
+            target.hurtMarked = true;
+            return super.hurtEnemy(stack, target, attacker);
+        }
+    }
+
+    /** Mutant Evoker: fangs along the ground; sneak to open a maw under whatever you look at. */
+    public static class FangGrimoire extends Trophy {
+        public FangGrimoire() { super(350, 60, 0, 0); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (!player.isShiftKeyDown()) {
+                Fangs.lines(player, player.getYRot(), 3, 12, 7);
+                play(level, player, SoundEvents.EVOKER_CAST_SPELL, 1);
+                return cooldown();
+            }
+            Vec3 eye = player.getEyePosition(), end = eye.add(player.getLookAngle().scale(18));
+            var hit = ProjectileUtil.getEntityHitResult(level, player, eye, end, player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1), e -> e instanceof LivingEntity l && l.isAlive() && mayHarm(player, l), 0.4F);
+            Fangs.maw(player, hit != null && player.hasLineOfSight(hit.getEntity()) ? hit.getEntity().position() : level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation(), 6, 14);
+            play(level, player, SoundEvents.EVOKER_PREPARE_WOLOLO, 0.6F);
+            return 140;
         }
     }
 }

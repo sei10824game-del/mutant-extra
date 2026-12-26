@@ -1,5 +1,9 @@
 package io.github.mutantextra.client;
 
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.model.EvokerFangsModel;
+import io.github.mutantextra.entity.MutantGolem;
+import io.github.mutantextra.entity.Fangs;
 import io.github.mutantextra.entity.MutantRabbit;
 import io.github.mutantextra.entity.Stampede;
 import net.minecraft.client.model.CowModel;
@@ -62,7 +66,8 @@ final class ClientSetup {
             entry("stray", Geometry::stray), entry("wave", Geometry::wave), entry("hex_bolt", Geometry::hex_bolt), entry("spine", Geometry::spine), entry("tear", Geometry::tear), entry("ice_spike", Geometry::ice_spike),
             entry("silverfish", Geometry::silverfish), entry("endermite", Geometry::endermite), entry("magma_cube", Geometry::magma_cube), entry("scale", Geometry::scale), entry("rift_orb", Geometry::rift_orb), entry("magma_bomb", Geometry::magma_bomb), entry("magma_spike", Geometry::magma_spike), entry("rift_spike", Geometry::rift_spike),
             entry("wolf", Geometry::wolf), entry("chicken", Geometry::chicken), entry("sheep", Geometry::sheep), entry("egg", Geometry::egg), entry("feather", Geometry::feather), entry("wool_ball", Geometry::wool_ball),
-            entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot));
+            entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot),
+            entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -117,6 +122,21 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.HONEY.get(), c -> new Simple<>(c, "honey_glob", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.CARROT.get(), c -> new Simple<>(c, "carrot", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
         event.registerEntityRenderer(MutantExtra.STAMPEDE.get(), Herd::new);
+        event.registerEntityRenderer(MutantExtra.VILLAGER.get(), c -> new Mutant<>(c, "villager", RenderType::entityCutoutNoCull, MutantModel::villager, Anims.VILLAGER, Anims.VILLAGER_DEATH, 0.9F));
+        event.registerEntityRenderer(MutantExtra.GOLEM.get(), Cracked::new);
+        event.registerEntityRenderer(MutantExtra.EVOKER.get(), c -> new Mutant<>(c, "evoker", RenderType::entityCutoutNoCull, MutantModel::evoker, Anims.EVOKER, Anims.EVOKER_DEATH, 0.7F));
+        event.registerEntityRenderer(MutantExtra.EMERALD.get(), c -> new Simple<>(c, "emerald", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.ANVIL.get(), c -> new Simple<>(c, "anvil", RenderType::entityCutoutNoCull, false, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.IRON_FIST.get(), c -> new Simple<>(c, "iron_fist", RenderType::entityCutoutNoCull, false, (fist, pose, age, partial) -> {
+            Vec3 v = fist.getDeltaMovement();
+            pose.translate(0, fist.getBbHeight() / 2, 0);
+            pose.mulPose(Axis.YP.rotationDegrees((float) Mth.atan2(v.x, v.z) * Mth.RAD_TO_DEG));
+            pose.mulPose(Axis.XP.rotationDegrees((float) -Mth.atan2(v.y, v.horizontalDistance()) * Mth.RAD_TO_DEG));
+            pose.mulPose(Axis.ZP.rotationDegrees(age * 25));
+            pose.scale(-1, 1, -1);
+        }));
+        event.registerEntityRenderer(MutantExtra.FANGS.get(), Bite::new);
+        event.registerEntityRenderer(MutantExtra.MAW.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
     }
 
@@ -190,6 +210,50 @@ final class ClientSetup {
 
         @Override
         protected float getFlipDegrees(T mob) { return 0; } // deaths are animated instead of tipping over
+    }
+
+    /** Shows how much of the golem is left, like the vanilla one. */
+    private static class Cracked extends Mutant<MutantGolem> {
+        private static final ResourceLocation[] CRACKS = {texture("golem_cracks_1"), texture("golem_cracks_2"), texture("golem_cracks_3")};
+
+        Cracked(EntityRendererProvider.Context context) {
+            super(context, "golem", RenderType::entityCutoutNoCull, MutantModel::golem, Anims.GOLEM, Anims.GOLEM_DEATH, 1.5F);
+            addLayer(new RenderLayer<>(this) {
+                @Override
+                public void render(PoseStack pose, MultiBufferSource buffers, int light, MutantGolem mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
+                    if (mob.cracks() > 0 && !mob.isInvisible()) renderColoredCutoutModel(getParentModel(), CRACKS[mob.cracks() - 1], pose, buffers, light, mob, 1, 1, 1);
+                }
+            });
+        }
+    }
+
+    /** The evoker's fangs, in two sizes. */
+    private static class Bite extends EntityRenderer<Fangs> {
+        private static final ResourceLocation FANGS = new ResourceLocation("textures/entity/illager/evoker_fangs.png");
+        private final EvokerFangsModel<Fangs> model;
+
+        Bite(EntityRendererProvider.Context context) {
+            super(context);
+            model = new EvokerFangsModel<>(context.bakeLayer(ModelLayers.EVOKER_FANGS));
+        }
+
+        @Override
+        public void render(Fangs e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            float t = Math.min(1, (e.age() + partial) / 20F), size = (e.isMaw() ? 3 : 1) * Math.min(1, (1 - t) * 10);
+            if (e.age() < 0 || size <= 0) return;
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(90 - e.getYRot()));
+            pose.scale(-2 * size, -2 * size, 2 * size);
+            pose.translate(0, -0.626F, 0);
+            pose.scale(0.5F, 0.5F, 0.5F);
+            model.setupAnim(e, t, 0, 0, e.getYRot(), 0);
+            model.renderToBuffer(pose, buffers.getBuffer(model.renderType(FANGS)), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            pose.popPose();
+            super.render(e, yaw, partial, pose, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Fangs e) { return FANGS; }
     }
 
     /** The mutant guardian and its beam: a thin aiming thread while it charges, then the real thing. */

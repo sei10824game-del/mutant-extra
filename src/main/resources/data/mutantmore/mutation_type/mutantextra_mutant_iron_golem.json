@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:iron_golem",
+  "resultEntityType": "mutantextra:mutant_iron_golem",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

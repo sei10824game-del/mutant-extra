@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantEvoker;
+import io.github.mutantextra.entity.MutantGolem;
 import io.github.mutantextra.entity.MutantGhast;
 import io.github.mutantextra.entity.MutantGuardian;
 import io.github.mutantextra.entity.MutantMob;
@@ -371,6 +373,52 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("belly").xRot += breath * 0.03F;
         m.part("teeth").y += Math.max(0, Mth.sin(age * 0.9F)) * Math.max(0, Mth.sin(age * 0.04F)) * 0.35F;
         m.part("tail1").yRot += Mth.sin(age * 0.5F) * Math.max(0, Mth.sin(age * 0.05F)) * 0.3F;
+    }
+
+    static void villager(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.62F);
+        float step = Mth.cos(swing * 0.62F);
+        m.part("bell").zRot += step * 0.5F * amount + Mth.sin(age * 0.05F) * 0.05F;
+        m.part("quill").zRot += Mth.sin(age * 0.13F) * 0.08F + step * 0.1F * amount;
+        m.part("nose").zRot += step * 0.12F * amount;
+        m.part("nose").xRot += Math.max(0, Mth.sin(age * 0.8F)) * Math.max(0, Mth.sin(age * 0.03F) - 0.8F) * 0.6F;
+        m.part("apron").xRot -= Math.abs(step) * 0.2F * amount;
+    }
+
+    static void golem(MutantModel<?> m, MutantGolem mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.42F);
+        float step = Mth.cos(swing * 0.42F);
+        m.part("body_root").zRot += step * 0.05F * amount;
+        m.part("fist_r").visible = !mob.isFistless();
+        m.part("vine_r").xRot += Mth.sin(age * 0.06F) * 0.06F + step * 0.2F * amount;
+        m.part("vine_l").xRot += Mth.sin(age * 0.06F + 1) * 0.06F - step * 0.2F * amount;
+        m.part("poppy").zRot += Mth.sin(age * 0.05F) * 0.1F + step * 0.15F * amount;
+        pulse(m.part("core"), 1 + Mth.sin(age * 0.1F) * 0.05F);
+    }
+
+    static void evoker(MutantModel<?> m, MutantEvoker mob, float swing, float amount, float age) {
+        float breath = Mth.sin(age * 0.07F), step = Mth.cos(swing * 0.6F);
+        m.part("body_root").y += breath * 0.5F - Math.abs(step) * 0.6F * amount;
+        m.part("torso").xRot += breath * 0.02F + 0.14F * amount;
+        m.part("skirt").zRot += step * 0.04F * amount;
+        m.part("robe_mid").xRot += Mth.sin(swing * 0.6F) * 0.08F * amount + 0.1F * amount;
+        m.part("hem").xRot += Mth.sin(swing * 0.6F - 0.8F) * 0.12F * amount + 0.12F * amount;
+        m.part("cape").xRot += 0.35F * amount + Mth.sin(age * 0.06F) * 0.03F;
+        m.part("nose").zRot += step * 0.08F * amount;
+        m.part("halo").zRot += age * 0.02F;
+        for (int i = 0; i < 6; i++) m.part("tooth" + i).y += Mth.sin(age * 0.1F + i * Mth.PI / 3) * 0.8F;
+        for (String side : new String[]{"_r", "_l"}) {
+            float s = side.equals("_r") ? 0 : 1.7F;
+            m.part("arm" + side).xRot += Mth.sin(age * 0.06F + s) * 0.06F + (s == 0 ? step : -step) * 0.15F * amount;
+            for (int i = 0; i < 3; i++) m.part("finger" + i + side).xRot += Mth.sin(age * 0.17F + i * 0.9F + s) * 0.16F;
+            pulse(m.part("spell" + side), 0.85F + Mth.sin(age * 0.3F + s) * 0.15F);
+            m.part("spell" + side).yRot += age * 0.15F;
+        }
+        boolean rising = mob.attack() == MutantEvoker.REVIVE; // that is where it goes
+        m.part("totem").visible = mob.isAlive() && (mob.hasTotem() || rising);
+        if (rising) return;
+        m.part("totem").y += Mth.sin(age * 0.09F) * 1.2F;
+        m.part("totem").yRot += age * 0.05F;
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

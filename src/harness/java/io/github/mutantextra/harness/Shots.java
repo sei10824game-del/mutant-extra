@@ -1,5 +1,8 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantEvoker;
+import io.github.mutantextra.entity.MutantGolem;
+import io.github.mutantextra.entity.MutantVillager;
 import io.github.mutantextra.entity.MutantSilverfish;
 import io.github.mutantextra.entity.MutantEndermite;
 import io.github.mutantextra.entity.MutantMagmaCube;
@@ -447,6 +450,40 @@ public class Shots {
             scene("cow_stunned", t, MutantCow.STUNNED, 7, false, 30);
             death("cow", t);
         }
+        if (wants("villager")) {
+            var t = MutantExtra.VILLAGER.get();
+            portrait("villager", t);
+            scene("villager_hammer", t, MutantVillager.HAMMER, 3, false, 6, 9, 18);
+            scene("villager_smash", t, MutantVillager.SMASH, 3.2, false, 13, 17);
+            scene("villager_emeralds", t, MutantVillager.EMERALDS, 9, false, 12, 20);
+            scene("villager_anvils", t, MutantVillager.ANVILS, 10, false, 16, 34);
+            scene("villager_bell", t, MutantVillager.BELL, 8, false, 12, 32);
+            scene("villager_stuck", t, MutantVillager.STUCK, 7, false, 14, 53);
+            death("villager", t);
+        }
+        if (wants("golem")) {
+            var t = MutantExtra.GOLEM.get();
+            portrait("golem", t);
+            scene("golem_swing", t, MutantGolem.SWING, 3.4, false, 6, 11);
+            scene("golem_fist", t, MutantGolem.FIST, 10, false, 12, 18, 30);
+            scene("golem_guard", t, MutantGolem.GUARD, 4, false, 30, 54);
+            scene("golem_spin", t, MutantGolem.SPIN, 6, false, 20, 27);
+            scene("golem_pound", t, MutantGolem.POUND, 7, false, 10, 23, 33);
+            scene("golem_staggered", t, MutantGolem.STAGGERED, 7, false, 30);
+            death("golem", t);
+        }
+        if (wants("evoker")) {
+            var t = MutantExtra.EVOKER.get();
+            portrait("evoker", t);
+            scene("evoker_ring", t, MutantEvoker.RING, 3, false, 9, 22);
+            scene("evoker_lines", t, MutantEvoker.LINES, 11, false, 14, 28);
+            scene("evoker_maw", t, MutantEvoker.MAW, 8, false, 18, 30);
+            scene("evoker_vexes", t, MutantEvoker.VEXES, 8, false, 20, 28);
+            scene("evoker_lift", t, MutantEvoker.LIFT, 9, false, 35, 50);
+            scene("evoker_revive", t, MutantEvoker.REVIVE, 7, false, 12, 30);
+            scene("evoker_dazed", t, MutantEvoker.DAZED, 7, false, 30);
+            death("evoker", t);
+        }
         if (wants("bee")) {
             var t = MutantExtra.BEE.get();
             portrait("bee", t);
@@ -470,6 +507,7 @@ public class Shots {
             death("rabbit", t);
         }
         if (wants("spawns") || wants("monument")) monument();
+        if (wants("spawns") || wants("villagespawns")) spawns("minecraft:dark_forest", false, MutantExtra.EVOKER.get());
         if (wants("spawns") || wants("beespawns")) {
             spawns("minecraft:plains", false, MutantExtra.BEE.get());
             spawns("minecraft:meadow", false, MutantExtra.BEE.get());
@@ -513,6 +551,11 @@ public class Shots {
             held(MutantExtra.STAMPEDE_BELL.get(), "bell");
             held(MutantExtra.QUEENS_STINGER.get(), "stinger");
             held(MutantExtra.LUCKY_PAW.get(), "paw");
+        }
+        if (wants("items") || wants("villageitems")) {
+            held(MutantExtra.MASTERS_MAUL.get(), "maul");
+            held(MutantExtra.ROCKET_FIST.get(), "fist");
+            held(MutantExtra.FANG_GRIMOIRE.get(), "grimoire");
         }
         if (wants("items") || wants("newitems")) {
             held(MutantExtra.STONEGNAWER.get(), "gnawer");

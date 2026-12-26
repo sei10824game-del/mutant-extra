@@ -25,7 +25,7 @@ import net.minecraft.world.phys.HitResult;
 
 import static java.util.Map.entry;
 
-/** The small missiles: guardian spines, scalding tears, silverfish scales, rift orbs, magma bombs, exploding eggs, quills, charged wool, bee stings, honey and carrots. None of them cares about water. */
+/** The small missiles: guardian spines, scalding tears, silverfish scales, rift orbs, magma bombs, exploding eggs, quills, charged wool, bee stings, honey, carrots, emeralds and anvils. None of them cares about water. */
 public class Shard extends Projectile {
     private static final double LOB_GRAVITY = 0.05;
 
@@ -35,6 +35,7 @@ public class Shard extends Projectile {
             SCALE = new Kind(6, 0.02, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.DEEPSLATE_TILES_HIT), ORB = new Kind(6, 0, 60, ParticleTypes.PORTAL, ParticleTypes.REVERSE_PORTAL, SoundEvents.CHORUS_FRUIT_TELEPORT),
             BOMB = new Kind(7, LOB_GRAVITY, 120, ParticleTypes.FLAME, ParticleTypes.LAVA, SoundEvents.GENERIC_EXPLODE), EGG = new Kind(7, LOB_GRAVITY, 120, ParticleTypes.SMOKE, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE),
             WOOL = new Kind(4, LOB_GRAVITY, 120, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.CLOUD, SoundEvents.WOOL_BREAK), HONEY = new Kind(3, LOB_GRAVITY, 120, ParticleTypes.DRIPPING_HONEY, ParticleTypes.LANDING_HONEY, SoundEvents.HONEY_BLOCK_PLACE),
+            EMERALD = new Kind(5, 0.01, 40, ParticleTypes.HAPPY_VILLAGER, ParticleTypes.HAPPY_VILLAGER, SoundEvents.AMETHYST_BLOCK_HIT), ANVIL = new Kind(11, LOB_GRAVITY, 120, ParticleTypes.CRIT, ParticleTypes.POOF, SoundEvents.ANVIL_LAND),
             STINGER = new Kind(4, 0.01, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BEE_STING), CARROT = new Kind(6, 0.03, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.CROP_BREAK), FEATHER = new Kind(5, 0.01, 30, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.WOOL_HIT);
 
     public Shard(EntityType<? extends Shard> type, Level level) { super(type, level); }
@@ -44,7 +45,7 @@ public class Shard extends Projectile {
         setOwner(owner);
     }
 
-    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
+    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
             entry(MutantExtra.MAGMA_BOMB.get(), BOMB), entry(MutantExtra.EGG.get(), EGG), entry(MutantExtra.WOOL_BALL.get(), WOOL), entry(MutantExtra.FEATHER.get(), FEATHER), entry(MutantExtra.HONEY.get(), HONEY), entry(MutantExtra.STINGER.get(), STINGER), entry(MutantExtra.CARROT.get(), CARROT));
 
     private Kind kind() { return KINDS.get(getType()); }
@@ -130,7 +131,7 @@ public class Shard extends Projectile {
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5), x -> x != owner && canHitEntity(x))) {
                 if (!e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), kind.damage)) continue;
                 if (kind == BOMB) e.setSecondsOnFire(4);
-                else if (kind == EGG) MutantMob.push(e, e.position().subtract(position()), 0.7, 0.35);
+                else if (kind == EGG || kind == ANVIL) MutantMob.push(e, e.position().subtract(position()), 0.7, 0.35);
                 else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3)); // tangled up
             }
             if (kind == HONEY) puddle();

@@ -48,8 +48,8 @@ public abstract class MutantAnimal extends MutantMob {
     @Override
     public boolean isPreventingPlayerRest(Player player) { return getTarget() == player; }
 
-    /** Nobody but monsters has to fear it right now. */
-    protected boolean isHarmless() { return getTarget() == null || getTarget() instanceof Enemy; }
+    /** Nobody but monsters has to fear it right now; what the village does to outsiders is no business of its golems. */
+    protected boolean isHarmless() { return getTarget() == null || getTarget() instanceof Enemy || MutantVillager.isVillageFolk(this) && !MutantVillager.isVillageFolk(getTarget()); }
 
     /** Golems go for every monster, and by class these are monsters. */
     public static void onTarget(LivingChangeTargetEvent event) {
