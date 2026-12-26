@@ -75,7 +75,7 @@ class Part:
         model.parts.append(s)
     def box(s, o, size, paint, **k):
         s.boxes.append(Box(o, size, paint, **k)); return s
-    def part(s, name, pivot, rot=(0, 0, 0)):
+    def part(s, name, pivot=(0, 0, 0), rot=(0, 0, 0)):
         return Part(s.model, name, pivot, rot, s)
 
 class Model:

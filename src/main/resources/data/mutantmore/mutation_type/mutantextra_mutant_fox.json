@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:fox",
+  "resultEntityType": "mutantextra:mutant_fox",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

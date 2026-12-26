@@ -1,5 +1,8 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantFox;
+import io.github.mutantextra.entity.MutantGoat;
+import io.github.mutantextra.entity.MutantPolarBear;
 import io.github.mutantextra.entity.MutantStrider;
 import io.github.mutantextra.entity.MutantPiglinBrute;
 import io.github.mutantextra.entity.MutantPillager;
@@ -499,6 +502,58 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("crest").xRot += Mth.sin(age * 0.08F) * 0.06F - 0.3F * amount;
         for (int i = 0; i < 3; i++) for (int s = -1; s <= 1; s += 2) m.part("hair" + i + (s < 0 ? "_r" : "_l")).zRot -= (Mth.sin(age * 0.09F + i) * 0.08F + (0.25F + sway * 0.2F) * amount) * s;
         if (!mob.isHot()) m.part("chest").zRot += Mth.sin(age * 2.1F) * 0.02F; // cold
+    }
+
+    static void polarBear(MutantModel<?> m, MutantPolarBear mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.5F);
+        float breath = Mth.sin(age * 0.07F);
+        for (String ice : new String[]{"ice_back", "ice_rump", "ice_brow", "ice_arm_r", "ice_arm_l", "beard0", "beard1", "beard2"}) m.part(ice).visible = mob.isIcy();
+        m.part("chest").xRot += breath * 0.015F;
+        m.part("neck").xRot += breath * 0.03F + Mth.sin(swing * 0.5F) * 0.05F * amount;
+        m.part("neck").yRot += Mth.sin(age * 0.03F) * 0.08F;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.1F;
+        m.part("rump").zRot += Mth.cos(swing * 0.5F) * 0.05F * amount;
+    }
+
+    static void goat(MutantModel<?> m, MutantGoat mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.65F);
+        float breath = Mth.sin(age * 0.09F);
+        m.part("horn_r").visible = mob.horns() > 1;
+        m.part("stump_r").visible = mob.horns() < 2;
+        m.part("horn_l").visible = mob.horns() > 0;
+        m.part("stump_l").visible = mob.horns() == 0;
+        m.part("neck").xRot += breath * 0.03F + Mth.sin(swing * 0.65F) * 0.08F * amount;
+        m.part("jaw").yRot += Mth.sin(age * 0.25F) * 0.12F; // always chewing
+        m.part("beard").xRot += Mth.sin(age * 0.09F) * 0.08F;
+        m.part("ear_r").zRot += Mth.sin(age * 0.07F) * 0.1F;
+        m.part("ear_l").zRot -= Mth.sin(age * 0.07F + 1) * 0.1F;
+        m.part("tail1").yRot += Mth.sin(age * 0.4F) * 0.3F;
+    }
+
+    static void panda(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.6F);
+        m.part("spin").zRot += Mth.cos(swing * 0.6F) * 0.08F * amount; // waddles
+        m.part("ear_r").zRot += Mth.sin(age * 0.05F) * 0.05F;
+        m.part("ear_l").zRot -= Mth.sin(age * 0.05F) * 0.05F;
+        m.part("flap_f").xRot -= Math.abs(Mth.cos(swing * 0.6F)) * 0.4F * amount;
+    }
+
+    static void fox(MutantModel<?> m, MutantFox mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.8F);
+        float breath = Mth.sin(age * 0.1F);
+        m.part("neck").xRot += breath * 0.03F + 0.12F * amount;
+        m.part("chest").xRot += breath * 0.015F;
+        for (int i = 0; i < 9; i++) {
+            float sway = Mth.sin(age * 0.08F + i * 0.7F);
+            m.part("tail" + i).yRot += sway * 0.08F;
+            m.part("tail" + i).xRot += Mth.cos(age * 0.06F + i) * 0.06F - 0.35F * amount;
+            m.part("tailb" + i).xRot += sway * 0.12F;
+            m.part("tailc" + i).yRot += Mth.sin(age * 0.08F + i * 0.7F - 0.8F) * 0.2F;
+            m.part("flame" + i).visible = mob.getHealth() > mob.getMaxHealth() * i / 9; // one light goes out after the other
+            pulse(m.part("flame" + i), 1.1F + Mth.sin(age * 0.5F + i * 2) * 0.25F);
+        }
+        m.part("ear_r").zRot += Math.max(0, Mth.sin(age * 0.05F) - 0.9F) * 3;
+        m.part("ear_l").zRot -= Math.max(0, Mth.sin(age * 0.04F + 2) - 0.9F) * 3;
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

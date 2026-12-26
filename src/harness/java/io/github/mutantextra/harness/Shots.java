@@ -538,6 +538,10 @@ public class Shots {
         show("piglin_brute", MutantExtra.PIGLIN_BRUTE.get(), false, "swing 4 8 13", "slam 6 16 20 26", "hurl 10 10 18 24 34", "ram 9 10 20", "shed 6 9 13 30", "stunned 7 24");
         show("zoglin", MutantExtra.ZOGLIN.get(), false, "gore 3 7 12", "rampage 10 6 14 40", "rot 5 12 24 34", "thrash 3 9 14", "stunned 7 24");
         show("strider", MutantExtra.STRIDER.get(), false, "stomp 3 10 15", "spit 10 14 24 34", "stride 9 8 18 26", "sweep 3 8 13", "shiver 7 24");
+        show("polar_bear", MutantExtra.POLAR_BEAR.get(), false, "maul 3 10 16", "roar 6 14 26", "boulder 11 13 22 30", "slide 9 16 26", "stunned 7 24");
+        show("goat", MutantExtra.GOAT.get(), false, "butt 3 8 12", "ram 10 10 20 30", "leap 9 10 22 40", "scream 7 16 28", "stunned 7 24");
+        show("panda", MutantExtra.PANDA.get(), false, "staff 4 10 22", "roll 9 14 20 28", "throw 10 14 22", "sneeze 5 15 19", "eat 7 24 40", "dizzy 7 24");
+        show("fox", MutantExtra.FOX.get(), false, "bite 3 7 15", "pounce 9 9 18 26", "foxfire 11 20 32 44", "steal 8 6 14", "vanish 9 6 14", "stuck 6 24");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -629,6 +633,12 @@ public class Shots {
             held(MutantExtra.BASTION_FLAIL.get(), "flail");
             held(MutantExtra.ROTTEN_TUSK.get(), "tusk");
             held(MutantExtra.LAVA_STILT.get(), "stilt");
+        }
+        if (wants("items") || wants("items2")) {
+            held(MutantExtra.GLACIER_PAW.get(), "paw");
+            held(MutantExtra.ECHO_HORN.get(), "horn");
+            held(MutantExtra.BAMBOO_STAFF.get(), "staff");
+            held(MutantExtra.FOXFIRE_TAIL.get(), "tail");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

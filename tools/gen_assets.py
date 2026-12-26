@@ -199,6 +199,21 @@ def items():
         (bar(12, 40, -1.9, 1.9), '2a1214 4a1a20 6a262c 8a343a a84448', across(.12)), (bar(2, 12, -1.6, 1.6), wood, across(.1)), (bar(20, 24.5, -3, 3), '201c20 322c32 484048 5e545c', across(.05)),
         (lambda a, b, x, y: (a > 35) & (a < 41.5) & (np.abs(b) < 5.4 - np.abs(a - 38) * .7), '201c20 322c32 484048 5e545c', across(.05)), (lambda a, b, x, y: (a > 27) & (a < 36) & (np.abs(b - np.sin(a) * .9) < .75), 'c83c08 ff7a1a ffb03a ffe27a', flat(.2)),
         (lambda a, b, x, y: (a > 9.5) & (a < 13) & (np.abs(b) < 2.8), '8a343a c05a5a', across(.05))], 37)
+    sprite('glacier_paw', [
+        (bar(1, 16, -1.5, 1.5), wood, across(.12)), (lambda a, b, x, y: np.hypot((a - 23) / 9, b / 7.5) < 1, '7e979c b0b8ba ced4d3 e6e9e4 f8f8f2', across(.05)),
+        *((lambda a, b, x, y, q=q: (a > 26) & (a < 41 - abs(q) * 1.2) & (np.abs(b - q * 3.4 - (a - 26) * q * .12) < 1.9 - (a - 26) * .11), '2f6ea8 4e98d0 78bce8 aaddf8 e2f6ff', flat(.15)) for q in (-1.5, -.5, .5, 1.5)),
+        (bar(13, 16, -4.4, 4.4), '2f6ea8 4e98d0 78bce8 aaddf8', across(.05))], 38)
+    curl = lambda a, b: np.hypot(a - 24, b - 1)
+    sprite('echo_horn', [
+        (lambda a, b, x, y: (np.abs(curl(a, b) - (9.5 + np.arctan2(b - 1, a - 24) * 1.1)) < 4.1 - np.arctan2(b - 1, a - 24) * .75) & ~((b > 0) & (a < 17)), '2e2620 4a3e34 6a5c4c 8c7c68 b0a08a', lambda a, b, x, y: np.where(np.round(np.arctan2(b - 1, a - 24) * 9) % 4 == 0, -.3, .06)),
+        (lambda a, b, x, y: np.hypot(a - 11.5, b + 3) < 5.6, brass, flat()), (lambda a, b, x, y: np.hypot(a - 11.5, b + 3) < 3.4, '140e0c 241a18 382a26', flat())], 39)
+    sprite('bamboo_staff', [
+        (bar(0, 45, -2.1, 2.1), '2e5a18 447c24 62a034 86c44e b4e27c', across(.14)), *((bar(k, k + 1.6, -2.7, 2.7), '244a12 38681c 52882c', across(.05)) for k in (6, 14, 22, 30, 38)),
+        (lambda a, b, x, y: (a > 30) & (a < 41) & (np.abs(b - 3 - (a - 30) * .55) < 1.9 - np.abs(a - 35) * .3), '1e5a14 2f7e20 4aa232 74c850', across(.1)), (lambda a, b, x, y: (a > 20) & (a < 30) & (np.abs(b + 3 + (a - 20) * .5) < 1.7 - np.abs(a - 25) * .3), '1e5a14 2f7e20 4aa232 74c850', across(.1)), (bar(9, 13, -2.6, 2.6), '5a1410 84201a ac3228 d04c3c', across(.1))], 40)
+    wag = lambda a: 3.4 * np.sin(a * .12)
+    sprite('foxfire_tail', [
+        (lambda a, b, x, y: (a > 4) & (a < 31) & (np.abs(b - wag(a)) < 2.4 + np.sin((a - 4) / 27 * 3.1) * 4.4), '8a3a10 b4541a d8742a ee9444 fab468', lambda a, b, x, y: np.sin(a * 1.1 + b) * .1), (lambda a, b, x, y: (a > 27 + np.round(b) % 3) & (a < 37) & (np.abs(b - wag(a)) < 5 - (a - 27) * .3), 'b0a090 cec2b2 e8e0d2 fbf7ee', flat()),
+        (lambda a, b, x, y: np.hypot(a - 38, b - wag(38)) < 3.4 - np.abs(b - wag(38)) * .3, '1a6ab8 2a9ae0 5accf8 a8f0ff f0ffff', lambda a, b, x, y: .25 - np.hypot(a - 38, b - wag(38)) * .12), (bar(2, 6, -2.2, 2.2), '6a1410 9a221a c83c2a e85a40', across(.1))], 41)
 
 # ---- data ----------------------------------------------------------------------------------------------------------
 MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
@@ -229,6 +244,10 @@ MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
     'piglin_brute': ('bastion_flail', [('gold_block', 1, 3), ('gilded_blackstone', 2, 6), ('netherite_scrap', 0, 1)], 'Mutant Piglin Brute', 'ミュータントピグリンブルート'),
     'zoglin': ('rotten_tusk', [('rotten_flesh', 6, 14), ('bone', 2, 6), ('leather', 1, 4)], 'Mutant Zoglin', 'ミュータントゾグリン'),
     'strider': ('lava_stilt', [('string', 6, 14), ('magma_block', 2, 6), ('warped_fungus', 1, 4)], 'Mutant Strider', 'ミュータントストライダー'),
+    'polar_bear': ('glacier_paw', [('salmon', 2, 6), ('cod', 2, 6), ('blue_ice', 1, 4)], 'Mutant Polar Bear', 'ミュータントシロクマ'),
+    'goat': ('echo_horn', [('mutton', 3, 8), ('white_wool', 2, 6)], 'Mutant Goat', 'ミュータントヤギ'),
+    'panda': ('bamboo_staff', [('bamboo', 8, 20), ('slime_ball', 1, 4)], 'Mutant Panda', 'ミュータントパンダ'),
+    'fox': ('foxfire_tail', [('sweet_berries', 4, 12), ('rabbit_hide', 1, 4), ('emerald', 0, 2)], 'Mutant Fox', 'ミュータントキツネ'),
 }
 SPAWNS = {  # guardians and most animals have no biomes: MutantExtra.swapSpawn puts them among their kind
     'bee': (['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:flower_forest', 'minecraft:meadow', 'minecraft:cherry_grove'], 5),
@@ -265,8 +284,8 @@ def data():
             write(D / ID / f'forge/biome_modifier/{full}_river.json', {'type': 'forge:add_spawns', 'biomes': '#minecraft:is_river', 'spawners': {'type': f'{ID}:{full}', 'weight': 10, 'minCount': 1, 'maxCount': 1}})
         write(D / 'mutantmore/mutation_type' / f'{ID}_{full}.json', {'entityType': f'minecraft:{mob}', 'resultEntityType': f'{ID}:{full}', 'screenShake': {'amount': .05, 'duration': 26, 'range': 25}, 'requiredMods': [ID]})
         write(A / f'models/item/{full}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
-    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye', 'gale_wing', 'thunder_horn', 'stampede_bell', 'fang_grimoire'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
-    for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55), ('stonegnawer', 1.3), ('rift_scythe', 1.6), ('volcanic_gauntlet', 1), ('alpha_fang', 1.1), ('queens_stinger', 1.2), ('lucky_paw', 1.1), ('masters_maul', 1.7), ('rocket_fist', 1), ('executioners_axe', 1.75), ('ravager_horn', 1.3), ('cursed_falchion', 1.6), ('bastion_flail', 1.6), ('rotten_tusk', 1.2), ('lava_stilt', 1.5), ('siege_crossbow', 1.2)):
+    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye', 'gale_wing', 'thunder_horn', 'stampede_bell', 'foxfire_tail', 'echo_horn', 'fang_grimoire'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
+    for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55), ('stonegnawer', 1.3), ('rift_scythe', 1.6), ('volcanic_gauntlet', 1), ('alpha_fang', 1.1), ('queens_stinger', 1.2), ('lucky_paw', 1.1), ('masters_maul', 1.7), ('rocket_fist', 1), ('executioners_axe', 1.75), ('ravager_horn', 1.3), ('cursed_falchion', 1.6), ('bastion_flail', 1.6), ('rotten_tusk', 1.2), ('lava_stilt', 1.5), ('glacier_paw', 1.2), ('bamboo_staff', 1.8), ('siege_crossbow', 1.2)):
         y, fy, fs = (1.5, 2.2, .6) if item in ('volcanic_gauntlet', 'rocket_fist') else (9, 4.2, .85)  # worn over the fist instead of held by a handle
         hold = lambda ry, z, sc, t: {'rotation': [0, ry, z], 'translation': t, 'scale': [sc, sc, sc]}
         write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{ID}:item/{item}'}, 'display': {
@@ -289,7 +308,7 @@ def data():
                       ('spine', 'Guardian Spine', 'ガーディアンの棘'), ('scalding_tear', 'Scalding Tear', '煮えたぎる涙'), ('ice_spike', 'Ice Spike', '氷柱'),
                       ('magma_spike', 'Magma Spike', '溶岩の棘'), ('rift_spike', 'Rift Spike', '裂け目の棘'), ('scale', 'Stone Scale', '石の鱗'), ('rift_orb', 'Rift Orb', '裂け目の宝珠'), ('magma_bomb', 'Magma Bomb', '溶岩弾'), ('volatile_egg', 'Volatile Egg', '爆裂卵'), ('quill', 'Quill', '羽根矢'), ('charged_wool', 'Charged Wool', '帯電した羊毛'), ('stinger', 'Stinger', '毒針'), ('honey_glob', 'Honey Glob', '蜂蜜の塊'), ('carrot_dart', 'Carrot Dart', 'ニンジンの槍'), ('stampeding_cow', 'Stampeding Cow', '暴走する牛'),
                       ('emerald_shard', 'Emerald Shard', 'エメラルドの欠片'), ('thrown_anvil', 'Thrown Anvil', '投げられた金床'), ('fangs', 'Spectral Fangs', '呪いの牙'), ('maw', 'Great Maw', '大顎'), ('iron_fist', 'Iron Fist', '鉄の拳'),
-                      ('thrown_hatchet', 'Thrown Hatchet', '投げ斧'), ('ballista_bolt', 'Ballista Bolt', '攻城矢'), ('quarrel', 'Quarrel', '太矢'), ('siege_rocket', 'Siege Rocket', '攻城ロケット'), ('flail_ball', 'Flail Ball', '鎖鉄球'), ('blackstone_spike', 'Blackstone Spike', 'ブラックストーンの棘'), ('lava_glob', 'Lava Glob', '溶岩の塊'), ('boulder', 'Boulder', '岩塊')):
+                      ('thrown_hatchet', 'Thrown Hatchet', '投げ斧'), ('ballista_bolt', 'Ballista Bolt', '攻城矢'), ('quarrel', 'Quarrel', '太矢'), ('siege_rocket', 'Siege Rocket', '攻城ロケット'), ('flail_ball', 'Flail Ball', '鎖鉄球'), ('blackstone_spike', 'Blackstone Spike', 'ブラックストーンの棘'), ('lava_glob', 'Lava Glob', '溶岩の塊'), ('ice_boulder', 'Ice Boulder', '氷塊'), ('bamboo_javelin', 'Bamboo Javelin', '竹槍'), ('foxfire', 'Foxfire', '狐火'), ('boulder', 'Boulder', '岩塊')):
         en[f'entity.{ID}.{key}'], ja[f'entity.{ID}.{key}'] = e, j
     for key, e, j, et, jt in (
         ('web_slinger', 'Web Slinger', 'ウェブスリンガー', 'Use: reel yourself to a block or a mob to you. Sneak: sticky trap', '使用: ブロックへ飛ぶ/モブを引き寄せる　スニーク: 粘着トラップ'),
@@ -315,6 +334,10 @@ def data():
         ('bastion_flail', 'Bastion Flail', '砦の鎖鉄球', 'Use: hurl the ball, it comes back. Sneak: slam the ground, spikes break out all around', '使用: 戻ってくる鉄球を投げる\u3000スニーク: 地面を叩き、周囲に棘を走らせる'),
         ('rotten_tusk', 'Rotten Tusk', '腐った大牙', 'Use: toss everybody in front of you, shields or not. Sneak: a breath of rot that withers', '使用: 前方の敵を盾ごと跳ね上げる\u3000スニーク: 衰弱させる腐敗の息'),
         ('lava_stilt', 'Lava Stilt', '溶岩渡りの脚', 'Use: one long burning stride, over lava if need be. Sneak: a minute without fear of fire, and faster', '使用: 溶岩も越える燃える大股の一歩\u3000スニーク: 1分間、火炎耐性と移動速度上昇'),
+        ('glacier_paw', 'Glacier Paw', '氷河の熊手', 'Use: three rows of ice. Sneak: a roar that freezes everybody around', '使用: 地を走る氷柱を3列放つ\u3000スニーク: 周囲を凍えさせる咆哮'),
+        ('echo_horn', 'Echo Horn', '木霊の大角', 'Use: a scream that hurls everybody in front of you away. Sneak: a leap over ten blocks high', '使用: 絶叫で前方の敵を吹き飛ばす\u3000スニーク: 約10ブロックの大跳躍'),
+        ('bamboo_staff', 'Bamboo Staff', '竹林の大棍', 'Use: throw three javelins. Sneak: a bite of bamboo that heals and feeds', '使用: 竹槍を3本投げる\u3000スニーク: 竹をかじって体力と空腹を回復'),
+        ('foxfire_tail', 'Foxfire Tail', '狐火の尾', 'Use: five wisps that find their way. Sneak: vanish for a while, and nobody remembers you', '使用: 敵を追う狐火を5つ放つ\u3000スニーク: しばらく姿を消し、狙いも外す'),
         ('fang_grimoire', 'Fang Grimoire', '牙の魔導書', 'Use: three lines of fangs. Sneak: a great maw under whatever you look at', '使用: 地を走る牙を3列放つ　スニーク: 見ている場所に大顎を呼び出し、噛みついて足止めする'),
         ('executioners_axe', "Executioner's Axe", '処刑人の大斧', 'Finishes off the wounded, breaks shields. Use: three hatchets. Sneak: strength and speed for ten seconds', '弱った敵(体力35%未満)に追加ダメージ、盾を崩す　使用: 投げ斧を3本　スニーク: 10秒間攻撃力と移動速度を上げる'),
         ('siege_crossbow', 'Siege Crossbow', '攻城弩', 'Use: a heavy bolt that nails its victim to the spot. Sneak: three rockets', '使用: 当たった敵を釘付けにする重い矢　スニーク: 炸裂するロケットを3発'),

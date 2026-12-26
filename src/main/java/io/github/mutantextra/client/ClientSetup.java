@@ -1,5 +1,6 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantFox;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.model.EvokerFangsModel;
 import io.github.mutantextra.entity.MutantGolem;
@@ -66,7 +67,7 @@ final class ClientSetup {
             entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot),
             entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist),
             entry("vindicator", Geometry::vindicator), entry("pillager", Geometry::pillager), entry("ravager", Geometry::ravager), entry("hatchet", Geometry::hatchet), entry("ballista_bolt", Geometry::ballista_bolt),
-            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball));
+            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball), entry("ice_boulder", Geometry::ice_boulder), entry("bamboo_javelin", Geometry::bamboo_javelin), entry("foxfire", Geometry::foxfire), entry("polar_bear", Geometry::polar_bear), entry("goat", Geometry::goat), entry("panda", Geometry::panda), entry("fox", Geometry::fox));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -154,6 +155,13 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.BLACKSTONE_SPIKE.get(), c -> new Simple<>(c, "blackstone_spike", RenderType::entityCutoutNoCull, false, ClientSetup::sprout));
         event.registerEntityRenderer(MutantExtra.LAVA_GLOB.get(), c -> new Simple<>(c, "lava_glob", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
         event.registerEntityRenderer(MutantExtra.FLAIL_BALL.get(), Flail::new);
+        event.registerEntityRenderer(MutantExtra.ICE_BOULDER.get(), c -> new Simple<>(c, "ice_boulder", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.BAMBOO_JAVELIN.get(), c -> new Simple<>(c, "bamboo_javelin", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.FOXFIRE.get(), c -> new Simple<>(c, "foxfire", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.POLAR_BEAR.get(), c -> new Mutant<>(c, "polar_bear", RenderType::entityCutoutNoCull, MutantModel::polarBear, Anims.POLAR_BEAR, Anims.POLAR_BEAR_DEATH, 1.4F));
+        event.registerEntityRenderer(MutantExtra.GOAT.get(), c -> new Mutant<>(c, "goat", RenderType::entityCutoutNoCull, MutantModel::goat, Anims.GOAT, Anims.GOAT_DEATH, 1.1F));
+        event.registerEntityRenderer(MutantExtra.PANDA.get(), c -> new Mutant<>(c, "panda", RenderType::entityCutoutNoCull, MutantModel::panda, Anims.PANDA, Anims.PANDA_DEATH, 1.2F));
+        event.registerEntityRenderer(MutantExtra.FOX.get(), Thief::new);
         event.registerEntityRenderer(MutantExtra.FANGS.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.MAW.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
@@ -228,6 +236,26 @@ final class ClientSetup {
 
         @Override
         protected float getFlipDegrees(T mob) { return 0; } // deaths are animated instead of tipping over
+    }
+
+    /** Whatever the fox took hangs in its mouth. */
+    private static class Thief extends Mutant<MutantFox> {
+        Thief(EntityRendererProvider.Context context) {
+            super(context, "fox", RenderType::entityCutoutNoCull, MutantModel::fox, Anims.FOX, Anims.FOX_DEATH, 0.9F);
+            addLayer(new RenderLayer<>(this) {
+                @Override
+                public void render(PoseStack pose, MultiBufferSource buffers, int light, MutantFox mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
+                    if (mob.getMainHandItem().isEmpty()) return;
+                    pose.pushPose();
+                    for (String bone : new String[]{"body_root", "trunk", "belly", "chest", "neck", "head", "jaw"}) getParentModel().part(bone).translateAndRotate(pose);
+                    pose.translate(0, 0, -0.45F);
+                    pose.mulPose(Axis.XP.rotationDegrees(90));
+                    pose.scale(1.5F, 1.5F, 1.5F);
+                    context.getItemInHandRenderer().renderItem(mob, mob.getMainHandItem(), ItemDisplayContext.GROUND, false, pose, buffers, light);
+                    pose.popPose();
+                }
+            });
+        }
     }
 
     /** Shows how much of the golem is left, like the vanilla one. */

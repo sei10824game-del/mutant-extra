@@ -1,11 +1,13 @@
 package io.github.mutantextra.entity;
 
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraftforge.event.ForgeEventFactory;
 import io.github.mutantextra.item.MutantItems;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.AreaEffectCloud;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.Chicken;
 import io.github.mutantextra.MutantExtra;
@@ -31,7 +33,9 @@ import static java.util.Map.entry;
 public class Shard extends Projectile {
     private static final double LOB_GRAVITY = 0.05;
 
-    private record Kind(float damage, double gravity, int life, ParticleOptions trail, ParticleOptions burst, SoundEvent sound) {}
+    private record Kind(float damage, double gravity, int life, ParticleOptions trail, ParticleOptions burst, SoundEvent sound, @Nullable BiConsumer<Shard, LivingEntity> effect) {
+        Kind(float damage, double gravity, int life, ParticleOptions trail, ParticleOptions burst, SoundEvent sound) { this(damage, gravity, life, trail, burst, sound, null); }
+    }
 
     private static final Kind SPINE = new Kind(7, 0.006, 30, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.TRIDENT_HIT_GROUND), TEAR = new Kind(5, 0.04, 100, ParticleTypes.CLOUD, ParticleTypes.CLOUD, SoundEvents.FIRE_EXTINGUISH),
             SCALE = new Kind(6, 0.02, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.DEEPSLATE_TILES_HIT), ORB = new Kind(6, 0, 60, ParticleTypes.PORTAL, ParticleTypes.REVERSE_PORTAL, SoundEvents.CHORUS_FRUIT_TELEPORT),
@@ -42,7 +46,15 @@ public class Shard extends Projectile {
             QUARREL = new Kind(5, 0.02, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.ARROW_HIT), ROCKET = new Kind(9, LOB_GRAVITY, 120, ParticleTypes.FIREWORK, ParticleTypes.FIREWORK, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST),
             BOULDER = new Kind(12, LOB_GRAVITY, 120, ParticleTypes.POOF, ParticleTypes.POOF, SoundEvents.GRAVEL_BREAK),
             LAVA_GLOB = new Kind(7, LOB_GRAVITY, 120, ParticleTypes.LAVA, ParticleTypes.LAVA, SoundEvents.LAVA_EXTINGUISH),
+            ICE_BOULDER = new Kind(9, LOB_GRAVITY, 120, ParticleTypes.SNOWFLAKE, ParticleTypes.SNOWFLAKE, SoundEvents.GLASS_BREAK, (s, e) -> {
+                if (e.canFreeze()) e.setTicksFrozen(e.getTicksRequiredToFreeze() + 100);
+            }),
+            BAMBOO_JAVELIN = new Kind(7, 0.02, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BAMBOO_BREAK, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2))),
+            FOXFIRE = new Kind(5, 0, 90, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.SOUL_FIRE_FLAME, SoundEvents.FIRE_EXTINGUISH, (s, e) -> e.setSecondsOnFire(4)),
             STINGER = new Kind(4, 0.01, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BEE_STING), CARROT = new Kind(6, 0.03, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.CROP_BREAK), FEATHER = new Kind(5, 0.01, 30, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.WOOL_HIT);
+
+    @Nullable
+    private LivingEntity prey;
 
     public Shard(EntityType<? extends Shard> type, Level level) { super(type, level); }
 
@@ -51,7 +63,7 @@ public class Shard extends Projectile {
         setOwner(owner);
     }
 
-    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
+    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.FOXFIRE.get(), FOXFIRE), entry(MutantExtra.BAMBOO_JAVELIN.get(), BAMBOO_JAVELIN), entry(MutantExtra.ICE_BOULDER.get(), ICE_BOULDER), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
             entry(MutantExtra.MAGMA_BOMB.get(), BOMB), entry(MutantExtra.EGG.get(), EGG), entry(MutantExtra.WOOL_BALL.get(), WOOL), entry(MutantExtra.FEATHER.get(), FEATHER), entry(MutantExtra.HONEY.get(), HONEY), entry(MutantExtra.STINGER.get(), STINGER), entry(MutantExtra.CARROT.get(), CARROT));
 
     private Kind kind() { return KINDS.get(getType()); }
@@ -63,6 +75,12 @@ public class Shard extends Projectile {
         Vec3 d = to.subtract(from);
         shard.setDeltaMovement(d.x / flight, d.y / flight + LOB_GRAVITY * (flight - 1) / 2, d.z / flight);
         owner.level().addFreshEntity(shard);
+    }
+
+    /** Bends its way towards somebody. */
+    public Shard chase(@Nullable LivingEntity prey) {
+        this.prey = prey;
+        return this;
     }
 
     private static boolean bursts(Kind kind) { return kind.gravity == LOB_GRAVITY; }
@@ -80,6 +98,10 @@ public class Shard extends Projectile {
         updateRotation();
         Kind kind = kind();
         setDeltaMovement(getDeltaMovement().add(0, -kind.gravity, 0));
+        if (prey != null && prey.isAlive() && tickCount > 5) {
+            setDeltaMovement(getDeltaMovement().lerp(prey.getBoundingBox().getCenter().subtract(position()).normalize().scale(getDeltaMovement().length()), 0.16));
+            hasImpulse = true;
+        }
         if (level().isClientSide) level().addParticle(kind == SPINE && isInWater() ? ParticleTypes.BUBBLE : kind.trail, getX(), getY(), getZ(), 0, 0, 0);
         else if (tickCount > kind.life) discard();
     }
@@ -97,6 +119,7 @@ public class Shard extends Projectile {
         else if (kind == ORB) displace(e);
         else {
             if (kind == BOLT) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 4), owner); // nailed to the spot
+            if (kind.effect != null) kind.effect.accept(this, e);
             if (kind == STINGER) e.addEffect(new MobEffectInstance(MobEffects.POISON, 100), owner);
             MutantMob.push(e, getDeltaMovement(), 0.6, 0.1);
         }
@@ -137,7 +160,8 @@ public class Shard extends Projectile {
             Entity owner = getOwner();
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5), x -> x != owner && canHitEntity(x))) {
                 if (!e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), kind.damage)) continue;
-                if (kind == BOMB || kind == LAVA_GLOB) e.setSecondsOnFire(4);
+                if (kind.effect != null) kind.effect.accept(this, e);
+                else if (kind == BOMB || kind == LAVA_GLOB) e.setSecondsOnFire(4);
                 else if (kind == EGG || kind == ANVIL || kind == ROCKET || kind == BOULDER) MutantMob.push(e, e.position().subtract(position()), 0.7, 0.35);
                 else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3)); // tangled up
             }

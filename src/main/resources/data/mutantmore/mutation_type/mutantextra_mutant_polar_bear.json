@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:polar_bear",
+  "resultEntityType": "mutantextra:mutant_polar_bear",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

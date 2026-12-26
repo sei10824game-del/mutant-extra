@@ -2,6 +2,7 @@ package io.github.mutantextra.item;
 
 import io.github.mutantextra.MutantExtra;
 import io.github.mutantextra.entity.MutantMob;
+import io.github.mutantextra.entity.Shard;
 import io.github.mutantextra.entity.Spike;
 import io.github.mutantextra.entity.ThrownCleaver;
 import net.minecraft.core.particles.ParticleOptions;
@@ -11,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -136,6 +138,88 @@ public final class Relics {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 1));
             MutantItems.play(level, player, SoundEvents.STRIDER_HAPPY, 0.8F);
             return 1300;
+        });
+    }
+
+    /** Mutant Polar Bear. */
+    public static Item glacierPaw() {
+        return new Relic(650, 10, 1.3, (level, player) -> {
+            for (int i = -1; i <= 1; i++) Spike.line(MutantExtra.ICE_SPIKE.get(), level, player, player.position().add(heading(player).yRot(i * -0.35F).scale(1.5)), player.getYRot() + i * 20, 8, 8);
+            MutantItems.play(level, player, SoundEvents.GLASS_BREAK, 0.6F);
+            return 60;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 7)) if (strike(player, e, 5)) {
+                if (e.canFreeze()) e.setTicksFrozen(e.getTicksRequiredToFreeze() + 160);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2), player);
+                MutantMob.push(e, e.position().subtract(player.position()), 0.6, 0.2);
+            }
+            puff(level, ParticleTypes.SNOWFLAKE, player.position().add(0, 1, 0), 160, 2.4, 0.2);
+            MutantItems.play(level, player, SoundEvents.POLAR_BEAR_WARNING, 0.6F);
+            return 160;
+        });
+    }
+
+    /** Mutant Goat. */
+    public static Item echoHorn() {
+        return new Relic(500, 7, 1.6, (level, player) -> {
+            for (LivingEntity e : ahead(player, 10)) {
+                strike(player, e, 6);
+                MutantMob.push(e, e.position().subtract(player.position()), 2.2, 0.5);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), player);
+            }
+            for (int i = 2; i < 10; i += 2) puff(level, ParticleTypes.SONIC_BOOM, player.getEyePosition().add(player.getLookAngle().scale(i)), 1, 0, 0);
+            MutantItems.play(level, player, SoundEvents.GOAT_SCREAMING_AMBIENT, 0.6F);
+            return 80;
+        }, (level, player) -> {
+            if (!player.onGround()) return 5;
+            dash(player, 0.4, 1.5);
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120));
+            puff(level, ParticleTypes.CLOUD, player.position(), 30, 0.5, 0.1);
+            MutantItems.play(level, player, SoundEvents.GOAT_LONG_JUMP, 0.7F);
+            return 60;
+        });
+    }
+
+    /** Mutant Panda. */
+    public static Item bambooStaff() {
+        return new Relic(700, 9, 1.5, (level, player) -> {
+            for (int i = -1; i <= 1; i++) {
+                Shard javelin = new Shard(MutantExtra.BAMBOO_JAVELIN.get(), level, player);
+                javelin.setPos(player.getEyePosition().add(player.getLookAngle().scale(0.5)));
+                javelin.shootFromRotation(player, player.getXRot(), player.getYRot() + i * 9, 0, 1.8F, 0);
+                level.addFreshEntity(javelin);
+            }
+            MutantItems.play(level, player, SoundEvents.TRIDENT_THROW, 0.9F);
+            return 40;
+        }, (level, player) -> {
+            player.heal(8);
+            player.getFoodData().eat(6, 0.8F);
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
+            MutantItems.play(level, player, SoundEvents.PANDA_EAT, 0.8F);
+            return 500;
+        });
+    }
+
+    /** Mutant Fox. */
+    public static Item foxfireTail() {
+        return new Relic(500, 7, 1.7, (level, player) -> {
+            List<LivingEntity> prey = ahead(player, 20);
+            for (int i = 0; i < 5; i++) {
+                Shard fire = new Shard(MutantExtra.FOXFIRE.get(), level, player).chase(prey.isEmpty() ? null : prey.get(i % prey.size()));
+                fire.setPos(player.getEyePosition());
+                Vec3 d = player.getLookAngle().yRot((i - 2) * 0.35F);
+                fire.shoot(d.x, d.y + 0.3, d.z, 0.7F, 0);
+                level.addFreshEntity(fire);
+            }
+            MutantItems.play(level, player, SoundEvents.FOX_SCREECH, 0.8F);
+            return 60;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 200));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) mob.setTarget(null);
+            puff(level, ParticleTypes.SOUL_FIRE_FLAME, player.position().add(0, 1, 0), 50, 0.5, 0.06);
+            MutantItems.play(level, player, SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.2F);
+            return 600;
         });
     }
 }

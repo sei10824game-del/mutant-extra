@@ -1,5 +1,6 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -67,6 +68,8 @@ public abstract class MutantMob extends Monster {
     private int gap;
     private int queued = NONE;
     private float grip;
+    private int exposed;
+    private SoundEvent[] voice = new SoundEvent[3];
     protected int attackTick;
 
     protected MutantMob(EntityType<? extends MutantMob> type, Level level, Attack... attacks) {
@@ -228,6 +231,29 @@ public abstract class MutantMob extends Monster {
         }
     }
 
+    /** Everything hurts it more during these. */
+    protected void exposedIn(int... ids) { for (int id : ids) exposed |= 1 << id; }
+
+    protected void voice(SoundEvent ambient, SoundEvent hurt, SoundEvent death) { voice = new SoundEvent[]{ambient, hurt, death}; }
+
+    /** One tick of seeing stars for so long. */
+    protected void reel(int tick, int length, double height) {
+        if (tick == 1) sound(getHurtSound(damageSources().generic()), 3, 0.5F);
+        if (tick % 5 == 0 && tick < length - 8) particles(ParticleTypes.CRIT, position().add(0, height, 0), 6, 0.5, 0.08);
+    }
+
+    /** Takes off with this much lift and comes down at {@code to}. */
+    protected void jumpAt(Vec3 to, double lift) {
+        Vec3 d = to.subtract(position());
+        int flight = 0;
+        double y = 0;
+        for (double v = lift; flight < 80 && (v > 0 || y > d.y); flight++, v = (v - 0.08) * 0.98) y += v;
+        double run = 0.09 / (1 - Math.pow(0.91, flight));
+        setDeltaMovement(d.x * run, lift, d.z * run);
+        setOnGround(false); // the friction of the ground would eat half of it
+        hasImpulse = true;
+    }
+
     /** Something lying around that it cannot resist. */
     @Nullable
     protected ItemEntity nearbyItem(Predicate<ItemStack> bait, double reach) {
@@ -301,7 +327,7 @@ public abstract class MutantMob extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         float before = getHealth();
-        if (!super.hurt(source, amount)) return false;
+        if (!super.hurt(source, attack() != NONE && (exposed >> attack() & 1) == 1 ? amount * 1.75F : amount)) return false;
         grip = Math.max(0, grip - Math.max(0, before - getHealth()));
         return true;
     }
@@ -362,6 +388,18 @@ public abstract class MutantMob extends Monster {
         super.die(source);
         if (!level().isClientSide) begin(NONE);
     }
+
+    @Override
+    @Nullable
+    protected SoundEvent getAmbientSound() { return voice[0]; }
+
+    @Override
+    @Nullable
+    protected SoundEvent getHurtSound(DamageSource source) { return voice[1]; }
+
+    @Override
+    @Nullable
+    protected SoundEvent getDeathSound() { return voice[2]; }
 
     @Override
     public float getVoicePitch() { return 0.55F + random.nextFloat() * 0.1F; }
