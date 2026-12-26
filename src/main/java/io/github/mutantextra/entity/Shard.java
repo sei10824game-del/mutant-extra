@@ -1,5 +1,7 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraftforge.event.ForgeEventFactory;
 import io.github.mutantextra.item.MutantItems;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -39,6 +41,7 @@ public class Shard extends Projectile {
             HATCHET = new Kind(8, 0.02, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.TRIDENT_HIT_GROUND), BOLT = new Kind(16, 0.005, 40, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.ANVIL_LAND),
             QUARREL = new Kind(5, 0.02, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.ARROW_HIT), ROCKET = new Kind(9, LOB_GRAVITY, 120, ParticleTypes.FIREWORK, ParticleTypes.FIREWORK, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST),
             BOULDER = new Kind(12, LOB_GRAVITY, 120, ParticleTypes.POOF, ParticleTypes.POOF, SoundEvents.GRAVEL_BREAK),
+            LAVA_GLOB = new Kind(7, LOB_GRAVITY, 120, ParticleTypes.LAVA, ParticleTypes.LAVA, SoundEvents.LAVA_EXTINGUISH),
             STINGER = new Kind(4, 0.01, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BEE_STING), CARROT = new Kind(6, 0.03, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.CROP_BREAK), FEATHER = new Kind(5, 0.01, 30, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.WOOL_HIT);
 
     public Shard(EntityType<? extends Shard> type, Level level) { super(type, level); }
@@ -48,7 +51,7 @@ public class Shard extends Projectile {
         setOwner(owner);
     }
 
-    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
+    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
             entry(MutantExtra.MAGMA_BOMB.get(), BOMB), entry(MutantExtra.EGG.get(), EGG), entry(MutantExtra.WOOL_BALL.get(), WOOL), entry(MutantExtra.FEATHER.get(), FEATHER), entry(MutantExtra.HONEY.get(), HONEY), entry(MutantExtra.STINGER.get(), STINGER), entry(MutantExtra.CARROT.get(), CARROT));
 
     private Kind kind() { return KINDS.get(getType()); }
@@ -134,11 +137,12 @@ public class Shard extends Projectile {
             Entity owner = getOwner();
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5), x -> x != owner && canHitEntity(x))) {
                 if (!e.hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), kind.damage)) continue;
-                if (kind == BOMB) e.setSecondsOnFire(4);
+                if (kind == BOMB || kind == LAVA_GLOB) e.setSecondsOnFire(4);
                 else if (kind == EGG || kind == ANVIL || kind == ROCKET || kind == BOULDER) MutantMob.push(e, e.position().subtract(position()), 0.7, 0.35);
                 else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3)); // tangled up
             }
             if (kind == HONEY) puddle();
+            if (kind == LAVA_GLOB && !level().isClientSide && level().getBlockState(blockPosition()).isAir() && ForgeEventFactory.getMobGriefingEvent(level(), owner)) level().setBlockAndUpdate(blockPosition(), BaseFireBlock.getState(level(), blockPosition()));
             if (kind == EGG && random.nextInt(8) == 0) hatch();
         }
         if (level() instanceof ServerLevel server) server.sendParticles(kind.burst, getX(), getY(), getZ(), kind == BOMB || kind == ORB || kind == WOOL ? 14 : kind == ROCKET || kind == BOULDER ? 40 : kind == EGG ? 1 : 5, 0.15, 0.1, 0.15, 0.03);

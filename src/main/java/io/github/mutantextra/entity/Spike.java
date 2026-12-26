@@ -70,12 +70,14 @@ public class Spike extends Projectile {
         MutantMob.push(e, e.position().subtract(position()), 0.25, 0.55);
         if (isMagma()) e.setSecondsOnFire(5);
         else if (isRift()) e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
-        else chill(e, 100);
+        else if (!isStone()) chill(e, 100);
     }
 
-    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
+    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : isStone() ? SoundEvents.GILDED_BLACKSTONE_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
 
     private boolean isMagma() { return getType() == MutantExtra.MAGMA_SPIKE.get(); }
+
+    private boolean isStone() { return getType() == MutantExtra.BLACKSTONE_SPIKE.get(); }
 
     private boolean isRift() { return getType() == MutantExtra.RIFT_SPIKE.get(); }
 
@@ -110,7 +112,7 @@ public class Spike extends Projectile {
         if (e.canFreeze()) e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() * 2, e.getTicksFrozen() + ticks));
     }
 
-    protected void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
+    protected void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : isStone() ? Blocks.GILDED_BLACKSTONE : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {

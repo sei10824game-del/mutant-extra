@@ -224,10 +224,10 @@ public class Shots {
             clear(level);
             level.setDayTime(want == MutantExtra.BEE.get() ? 1000 : 18000);
             for (ServerPlayer p : level.players()) { p.setGameMode(GameType.CREATIVE); p.teleportTo(level, 0, -60, 0, 0, 0); }
-            for (String c : List.of("fill 88 -51 24 120 -51 56 " + (want == MutantExtra.SILVERFISH.get() ? "stone" : "air"), "forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : "air")))
+            for (String c : List.of("fill 88 -51 24 120 -51 56 " + (want == MutantExtra.SILVERFISH.get() ? "stone" : "air"), "forceload add 88 24 120 56", "fillbiome 88 -64 24 120 -52 56 " + biome, "fill 92 -60 28 116 -54 52 " + (water ? "water" : want == MutantExtra.STRIDER.get() ? "lava" : "air")))
                 level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), c);
         });
-        count(biome, new BlockPos(104, water ? -57 : -60, 40), want);
+        count(biome, new BlockPos(104, water || want == MutantExtra.STRIDER.get() ? -57 : -60, 40), want);
     }
 
     /** A real ocean monument, flooded because a flat world has no sea; guardians spawn by its structure rules, not by biome. */
@@ -269,6 +269,17 @@ public class Shots {
             }
         }
         System.out.println("[spawn] " + place + " " + EntityType.getKey(want) + " x" + found + " vs " + kin + " " + usual + " among " + others + " others, " + calls + " calls");
+    }
+
+    /** Everything a mutant can do. One line per attack, in the order of their ids: name, distance, ticks to take pictures at. */
+    private static <T extends MutantMob> void show(String name, EntityType<T> type, boolean water, String... attacks) {
+        if (!wants(name)) return;
+        portrait(name, type);
+        for (int i = 0; i < attacks.length; i++) {
+            String[] a = attacks[i].split(" ");
+            scene(name + "_" + a[0], type, i, Double.parseDouble(a[1]), water, java.util.stream.IntStream.range(2, a.length).map(k -> Integer.parseInt(a[k])).toArray());
+        }
+        death(name, type);
     }
 
     private static boolean wants(String name) { return MODE.equals("all") || List.of(MODE.split(",")).contains(name); }
@@ -523,6 +534,10 @@ public class Shots {
             photo("ravager_rider");
             death("ravager", t);
         }
+        show("zombified_piglin", MutantExtra.ZOMBIFIED_PIGLIN.get(), false, "cut 3 8 12", "whirl 6 14 30", "grasp 7 14 17 27", "horde 7 12 30", "dizzy 7 24");
+        show("piglin_brute", MutantExtra.PIGLIN_BRUTE.get(), false, "swing 4 8 13", "slam 6 16 20 26", "hurl 10 10 18 24 34", "ram 9 10 20", "shed 6 9 13 30", "stunned 7 24");
+        show("zoglin", MutantExtra.ZOGLIN.get(), false, "gore 3 7 12", "rampage 10 6 14 40", "rot 5 12 24 34", "thrash 3 9 14", "stunned 7 24");
+        show("strider", MutantExtra.STRIDER.get(), false, "stomp 3 10 15", "spit 10 14 24 34", "stride 9 8 18 26", "sweep 3 8 13", "shiver 7 24");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -603,6 +618,17 @@ public class Shots {
             held(MutantExtra.STAMPEDE_BELL.get(), "bell");
             held(MutantExtra.QUEENS_STINGER.get(), "stinger");
             held(MutantExtra.LUCKY_PAW.get(), "paw");
+        }
+        if (wants("spawns") || wants("netherspawns")) {
+            spawns("minecraft:nether_wastes", false, MutantExtra.ZOMBIFIED_PIGLIN.get());
+            spawns("minecraft:crimson_forest", false, MutantExtra.ZOGLIN.get());
+            spawns("minecraft:nether_wastes", false, MutantExtra.STRIDER.get());
+        }
+        if (wants("items") || wants("netheritems")) {
+            held(MutantExtra.CURSED_FALCHION.get(), "falchion");
+            held(MutantExtra.BASTION_FLAIL.get(), "flail");
+            held(MutantExtra.ROTTEN_TUSK.get(), "tusk");
+            held(MutantExtra.LAVA_STILT.get(), "stilt");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

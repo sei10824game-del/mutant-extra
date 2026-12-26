@@ -1,23 +1,19 @@
 package io.github.mutantextra.client;
 
-import io.github.mutantextra.entity.MutantVindicator;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.model.EvokerFangsModel;
 import io.github.mutantextra.entity.MutantGolem;
 import io.github.mutantextra.entity.Fangs;
-import io.github.mutantextra.entity.MutantRabbit;
 import io.github.mutantextra.entity.Stampede;
 import net.minecraft.client.model.CowModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.world.entity.animal.Cow;
-import io.github.mutantextra.entity.MutantWolf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.mutantextra.MutantExtra;
 import io.github.mutantextra.entity.Spike;
 import io.github.mutantextra.entity.MutantGuardian;
-import io.github.mutantextra.entity.MutantMagmaCube;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.ThrownCleaver;
 import io.github.mutantextra.entity.TidalWave;
@@ -70,7 +66,7 @@ final class ClientSetup {
             entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot),
             entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist),
             entry("vindicator", Geometry::vindicator), entry("pillager", Geometry::pillager), entry("ravager", Geometry::ravager), entry("hatchet", Geometry::hatchet), entry("ballista_bolt", Geometry::ballista_bolt),
-            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder));
+            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -151,6 +147,13 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.QUARREL.get(), c -> new Simple<>(c, "quarrel", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
         event.registerEntityRenderer(MutantExtra.ROCKET.get(), c -> new Simple<>(c, "rocket", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
         event.registerEntityRenderer(MutantExtra.BOULDER.get(), c -> new Simple<>(c, "boulder", RenderType::entityCutoutNoCull, false, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.ZOMBIFIED_PIGLIN.get(), c -> new Mutant<>(c, "zombified_piglin", RenderType::entityCutoutNoCull, MutantModel::zombifiedPiglin, Anims.ZOMBIFIED_PIGLIN, Anims.ZOMBIFIED_PIGLIN_DEATH, 1));
+        event.registerEntityRenderer(MutantExtra.PIGLIN_BRUTE.get(), c -> new Mutant<>(c, "piglin_brute", RenderType::entityCutoutNoCull, MutantModel::piglinBrute, Anims.PIGLIN_BRUTE, Anims.PIGLIN_BRUTE_DEATH, 1.2F));
+        event.registerEntityRenderer(MutantExtra.ZOGLIN.get(), c -> new Mutant<>(c, "zoglin", RenderType::entityCutoutNoCull, MutantModel::zoglin, Anims.ZOGLIN, Anims.ZOGLIN_DEATH, 1.4F));
+        event.registerEntityRenderer(MutantExtra.STRIDER.get(), c -> new Mutant<>(c, "strider", RenderType::entityCutoutNoCull, MutantModel::strider, Anims.STRIDER, Anims.STRIDER_DEATH, 1.3F));
+        event.registerEntityRenderer(MutantExtra.BLACKSTONE_SPIKE.get(), c -> new Simple<>(c, "blackstone_spike", RenderType::entityCutoutNoCull, false, ClientSetup::sprout));
+        event.registerEntityRenderer(MutantExtra.LAVA_GLOB.get(), c -> new Simple<>(c, "lava_glob", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.FLAIL_BALL.get(), Flail::new);
         event.registerEntityRenderer(MutantExtra.FANGS.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.MAW.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
@@ -203,8 +206,7 @@ final class ClientSetup {
 
                 @Override
                 public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
-                    boolean dull = mob instanceof MutantMagmaCube && mob.attack() == MutantMagmaCube.COOLED || mob instanceof MutantWolf wolf && wolf.isTame() || mob instanceof MutantRabbit rabbit && !rabbit.isFrenzied() || mob instanceof MutantVindicator vindicator && !vindicator.isDoorless(); // set lava does not shine, neither do friendly eyes
-                    if (!dull) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch);
+                    if (mob.glows()) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch);
                 }
             });
         }
@@ -374,15 +376,33 @@ final class ClientSetup {
             super.render(web, yaw, partial, pose, buffers, light);
             Entity owner = web.getOwner();
             if (!web.reels() || owner == null) return;
-            Vec3 d = owner.getPosition(partial).add(0, owner.getBbHeight() * 0.7, 0).subtract(web.getPosition(partial));
-            Vec3 side = new Vec3(-d.z, 0, d.x).normalize().scale(0.03);
-            VertexConsumer out = buffers.getBuffer(RenderType.leash());
-            Matrix4f matrix = pose.last().pose();
-            for (int i = 0; i <= 16; i++) {
-                float t = i / 16F, sag = Mth.sin(t * Mth.PI) * -0.25F, shade = i % 2 == 0 ? 0.95F : 0.8F;
-                out.vertex(matrix, (float) (d.x * t - side.x), (float) (d.y * t) + sag + 0.25F, (float) (d.z * t - side.z)).color(shade, shade, shade, 1).uv2(light).endVertex();
-                out.vertex(matrix, (float) (d.x * t + side.x), (float) (d.y * t) + sag + 0.31F, (float) (d.z * t + side.z)).color(shade, shade, shade, 1).uv2(light).endVertex();
-            }
+            strand(web, owner, partial, pose, buffers, light, 0.03, 0.95F);
+        }
+    }
+
+    /** A line from something in the air back to whoever holds the other end. */
+    private static void strand(Entity e, Entity owner, float partial, PoseStack pose, MultiBufferSource buffers, int light, double width, float bright) {
+        Vec3 d = owner.getPosition(partial).add(0, owner.getBbHeight() * 0.7, 0).subtract(e.getPosition(partial)), side = new Vec3(-d.z, 0, d.x).normalize().scale(width);
+        VertexConsumer out = buffers.getBuffer(RenderType.leash());
+        Matrix4f matrix = pose.last().pose();
+        for (int i = 0; i <= 16; i++) {
+            float t = i / 16F, sag = Mth.sin(t * Mth.PI) * -0.25F, shade = i % 2 == 0 ? bright : bright * 0.84F;
+            out.vertex(matrix, (float) (d.x * t - side.x), (float) (d.y * t) + sag + 0.25F, (float) (d.z * t - side.z)).color(shade, shade, shade, 1).uv2(light).endVertex();
+            out.vertex(matrix, (float) (d.x * t + side.x), (float) (d.y * t) + sag + 0.25F + (float) width * 2, (float) (d.z * t + side.z)).color(shade, shade, shade, 1).uv2(light).endVertex();
+        }
+    }
+
+    /** The ball of a flail on a very long chain. */
+    private static class Flail extends Simple<ThrownCleaver> {
+        Flail(EntityRendererProvider.Context context) { super(context, "flail_ball", RenderType::entityCutoutNoCull, false, ClientSetup::tumble); }
+
+        @Override
+        public boolean shouldRender(ThrownCleaver ball, Frustum frustum, double x, double y, double z) { return true; }
+
+        @Override
+        public void render(ThrownCleaver ball, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            super.render(ball, yaw, partial, pose, buffers, light);
+            if (ball.getOwner() != null) strand(ball, ball.getOwner(), partial, pose, buffers, light, 0.07, 0.34F);
         }
     }
 

@@ -74,7 +74,7 @@ public final class MutantItems {
     private MutantItems() {}
 
     /** Shared plumbing: durability, cooldown, tooltip and optional melee stats. */
-    private abstract static class Trophy extends Item {
+    abstract static class Trophy extends Item {
         private final Multimap<Attribute, AttributeModifier> stats;
         private final int cooldown;
 
@@ -125,7 +125,7 @@ public final class MutantItems {
         }
     }
 
-    private static void play(Level level, Player player, net.minecraft.sounds.SoundEvent sound, float pitch) {
+    static void play(Level level, Player player, net.minecraft.sounds.SoundEvent sound, float pitch) {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 1, pitch);
     }
 
@@ -377,7 +377,7 @@ public final class MutantItems {
         }
     }
 
-    private static void shoot(EntityType<Shard> type, Level level, Player player, float yaw, float speed) {
+    static void shoot(EntityType<Shard> type, Level level, Player player, float yaw, float speed) {
         Shard shard = new Shard(type, level, player);
         shard.setPos(player.getEyePosition().add(0, -0.3, 0));
         shard.shootFromRotation(player, player.getXRot(), player.getYRot() + yaw, 0, speed, 0.5F);

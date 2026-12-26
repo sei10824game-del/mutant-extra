@@ -1,5 +1,7 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import java.util.function.Predicate;
@@ -163,6 +165,25 @@ public abstract class MutantMob extends Monster {
         level().addFreshEntity(shard);
     }
 
+    /** Ordinary ones that leave again after a while. */
+    protected void reinforce(EntityType<? extends Mob> type, int count) {
+        if (level() instanceof ServerLevel server) for (int i = 0; i < count; i++) {
+            Mob one = type.create(server);
+            if (one == null) return;
+            ForgeEventFactory.onFinalizeSpawn(one, server, server.getCurrentDifficultyAt(blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            Brood.release(this, one, 2.2, 0.3);
+        }
+    }
+
+    /** Whether the bright parts of the texture shine right now. */
+    public boolean glows() { return true; }
+
+    /** Something it threw came back to its hand. */
+    protected void caught() {}
+
+    /** Something it threw was stopped by a shield. */
+    protected void parried() {}
+
     /** Mutants smash whatever they fight, but area damage never starts brawls between monsters. */
     public boolean canStrike(Entity e) { return isPrey(this, e); }
 
@@ -295,9 +316,21 @@ public abstract class MutantMob extends Monster {
     @Nullable
     public LivingEntity getControllingPassenger() { return null; }
 
+    /** Grown inside a wall or under a low ceiling: to the nearest spot with enough room, over the edge if there is no other. */
+    private void squeezeOut() {
+        for (int i = 0; i < 600; i++) {
+            int far = 1 + i / 75;
+            BlockPos at = blockPosition().offset(random.nextInt(far * 2 + 1) - far, random.nextInt(far + 2) - far / 2, random.nextInt(far * 2 + 1) - far);
+            if (i < 450 && !level().getBlockState(at.below()).isFaceSturdy(level(), at.below(), Direction.UP) || !level().noCollision(this, getType().getAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))) continue;
+            teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            return;
+        }
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && tickCount % 20 == 1 && isAlive() && !isPassenger() && isInWall()) squeezeOut();
         if (level().isClientSide || !isAlive()) return;
         for (int i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i]--;
         if (gap > 0) gap--;

@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantStrider;
+import io.github.mutantextra.entity.MutantPiglinBrute;
 import io.github.mutantextra.entity.MutantPillager;
 import io.github.mutantextra.entity.MutantVindicator;
 import io.github.mutantextra.entity.MutantEvoker;
@@ -455,6 +457,48 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
             m.part(s < 0 ? "flag_r" : "flag_l").xRot += 0.4F * amount + Mth.sin(age * 0.09F + s) * 0.08F;
             m.part(s < 0 ? "ear_r" : "ear_l").zRot += Math.max(0, Mth.sin(age * 0.13F + s * 2)) * 0.25F * s;
         }
+    }
+
+    static void zombifiedPiglin(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.55F);
+        m.part("ear_l").zRot -= Mth.sin(age * 0.08F) * 0.06F + 0.15F * amount;
+        m.part("flap_f").xRot -= Math.abs(Mth.cos(swing * 0.55F)) * 0.6F * amount;
+        m.part("flap_b").xRot += Math.abs(Mth.cos(swing * 0.55F)) * 0.6F * amount;
+        for (int i = 0; i < 4; i++) m.part("claw" + i).xRot += Mth.sin(age * 0.2F + i * 1.3F) * 0.15F; // never quite still
+        m.part("belly").zRot += Mth.sin(swing * 0.275F) * 0.08F * amount; // one leg is lighter than the other
+    }
+
+    static void piglinBrute(MutantModel<?> m, MutantPiglinBrute mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.5F);
+        for (String piece : new String[]{"breast", "helm", "pauldron_r", "pauldron_l"}) m.part(piece).visible = !mob.isBare();
+        m.part("chain0").visible = !mob.isThrown();
+        m.part("chain0").xRot += Mth.cos(swing * 0.5F - 0.6F) * 0.5F * amount + Mth.sin(age * 0.07F) * 0.05F;
+        m.part("ear_r").zRot += Mth.sin(age * 0.08F) * 0.06F + 0.15F * amount;
+        m.part("ear_l").zRot -= Mth.sin(age * 0.08F) * 0.06F + 0.15F * amount;
+        m.part("flap_f").xRot -= Math.abs(Mth.cos(swing * 0.5F)) * 0.6F * amount;
+        m.part("flap_b").xRot += Math.abs(Mth.cos(swing * 0.5F)) * 0.6F * amount;
+    }
+
+    static void zoglin(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.6F);
+        float breath = Mth.sin(age * 0.11F);
+        m.part("neck").xRot += breath * 0.04F + Mth.sin(swing * 0.6F) * 0.08F * amount;
+        m.part("neck").zRot += Mth.sin(age * 0.045F) * 0.09F; // the neck does not hold it straight any more
+        m.part("jaw").xRot += 0.1F + Math.max(0, breath) * 0.16F;
+        m.part("rump").zRot += Mth.cos(swing * 0.6F) * 0.06F * amount;
+        m.part("tail1").yRot += Mth.sin(age * 0.1F) * 0.25F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "ear_r" : "ear_l").zRot += Mth.sin(age * 0.12F + s) * 0.08F;
+    }
+
+    static void strider(MutantModel<?> m, MutantStrider mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.36F);
+        float breath = Mth.sin(age * 0.06F), sway = Mth.sin(swing * 0.36F);
+        m.part("trunk").zRot += sway * 0.07F * amount;
+        m.part("chest").xRot += breath * 0.015F;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.1F;
+        m.part("crest").xRot += Mth.sin(age * 0.08F) * 0.06F - 0.3F * amount;
+        for (int i = 0; i < 3; i++) for (int s = -1; s <= 1; s += 2) m.part("hair" + i + (s < 0 ? "_r" : "_l")).zRot -= (Mth.sin(age * 0.09F + i) * 0.08F + (0.25F + sway * 0.2F) * amount) * s;
+        if (!mob.isHot()) m.part("chest").zRot += Mth.sin(age * 2.1F) * 0.02F; // cold
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

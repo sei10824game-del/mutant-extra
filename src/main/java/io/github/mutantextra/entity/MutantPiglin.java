@@ -174,7 +174,8 @@ public class MutantPiglin extends MutantMob {
 
     public boolean isUnarmed() { return entityData.get(UNARMED); }
 
-    void catchCleaver() {
+    @Override
+    protected void caught() {
         entityData.set(UNARMED, false);
         sound(SoundEvents.ARMOR_EQUIP_GOLD, 2, 0.6F);
     }
@@ -182,7 +183,7 @@ public class MutantPiglin extends MutantMob {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && isUnarmed() && --rearmTimer <= 0) catchCleaver(); // the blade got lost, grab a spare
+        if (!level().isClientSide && isUnarmed() && --rearmTimer <= 0) caught(); // the blade got lost, grab a spare
     }
 
     @Override

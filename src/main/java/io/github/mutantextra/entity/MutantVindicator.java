@@ -161,6 +161,9 @@ public class MutantVindicator extends MutantRaider {
     }
 
     @Override
+    public boolean glows() { return isDoorless(); }
+
+    @Override
     protected SoundEvent getAmbientSound() { return SoundEvents.VINDICATOR_AMBIENT; }
 
     @Override

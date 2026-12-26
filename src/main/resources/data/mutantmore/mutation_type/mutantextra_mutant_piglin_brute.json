@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:piglin_brute",
+  "resultEntityType": "mutantextra:mutant_piglin_brute",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

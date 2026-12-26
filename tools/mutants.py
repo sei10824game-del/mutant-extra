@@ -1028,5 +1028,160 @@ def carrot():
     m.root.box((-2, -2, 0), (4, 4, 5), r).box((-1.5, -1.5, -5), (3, 3, 6), r).box((-.5, -.5, -9), (1, 1, 5), r).box((-2, 0, 5), (4, 1, 4), l).box((0, -2, 5), (1, 4, 4), l)
     return m
 
-MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager]
-ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder]
+def zombified_piglin():
+    m = Model('zombified_piglin', dict(k='140a08', r='ff4a2a*', y='ffd84a*', w='fff4d8*', N='4a2020', n='7a3a3a', t='e8dcb8', x='8a2c28', X='5a1a18', o='ffe15a', O='c98a1a', b='3a332a', B='8a7f66', g='5f8a4a'))
+    skin = mat('8a5248 a8685a c48272 d99a88 ecb4a0', spots='6f8a4e 4f6e3c 86a05a', contrast=.5)
+    rot = mat('34502c 4a6c3a 62884a 7ea25e 98b878', spots='8a4a3c 5a2a24', contrast=.6)
+    bone = mat('8a7f66 b0a486 d2c8aa ece4cc f8f4e4', contrast=.4)
+    gore = mat('2a0c0c 4a1616 6e2420 8c362e', contrast=.6)
+    gold = mat('6f460c 9a6414 c98f22 eebb38 ffe05c fff4a8', 'metal', contrast=.7, edge=.2, spots='6f8a4e 4f6e3c')
+    cloth = mat('2a1a16 40281f 57382b 6d4a39', 'cloth', tear=5)
+    hips = m.root.part('hips', (0, -19, 1)).box((-8, -4, -5), (16, 7, 10), cloth, decor={f: ['OoOoOooOoOoOoOoO', 'oOoOokkoOoOoOoOo'] for f in ('front', 'back')})
+    hips.part('flap_f', (0, 2, -5)).box((-5, 0, -.5), (10, 11, 1), cloth)
+    hips.part('flap_b', (0, 2, 5)).box((-6, 0, -.5), (12, 13, 1), cloth)
+    l = m.root.part('leg_l', (4.5, -18, 1), (-.2, 0, -.08)).box((-4, -1, -4), (8, 10, 8), skin)
+    l.part('shin_l', (0, 8, 0), (.35, 0, 0)).box((-3, 0, -3), (6, 9, 6), rot).box((-3.5, 8, -4.5), (7, 3, 8), mat('241c18 3a2e28 50423a'))
+    r = m.root.part('leg_r', (-4.5, -18, 1), (-.2, 0, .08)).box((-1.5, -1, -1.5), (3, 10, 3), bone).box((-3.5, -1, -3), (6, 5, 6), skin)
+    r.part('shin_r', (0, 8, 0), (.35, 0, 0)).box((-1.5, 0, -1.5), (3, 9, 3), bone).box((-2, -1, -2), (4, 3, 4), bone).box((-3, 8, -4.5), (6, 3, 7), bone, decor=dict(front=['', '.b.b..', '.b.b..']))
+    belly = m.root.part('belly', (0, -22, 1), (.25, 0, 0)).box((0, -10, -5), (9, 11, 10), skin, decor=dict(front=['', '', '..x......', '..xx.....', '...x.....'])).box((-2, -10, 0), (4, 11, 4), bone, decor=dict(back=['', '.bb.', '', '.bb.', '', '.bb.', '', '.bb.'])).box((-6, -9, -3), (7, 9, 6), gore)
+    chest = belly.part('chest', (0, -9, 0), (.3, 0, 0)).box((0, -15, -7), (14, 16, 14), skin, decor=dict(front=['', '', '.....x........', '....xx........', '...xx.........', 'XX.x..........', 'xXX...........', 'XX............', 'xXx...........', 'XX............', 'xX............', 'xXX...........']))
+    chest.box((-3, -15, 2), (4, 16, 4), bone, decor=dict(back=['', '.bb.', '', '', '.bb.', '', '', '.bb.', '', '', '.bb.'])).box((-9, -13, -4), (9, 13, 8), gore)
+    for i in range(4):
+        w = 13 - i
+        chest.box((-w, -14 + i * 4, -7), (w, 2, 1), bone).box((-w, -14 + i * 4, -7), (1, 2, 13), bone).box((-w, -14 + i * 4, 5), (w - 2, 2, 1), bone)
+    chest.box((-1.5, -15.5, -7.5), (16, 5, 15), gold, inflate=.1, decor=dict(front=['.' * 16, '..o....kk....o..', '......kook......', '..o....kk....o..']))
+    head = chest.part('head', (1, -13, -5), (-.5, 0, .06)).box((-7, -10, -9), (14, 13, 12), skin, decor=dict(front=['', '', '', '........NNNNN.', '........kkkkk.', '........kwyk..', '.........kk...', '', '', '..............', '..NkNkNkNkNk..'], left=['', '', '...xx.......', '....xx......']))
+    head.box((-7, -10, -9), (7, 13, 12), bone, inflate=.35, decor=dict(front=['...b...', '....b..', '...b...', '.kkkk..', '.krrk..', '.kryk..', '.kkkk..', '..kk...', '.......', '.......', 'tktktk.'], right=['', '....b.......', '...b........', '....b.......', '', '......kkkk..', '......kkkk..', '.......kk...']))
+    head.box((-4.5, -3, -13), (9, 7, 5), skin, decor=dict(front=['', '.........', '.NN...NN.', '.Nk...kN.', '.NN...NN.', '....x....'], right=['bB...', '.....'])).box((-5, -3.4, -13.3), (4, 5, 5), bone, decor=dict(front=['', '..kk', '.kkk', '..k.']))
+    head.part('jaw', (0, 3, -1), (.16, 0, 0)).box((-6, 0, -8), (12, 4, 9), skin).box((-6, 0, -8), (5, 4, 9), bone, inflate=.3).box((-5, -2, -8), (2, 3, 2), bone, share='tooth').box((3, -4, -8), (2, 5, 2), bone, share='tusk')
+    head.part('ear_l', (7, -7, -2), (0, 0, -.6)).box((-1, 0, -3), (2, 10, 6), skin)
+    head.box((-7.5, -11, -6), (15, 3, 8), gold, decor={f: ['.__..___..__..'[:14] + '.', '..kk..r..kk....'] for f in ('front', 'back')} | dict(top=['_' * 15] * 8, bottom=['_' * 15] * 8))
+    al = chest.part('arm_l', (13, -11, 0), (-.25, 0, -.25)).box((-1, -4, -5), (10, 14, 10), skin).box((-2, -6, -6), (12, 8, 12), gold, decor=dict(front=['', '..k......k..', '', '', '..k......k..']))
+    fl = al.part('forearm_l', (4, 9, 0), (-.55, 0, 0)).box((-4, -1, -4), (8, 13, 8), rot).box((-4, 2, -4), (8, 5, 8), cloth, inflate=.4)
+    sl = fl.part('fist_l', (0, 12, 0)).box((-4.5, 0, -4.5), (9, 6, 9), skin)
+    sw = sl.part('sword', (0, 3, 0), (.35, 0, 0)).box((-1.5, -1.5, -8), (3, 3, 16), cloth).box((-2, -2, 8), (4, 4, 3), gold).box((-2, -7, -11), (4, 14, 3), gold)
+    notch = ['................________', '...............________.', '........................', '...._...........__......', '........................', '.......__...............', '___.........____......__']
+    sw.box((-1, -4, -35), (2, 8, 24), gold, decor=dict(right=[q[::-1].replace('.', '.') for q in notch], left=notch)).box((-1, -2, -40), (2, 5, 5), gold)
+    ar = chest.part('arm_r', (-12, -12, 0), (-.2, 0, .3)).box((-2, -2, -2), (4, 16, 4), bone).box((-3.5, -4, -3.5), (7, 6, 7), bone).box((-4, -3, -4), (8, 4, 8), skin, decor={f: ['', '', '__.__.._', '_______.'] for f in ('front', 'back', 'left', 'right')})
+    fr = ar.part('forearm_r', (0, 14, 0), (-.45, 0, 0)).box((-2.5, -1, -2.5), (5, 3, 5), bone).box((-2.5, 1, -1), (2, 15, 2), bone).box((.5, 1, -1), (2, 15, 2), bone)
+    h = fr.part('fist_r', (0, 16, 0), (-.2, 0, 0)).box((-3.5, -1, -3), (7, 5, 6), bone, decor=dict(front=['', '.b.b.b.', '.b.b.b.']))
+    for i, (x, z) in enumerate(((-3, -2), (-.7, -2.4), (1.6, -2), (-1, 1.6))): h.part(f'claw{i}', (x + .8, 3, z), (-.35 if i < 3 else .4, 0, (x + .7) * -.06)).box((-1, 0, -1), (2, 7, 2), bone, share='claw').box((-.5, 6, -.5), (1, 4, 1), bone, share='tip')
+    return m
+
+def piglin_brute():
+    m = Model('piglin_brute', dict(k='120c0a', w='fff6e0*', r='ff3a1a*', N='4a2018', n='7e3f36', t='f2e6c4', o='ffe15a', O='b87c18', b='2a1c14', x='c88a78', X='6a2c26', g='f7c93c*', h='4a4450', H='767080', s='1a171c'))
+    skin = mat('6a3028 82402f a0563e b86c50 cc8566 dca082', spots='8a4636 6e3428', contrast=.5)
+    gold = mat('7a4a0c a86c14 d69a24 f4c238 ffe05c fff6b0', 'metal', contrast=.65, edge=.22)
+    black = mat('17151a 26232b 37333e 4a4552 5e5868', contrast=.7, spots='f7c93c d69a24 a86c14')
+    hide = mat('1e1512 30231d 453429 5a4636', 'fur', contrast=.6)
+    cloth = mat('1c1a20 2c2932 3e3a46 504b5a', 'cloth', tear=4)
+    iron = mat('242228 38353e 4e4a56 686371 868090', 'metal')
+    ivory = mat('a8936a c9b68a e4d5ac f5ebcb', contrast=.35)
+    hips = m.root.part('hips', (0, -17, 1)).box((-10, -5, -7), (20, 8, 13), hide, decor=dict(front=['O' * 20, 'oOoOoOo.oooo.oOoOoOo', 'O' * 8 + 'okko' + 'O' * 8, '........oooo........']))
+    hips.part('flap_f', (0, 2, -7)).box((-6, 0, -.5), (12, 11, 1), cloth, decor=dict(front=['', '....oooo....', '...oO..Oo...', '...o.oo.o...', '...oO..Oo...', '....oooo....']))
+    hips.part('flap_b', (0, 2, 6)).box((-7, 0, -.5), (14, 12, 1), cloth)
+    for s in (-1, 1):
+        l = m.root.part(side('leg', s), (6 * s, -16, 1), (-.25, 0, -.08 * s)).box((-4.5, -1, -4.5), (9, 10, 9), hide, share='thigh', mirror=s > 0)
+        k = l.part(side('shin', s), (0, 8, 0), (.4, 0, 0)).box((-3.5, 0, -3.5), (7, 7, 7), skin, share='shin', mirror=s > 0).box((-4, 0, -4.5), (8, 6, 4), gold, share='greave', mirror=s > 0)
+        k.part(side('hoof', s), (0, 6, 0), (-.15, 0, 0)).box((-4, -1, -5), (8, 3, 10), iron, share='hoof', mirror=s > 0)
+    belly = m.root.part('belly', (0, -20, 1), (.2, 0, 0)).box((-12, -10, -8), (24, 12, 16), skin, decor=dict(front=['', '', '....X...........x.......', '.....XX........x........', '.......X......x.........']))
+    chest = belly.part('chest', (0, -9, 0), (.3, 0, 0)).box((-15, -16, -9), (30, 17, 18), skin, decor=dict(front=['', '', '', '', '', '', '.....x..................X.....', '......x................X......', '.......xx.............X.......', '.........x............X.......']))
+    chest.part('breast', (0, 0, 0)).box((-13, -15, -11), (26, 13, 3), gold, decor=dict(front=['..o....................o..', '.........kkkkkkkk.........', '........kkoookokkk........'.replace('kkoookokkk', 'kkooookokk')[:26], '........kokkkkokok........', '........kokoookokk........'[:26], '........kokokkkokk........'[:26], '........kokookoook........'[:26], '........kkoooookkk........'[:26], '.........kkkkkkkk.........', '', '..o....................o..'])).box((-13, -15, 7), (26, 12, 3), gold).box((-15.5, -10, -9.5), (31, 4, 19), hide)
+    head = chest.part('head', (0, -13, -8), (-.5, 0, 0)).box((-7.5, -10, -9), (15, 14, 12), skin, decor=dict(front=['', '', '.NNNNN...NNNNN.', '..kkkk...kkkk..', '..kwrk...krwk..'.replace('krwk', 'xkkx'), '...kk.....xx...', '..........x....', '.........x.....', '', '.kXXXXXXXXXXXk.'.replace('X', 'k'), '..tk.tk.kt.kt..']))
+    head.box((-5, -2, -13), (10, 7, 5), skin, decor=dict(front=['', '.NN....NN.', '.NkN..NkN.', '.NN....NN.', '....OO....', '...O..O...', '....OO....']))
+    head.part('jaw', (0, 4, -2), (.12, 0, 0)).box((-6.5, 0, -8), (13, 4, 10), skin)
+    for s in (-1, 1):
+        head.part(side('tusk', s), (6 * s, 4, -9), (.2, 0, -.2 * s)).box((-1.5, -7, -1.5), (3, 9, 3), ivory, share='tusk', mirror=s > 0)
+        head.part(side('ear', s), (7.5 * s, -5, -2), (0, 0, -.5 * s)).box((-1, 0, -3), (2, 9, 6), skin, share='ear', mirror=s > 0)
+    helm = head.part('helm', (0, -9, -3)).box((-8, -4, -7), (16, 7, 14), gold, decor=dict(front=['.......oo.......', '..k....oo....k..', '.......oo.......', '....kkkookkk....'.replace('kkk', '...'), '_____..oo.._____', '______.oo.______', '_______oo_______'], left=[''] * 5 + ['.............._', '______________'], right=[''] * 5 + ['', '______________'], bottom=['_' * 16] * 14)).box((-1.5, -9, -8), (3, 6, 15), mat('3a0c0c 5e1614 86221c a83226', 'fur', tear=0))
+    for s in (-1, 1): helm.part(side('horn', s), (7.5 * s, -1, -2), (0, 0, .9 * s)).box((-2, -8, -2), (4, 9, 4), ivory, share='horn', mirror=s > 0).box((-1, -13, -1), (2, 6, 2), ivory, share='horntip')
+    al = chest.part('arm_l', (15, -10, 0), (-.2, 0, -.2)).box((-1, -4, -5.5), (11, 16, 11), skin)
+    al.part('pauldron_l', (4, -5, 0), (0, 0, .15)).box((-6, -6, -8), (15, 12, 16), black, decor=dict(front=['O' * 15] + [''] * 10 + ['O' * 15], left=['O' * 16] + [''] * 10 + ['O' * 16])).box((2, -11, -5), (4, 6, 10), black)
+    fl = al.part('forearm_l', (4.5, 11, 0), (-.45, 0, 0)).box((-5.5, -1, -5.5), (11, 14, 11), skin).box((-5.5, 1, -5.5), (11, 8, 11), gold, inflate=.7, decor={f: ['', '.k.......k.', '', '', '', '', '.k.......k.'] for f in ('front', 'back', 'left', 'right')})
+    fl.part('fist_l', (0, 13, 0)).box((-5.5, 0, -5.5), (11, 7, 11), skin, decor=dict(front=['oo.oo.oo.oo', 'OO.OO.OO.OO']))
+    ar = chest.part('arm_r', (-15, -10, 0), (-.2, 0, .2)).box((-10, -4, -5.5), (11, 16, 11), skin)
+    ar.part('pauldron_r', (-4, -5, 0), (0, 0, -.15)).box((-9, -6, -8), (15, 12, 16), black, decor=dict(front=['O' * 15] + [''] * 10 + ['O' * 15], right=['O' * 16] + [''] * 10 + ['O' * 16])).box((-6, -11, -5), (4, 6, 10), black)
+    fr = ar.part('forearm_r', (-4.5, 11, 0), (-.7, 0, 0)).box((-5.5, -1, -5.5), (11, 14, 11), skin).box((-5.5, 6, -5.5), (11, 5, 11), iron, inflate=.6)
+    f = fr.part('fist_r', (0, 13, 0)).box((-5.5, 0, -5.5), (11, 7, 11), skin)
+    g = f.part('flail', (0, 3.5, 0), (-.4, 0, 0)).box((-1.5, -1.5, -16), (3, 3, 26), hide, decor=dict(right=['OO......................OO'] * 3, left=['OO......................OO'] * 3)).box((-2, -2, -18), (4, 4, 4), gold).box((-2, -2, 10), (4, 4, 3), gold)
+    for i in range(3): g = g.part(f'chain{i}', (0, 0, -17) if i == 0 else (0, 4.5, 0), (.8, 0, 0) if i == 0 else (0, 0, 0)).box((-1.5 if i % 2 else -.5, 0, -.5 if i % 2 else -1.5), (3, 5, 1) if i % 2 else (1, 5, 3), iron, share=f'link{i % 2}', decor={q: ['...', '._.', '._.', '._.', '...'] for q in (('front', 'back') if i % 2 else ('left', 'right'))})
+    b = g.part('ball', (0, 5, 0)).box((-5.5, 0, -5.5), (11, 11, 11), black, decor={q: ['OOo.....oOO', 'O.........O', 'o....g....o', '....ggg....', '...gg.gg...', '....ggg....', '.....g.....', '', 'o.........o', 'O.........O', 'OOo.....oOO'] for q in ('front', 'back', 'left', 'right')})
+    for v in ((-1.5, 11, -1.5), (-1.5, 4, -9), (-1.5, 4, 5.5)): b.box(v, (3, 3, 3) if v[1] == 11 else (3, 3, 4), gold, share=f'spike{v[2]}')
+    for x in (-9, 5.5): b.box((x, 4, -1.5), (4, 3, 3), gold, share='spikex')
+    return m
+
+def flail_ball():
+    m = Model('flail_ball', dict(O='b87c18', o='ffe15a', g='f7c93c*')); m.root.pivot = (0, 0, 0)
+    gold = mat('7a4a0c a86c14 d69a24 f4c238 ffe05c fff6b0', 'metal', contrast=.65, edge=.22)
+    black = mat('17151a 26232b 37333e 4a4552 5e5868', contrast=.7, spots='f7c93c d69a24 a86c14')
+    m.root.box((-5.5, -5.5, -5.5), (11, 11, 11), black, decor={q: ['OOo.....oOO', 'O.........O', 'o....g....o', '....ggg....', '...gg.gg...', '....ggg....', '.....g.....', '', 'o.........o', 'O.........O', 'OOo.....oOO'] for q in ('front', 'back', 'left', 'right', 'top', 'bottom')})
+    for a in range(3):
+        for q in (-9, 5.5):
+            o, s = [-1.5] * 3, [3] * 3; o[a] = q; s[a] = 4 if q < 0 else 3
+            m.root.box(tuple(o), tuple(s), gold)
+    return m
+
+def zoglin():
+    m = Model('zoglin', dict(k='140a0a', w='fff6ea*', W='d8c8b8', y='ffe88a*', n='7a4a4a', N='4a2424', M='6a1c24', g='5f7a42', b='4a4034', x='8a2c2a', X='5a1618'))
+    hide = mat('7a4a44 98625a b67c72 cc968a e0b0a4', spots='6f8248 536638 8a9a5a', contrast=.6)
+    rot = mat('3a4a28 50663a 6a824c 86a062', spots='7a3a34 98625a', contrast=.6)
+    mane = mat('2a1c18 40302a 5a463c 74604e', 'fur', contrast=.7, tear=5)
+    bone = mat('8a7f66 b0a486 d2c8aa ece4cc f8f4e4', contrast=.4)
+    gore = mat('260a0c 441416 661f20 86302c', contrast=.6)
+    hoof = mat('1c1614 2e2622 443a34 5a5048', contrast=.4)
+    t = m.root.part('trunk', (0, -26, 0))
+    be = t.part('belly', (0, 0, 0)).box((-8, -9, 0), (16, 15, 12), gore).box((-2, -13, -2), (4, 5, 26), bone, decor=dict(top=['.bb.', '', ''] * 9))
+    for i in range(3):
+        z = 1 + i * 4
+        for s in (-1, 1): be.box((11 * s - (1 if s > 0 else 0), -10, z), (1, 14, 2), bone, share='rib', mirror=s > 0).box(((2 if s > 0 else -11), -11, z), (9, 1, 2), bone, share='ribtop', mirror=s > 0)
+    be.part('rump', (0, 0, 11)).box((-11, -11, 0), (22, 19, 13), hide, decor=dict(back=['', '', '....XX................', '...XxxX...............', '....XX................']))
+    ch = be.part('chest', (0, 0, 0)).box((-14, -17, -17), (28, 28, 18), hide, decor=dict(right=['', '', '', '......XXXX........', '.....XxbbxX.......', '.....XbxxbX.......', '......XbbXX.......', '.......XX.........'])).box((-6, -23, -14), (12, 8, 17), mane).box((-14.5, -8, -10), (29, 12, 6), rot)
+    for i in range(3): ch.box((-1.5, -27 + i * 1.5, -12 + i * 6), (3, 6, 3), bone, share='spine')
+    nk = ch.part('neck', (0, -5, -15), (.12, 0, 0)).box((-10, -10, -7), (20, 20, 9), mane)
+    h = nk.part('head', (0, -2, -6), (.3, 0, 0)).box((-10, -9, -20), (20, 13, 21), hide, decor=dict(top=['n....n........n....n'] * 0 + [''] * 9 + ['.......xXx..........', '......xX............'], left=['', '', '', '.....kkkk............', '.....kwwk............', '.....kywk............', '......kk.............'], right=['', '', '', '............kkkk.....'.rjust(21, '.')[:21], '............kwwk.....', '............kwyk.....', '.............kk......']))
+    h.box((-10, -9.5, -12), (8, 6, 9), bone, inflate=.25, decor=dict(right=['', '..kkkk...', '..kyyk...', '..kkkk...']))
+    h.box((-7, -5, -25), (14, 10, 6), hide, decor=dict(front=['', '..............', '..NN......NN..', '.NkkN....NkkN.', '.NkkN....NkkN.', '..NN......NN..']))
+    j = h.part('jaw', (0, 4, -4), (.14, 0, 0)).box((-8, 0, -17), (16, 5, 18), hide, decor=dict(top=['MMMMMMMMMMMMMMMM'] * 17, front=['X.X..X...X..X.X.']))
+    for x in (-7, -3, 2, 5.5): j.box((x, -2, -16.5), (2, 3, 2), bone, share='tooth')
+    j.part('tusk_l', (8, 1, -15), (.15, -.25, .35)).box((-1.5, -11, -1.5), (4, 13, 4), bone).box((-1, -16, -1), (2, 6, 2), bone)
+    j.part('tusk_r', (-8, 1, -15), (.1, .2, -.3)).box((-2.5, -6, -1.5), (4, 8, 4), bone, decor=dict(front=['_.__', '....'], back=['__._'], left=['.___'], right=['__._'], top=['____'] * 4))
+    for s in (-1, 1): h.part(side('ear', s), (9 * s, -8, -3), (0, 0, .7 * s)).box(((0 if s > 0 else -9), -1, -3), (9, 2, 6), hide, share='ear', mirror=s > 0, decor=dict(top=['..__.....'] if s < 0 else []))
+    for s in (-1, 1):
+        for k, z in (('fore', -10), ('hind', 17)):
+            l = t.part(side(k, s), (9.5 * s, 2, z)).box((-5, -5, -5), (10, 15, 10), hide, share='thigh' + k, mirror=s > 0)
+            bare = (k, s) in (('fore', 1), ('hind', -1))
+            g = l.part(side(k + 'shin', s), (0, 9, 0)).box((-2, 0, -2) if bare else (-4, 0, -4), (4, 13, 4) if bare else (8, 13, 8), bone if bare else rot).box((-4, 12, -5), (8, 3, 9), hoof, share='hoof')
+    t.part('tail1', (0, -8, 23), (-1.1, 0, 0)).box((-1.5, -1.5, 0), (3, 3, 10), bone).part('tail2', (0, 0, 9), (-.1, 0, 0)).box((-2.5, -2.5, 0), (5, 5, 7), mane)
+    return m
+
+def strider():
+    m = Model('strider', dict(k='1a0a0c', w='f0e0d8', W='c8b0a8', p='2a0e12', r='ff7a1a*', y='ffd24a*', n='5a1e22', m='3a0e10'))
+    hide = mat('4a1a20 6a262c 8a343a a84448 c05a5a', spots='5a1e22 b04a4a', contrast=.5)
+    dark = mat('2a1214 3e1a1e 54262a 6a3236', contrast=.6)
+    hair = mat('2e2a30 454048 5e5862 7a7480', 'fur', contrast=.7, strips=True)
+    crust = mat('201c20 322c32 484048 5e545c', 'chitin', contrast=.7, spots='ff7a1a c83c08')
+    t = m.root.part('trunk', (0, -46, 0))
+    b = t.part('chest', (0, 0, 0)).box((-14, -14, -13), (28, 24, 26), hide, decor=dict(front=['', '', '', '....nnnnn..........nnnnn....', '...kkkkkkk........kkkkkkk...', '...kwwppwk........kwppwwk...', '...kwwppwk........kwppwwk...', '...kkwwwkk........kkwwwkk...', '....nnnnn..........nnnnn....', '', '', '', '.......nnnnnnnnnnnnnn.......', '......mmmmmmmmmmmmmmmm......', '.....mmkkkkkkkkkkkkkkmm.....', '....nmk..............kmn....']))
+    b.box((-14, 9, -13), (28, 3, 26), dark, decor={f: ['..r....rr......r.....rr..r..', '.ryr..ryyr....ryr...ryyr.ryr'[:28 if f in ('front', 'back') else 26]] for f in ('front', 'back', 'left', 'right')} | dict(bottom=['r..rr...r.....rr...r....r...', '.rr..rrr.rrrrr..rrr.rrrr.rrr'] * 13))
+    b.part('jaw', (0, 6, -10), (.08, 0, 0)).box((-9, 0, -5), (18, 6, 10), dark, decor=dict(top=['m' * 18] * 10, front=['.r..r........r..r.']))
+    b.box((-11, -18, -9), (22, 5, 19), crust).box((-7, -21, -4), (13, 4, 11), crust).box((2, -26, -1), (6, 7, 6), crust).box((-9, -24, 2), (5, 7, 5), crust)
+    b.part('crest', (0, -14, -8), (-.35, 0, 0)).box((-6, -12, 0), (12, 13, 1), hair)
+    for s in (-1, 1):
+        for i in range(3): b.part(side(f'hair{i}', s), (14 * s, -9 + i * 6, -7 + i * 7), (0, 0, (-.9 + i * .2) * s)).box((-.5, 0, -4), (1, 15 - i * 2, 8), hair, share=f'hair{i}', mirror=s > 0)
+        for k, z in (('fore', -8), ('hind', 9)):
+            f = -1 if k == 'fore' else 1
+            l = t.part(side(k, s), (10 * s, 9, z), (.3 * f, 0, -.32 * s)).box((-3.5, -3, -3.5), (7, 18, 7), hide, share='thigh', mirror=s > 0)
+            g = l.part(side(k + 'shin', s), (0, 14, 0), (-.38 * f, 0, .36 * s)).box((-2.5, -2, -2.5), (5, 5, 5), crust, share='knee').box((-2, 2, -2), (4, 21, 4), dark, share='shin', mirror=s > 0, decor=dict(front=[''] * 14 + ['.rr.', 'ryyr', '.rr.', '.r..']))
+            g.part(side(k + 'foot', s), (0, 22, 0), (.08 * f, 0, -.04 * s)).box((-4, -1, -5), (8, 3, 9), crust, share='foot', mirror=s > 0)
+    return m
+
+def blackstone_spike(): return spikes('blackstone_spike', ('17151a 26232b 37333e 4a4552 5e5868', '8a5a14 c98f22 f4c238 ffe88a'))
+
+def lava_glob():
+    m = Model('lava_glob', dict(y='ffe27a*')); m.root.pivot = (0, 0, 0)
+    a, b = mat('8a1c08 c8400c f07a1a ffb03a ffe27a', 'slime', contrast=.9, glow=True), mat('3a1410 5e1e14 8a2c14', contrast=.6)
+    m.root.box((-3.5, -3.5, -3.5), (7, 7, 7), a).box((-2, -2, 3), (4, 4, 5), a).box((-1, -1, 8), (2, 2, 4), a).box((-4, -1, -2), (8, 3, 3), b)
+    return m
+
+MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider]
+ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob]

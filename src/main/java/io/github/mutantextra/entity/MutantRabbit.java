@@ -147,6 +147,9 @@ public class MutantRabbit extends MutantAnimal {
     }
 
     @Override
+    public boolean glows() { return isFrenzied(); }
+
+    @Override
     protected SoundEvent getAmbientSound() { return SoundEvents.RABBIT_AMBIENT; }
 
     @Override

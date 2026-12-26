@@ -27,29 +27,11 @@ final class ChemicalXCompat {
             Object config = Class.forName("fuzs.puzzleslib.api.config.v3.ConfigHolder").getMethod("get", Class.class).invoke(holder, configClass);
             var field = configClass.getField("mutantXConversions");
             Map<EntityType<?>, EntityType<?>> map = new HashMap<>((Map<EntityType<?>, EntityType<?>>) field.get(config));
-            boolean changed = map.putIfAbsent(EntityType.SPIDER, MutantExtra.SPIDER.get()) == null;
-            changed |= map.putIfAbsent(EntityType.DROWNED, MutantExtra.DROWNED.get()) == null;
-            changed |= map.putIfAbsent(EntityType.SLIME, MutantExtra.SLIME.get()) == null;
-            changed |= map.putIfAbsent(EntityType.WITCH, MutantExtra.WITCH.get()) == null;
-            changed |= map.putIfAbsent(EntityType.PIGLIN, MutantExtra.PIGLIN.get()) == null;
-            changed |= map.putIfAbsent(EntityType.GHAST, MutantExtra.GHAST.get()) == null;
-            changed |= map.putIfAbsent(EntityType.GUARDIAN, MutantExtra.GUARDIAN.get()) == null;
-            changed |= map.putIfAbsent(EntityType.STRAY, MutantExtra.STRAY.get()) == null;
-            changed |= map.putIfAbsent(EntityType.SILVERFISH, MutantExtra.SILVERFISH.get()) == null;
-            changed |= map.putIfAbsent(EntityType.ENDERMITE, MutantExtra.ENDERMITE.get()) == null;
-            changed |= map.putIfAbsent(EntityType.MAGMA_CUBE, MutantExtra.MAGMA_CUBE.get()) == null;
-            changed |= map.putIfAbsent(EntityType.WOLF, MutantExtra.WOLF.get()) == null;
-            changed |= map.putIfAbsent(EntityType.CHICKEN, MutantExtra.CHICKEN.get()) == null;
-            changed |= map.putIfAbsent(EntityType.SHEEP, MutantExtra.SHEEP.get()) == null;
-            changed |= map.putIfAbsent(EntityType.COW, MutantExtra.COW.get()) == null;
-            changed |= map.putIfAbsent(EntityType.BEE, MutantExtra.BEE.get()) == null;
-            changed |= map.putIfAbsent(EntityType.RABBIT, MutantExtra.RABBIT.get()) == null;
-            changed |= map.putIfAbsent(EntityType.VILLAGER, MutantExtra.VILLAGER.get()) == null;
-            changed |= map.putIfAbsent(EntityType.IRON_GOLEM, MutantExtra.GOLEM.get()) == null;
-            changed |= map.putIfAbsent(EntityType.EVOKER, MutantExtra.EVOKER.get()) == null;
-            changed |= map.putIfAbsent(EntityType.VINDICATOR, MutantExtra.VINDICATOR.get()) == null;
-            changed |= map.putIfAbsent(EntityType.PILLAGER, MutantExtra.PILLAGER.get()) == null;
-            changed |= map.putIfAbsent(EntityType.RAVAGER, MutantExtra.RAVAGER.get()) == null;
+            boolean changed = false;
+            for (EntityType<?> mutant : MutantExtra.mutants()) { // mutant_spider belongs to spider, and so on
+                ResourceLocation plain = new ResourceLocation(ForgeRegistries.ENTITY_TYPES.getKey(mutant).getPath().substring("mutant_".length()));
+                changed |= ForgeRegistries.ENTITY_TYPES.containsKey(plain) && map.putIfAbsent(ForgeRegistries.ENTITY_TYPES.getValue(plain), mutant) == null;
+            }
             if (changed) field.set(config, map);
         } catch (ReflectiveOperationException | ClassCastException e) {
             broken = true;

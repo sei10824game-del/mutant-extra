@@ -366,6 +366,9 @@ public class MutantWolf extends MutantAnimal implements OwnableEntity {
     }
 
     @Override
+    public boolean glows() { return !isTame(); } // neither do friendly eyes
+
+    @Override
     protected SoundEvent getAmbientSound() { return getTarget() != null ? SoundEvents.WOLF_GROWL : isBeaten() ? SoundEvents.WOLF_WHINE : SoundEvents.WOLF_AMBIENT; }
 
     @Override

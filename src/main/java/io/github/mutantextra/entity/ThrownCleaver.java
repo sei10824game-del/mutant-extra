@@ -39,7 +39,7 @@ public class ThrownCleaver extends Projectile {
     @Override
     protected void defineSynchedData() {}
 
-    private boolean isFist() { return getType() == MutantExtra.IRON_FIST.get(); }
+    private boolean isHeavy() { return getType() != MutantExtra.THROWN_CLEAVER.get(); }
 
     @Override
     public boolean shouldBeSaved() { return false; }
@@ -61,8 +61,7 @@ public class ThrownCleaver extends Projectile {
             if (returning) {
                 Vec3 home = owner.position().add(0, owner.getBbHeight() * 0.6, 0).subtract(position());
                 if (home.length() < 1.6) {
-                    if (owner instanceof MutantPiglin piglin) piglin.catchCleaver();
-                    if (owner instanceof MutantGolem golem) golem.catchFist();
+                    if (owner instanceof MutantMob mutant) mutant.caught();
                     discard();
                     return;
                 }
@@ -71,7 +70,12 @@ public class ThrownCleaver extends Projectile {
             }
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4), x -> x != owner && x.isAlive() && !(owner instanceof MutantMob m && !m.canStrike(x)))) {
                 if (owner instanceof Player p && !MutantItems.mayHarm(p, e)) continue;
-                if (cut.add(e) && e.hurt(damageSources().mobProjectile(this, (LivingEntity) owner), damage)) MutantMob.push(e, v, isFist() && !returning ? 1.5 : 0.5, isFist() ? 0.4 : 0.2);
+                if (!cut.add(e)) continue;
+                if (e.hurt(damageSources().mobProjectile(this, (LivingEntity) owner), damage)) MutantMob.push(e, v, isHeavy() && !returning ? 1.5 : 0.5, isHeavy() ? 0.4 : 0.2);
+                else if (!returning && e.isBlocking() && owner instanceof MutantMob mutant) {
+                    returning = true;
+                    mutant.parried();
+                }
             }
             if (tickCount % 4 == 0) playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.7F);
         }

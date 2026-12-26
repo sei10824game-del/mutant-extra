@@ -123,6 +123,9 @@ public class MutantMagmaCube extends MutantSlime {
     protected ParticleOptions goo() { return ParticleTypes.LAVA; }
 
     @Override
+    public boolean glows() { return attack() != COOLED; } // set lava does not shine
+
+    @Override
     protected SoundEvent getAmbientSound() { return SoundEvents.MAGMA_CUBE_SQUISH; }
 
     @Override

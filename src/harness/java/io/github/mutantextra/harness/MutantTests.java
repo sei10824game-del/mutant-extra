@@ -1,5 +1,9 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantStrider;
+import io.github.mutantextra.entity.MutantZoglin;
+import io.github.mutantextra.entity.MutantPiglinBrute;
+import io.github.mutantextra.entity.MutantZombifiedPiglin;
 import io.github.mutantextra.entity.MutantRavager;
 import io.github.mutantextra.entity.MutantPillager;
 import io.github.mutantextra.entity.MutantVindicator;
@@ -117,6 +121,56 @@ public class MutantTests {
     private static void flood(GameTestHelper h) {
         for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 19, 7, 19)) h.setBlock(p, Blocks.WATER);
     }
+
+    private record Wielder(GameTestHelper helper, Player player, Cow prey, Wolf dog) {
+        float lost() { return 1000 - prey.getHealth(); }
+    }
+
+    /** Uses a trophy once, on foot or sneaking, with a cow in front and an own dog in the way; checks after so many ticks. */
+    private static void relic(String name, Supplier<Item> item, boolean sneak, double distance, int ticks, Consumer<Wielder> check) {
+        test(name + (sneak ? "_sneak" : "_use"), ticks + 20, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 4)));
+            p.setYRot(0);
+            p.setYHeadRot(0);
+            p.setXRot(0);
+            Cow cow = (Cow) sturdy(h, EntityType.COW, new Vec3(10.5, 2, 4 + distance));
+            Wolf dog = h.spawn(EntityType.WOLF, new Vec3(9.7, 2, 5.5));
+            dog.setNoAi(true);
+            dog.tame(p);
+            p.setShiftKeyDown(sneak);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item.get()));
+            h.runAtTickTime(1, () -> {
+                item.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, p.getMainHandItem().getDamageValue() == 1 && p.getCooldowns().isOnCooldown(item.get()), "free to spam");
+            });
+            h.runAtTickTime(1 + ticks, () -> {
+                check.accept(new Wielder(h, p, cow, dog));
+                need(h, dog.getHealth() == dog.getMaxHealth(), "hurts its own dog");
+                h.succeed();
+            });
+        });
+    }
+
+    /** A husk behind a raised shield, looking at whatever stands at the near end of the arena. */
+    private static Mob shieldBearer(GameTestHelper h, Vec3 at) {
+        Mob foe = sturdy(h, EntityType.HUSK, at);
+        foe.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.SHIELD));
+        foe.startUsingItem(InteractionHand.MAIN_HAND);
+        foe.setYRot(180);
+        foe.setYHeadRot(180);
+        return foe;
+    }
+
+    /** What the mutant loses to ten points of damage that nothing holds back. */
+    private static float poke(MutantMob m) {
+        float before = m.getHealth();
+        m.invulnerableTime = 0;
+        m.hurt(m.damageSources().magic(), 10);
+        return before - m.getHealth();
+    }
+
+    private static void rooted(MutantMob m) { m.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0); }
 
     /** How often a mutant came for one of so many ordinary spawns. */
     private static int swaps(GameTestHelper h, EntityType<? extends Mob> plain, EntityType<? extends MutantMob> mutant, MobSpawnType reason, int tries, boolean instead) {
@@ -1374,6 +1428,133 @@ public class MutantTests {
                 h.succeed();
             });
         });
+        // ---- zombified piglin
+        attack("zombified_piglin_cut", MutantExtra.ZOMBIFIED_PIGLIN, MutantZombifiedPiglin.CUT, 3, d -> {}, d -> need(d.helper, d.hurt(), "cut missed"));
+        attack("zombified_piglin_grasp", MutantExtra.ZOMBIFIED_PIGLIN, MutantZombifiedPiglin.GRASP, 8, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 1000 - 14, "pulled and cut for " + (1000 - d.prey.getHealth()) + ", now " + d.gap() + " away"));
+        test("zombified_piglin_whirl", 140, h -> {
+            Duel<MutantZombifiedPiglin> d = duel(h, MutantExtra.ZOMBIFIED_PIGLIN.get(), 6);
+            d.mutant.queueAttack(MutantZombifiedPiglin.WHIRL);
+            h.runAtTickTime(60, () -> {
+                need(h, d.prey.getHealth() < 1000 - 10 && d.mutant.attack() == MutantZombifiedPiglin.DIZZY, "whirl hurt " + d.prey.getHealth() + ", then " + d.mutant.attack());
+                need(h, poke(d.mutant) == 17.5F, "not that dizzy");
+                h.succeed();
+            });
+        });
+        test("zombified_piglin_horde", 100, h -> {
+            Duel<MutantZombifiedPiglin> d = duel(h, MutantExtra.ZOMBIFIED_PIGLIN.get(), 9);
+            d.mutant.queueAttack(MutantZombifiedPiglin.HORDE);
+            h.runAtTickTime(30, () -> {
+                List<net.minecraft.world.entity.monster.ZombifiedPiglin> horde = d.near(net.minecraft.world.entity.monster.ZombifiedPiglin.class);
+                need(h, horde.size() == 3 && horde.stream().allMatch(z -> z.getTarget() == d.prey && z.isHolding(Items.GOLDEN_SWORD)), "horde " + horde);
+                horde.get(0).tickCount = 1300;
+                h.succeedWhen(() -> need(h, d.near(net.minecraft.world.entity.monster.ZombifiedPiglin.class).size() == 2, "nobody leaves"));
+            });
+        });
+        // ---- piglin brute
+        attack("piglin_brute_swing", MutantExtra.PIGLIN_BRUTE, MutantPiglinBrute.SWING, 4, d -> {}, d -> need(d.helper, d.hurt(), "swing missed"));
+        attack("piglin_brute_slam", MutantExtra.PIGLIN_BRUTE, MutantPiglinBrute.SLAM, 7, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.gap() > 5, "spikes missed"));
+        attack("piglin_brute_ram", MutantExtra.PIGLIN_BRUTE, MutantPiglinBrute.RAM, 9, d -> {}, d -> need(d.helper, d.hurt(), "ram missed"));
+        test("piglin_brute_hurl", 160, h -> {
+            Duel<MutantPiglinBrute> d = duel(h, MutantExtra.PIGLIN_BRUTE.get(), 11);
+            rooted(d.mutant);
+            boolean[] gone = {false};
+            d.mutant.queueAttack(MutantPiglinBrute.HURL);
+            h.onEachTick(() -> gone[0] |= d.mutant.isThrown());
+            h.succeedWhen(() -> need(h, d.hurt() && gone[0] && !d.mutant.isThrown() && d.near(ThrownCleaver.class).isEmpty(), "hurt " + d.hurt() + ", away " + gone[0]));
+        });
+        test("piglin_brute_parried", 100, h -> {
+            MutantPiglinBrute m = h.spawn(MutantExtra.PIGLIN_BRUTE.get(), new Vec3(10.5, 2, 4));
+            Mob foe = shieldBearer(h, new Vec3(10.5, 2, 13));
+            rooted(m);
+            m.setTarget(foe);
+            m.queueAttack(MutantPiglinBrute.HURL);
+            h.succeedWhen(() -> {
+                need(h, m.attack() == MutantPiglinBrute.STUNNED, "nothing comes back");
+                need(h, foe.getHealth() == 1000, "the shield did not hold");
+                need(h, poke(m) == 17.5F, "not stunned");
+            });
+        });
+        test("piglin_brute_sheds", 100, h -> {
+            Duel<MutantPiglinBrute> d = duel(h, MutantExtra.PIGLIN_BRUTE.get(), 9);
+            need(h, d.mutant.getArmorValue() == 14, "armor " + d.mutant.getArmorValue());
+            d.mutant.hurt(h.getLevel().damageSources().magic(), 120);
+            h.runAtTickTime(30, () -> {
+                need(h, d.mutant.isBare() && d.mutant.getArmorValue() == 4 && d.mutant.hasEffect(MobEffects.MOVEMENT_SPEED), "armor " + d.mutant.getArmorValue());
+                MutantPiglinBrute copy = MutantExtra.PIGLIN_BRUTE.get().create(h.getLevel());
+                copy.load(d.mutant.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                need(h, copy.isBare() && copy.getArmorValue() == 4, "not saved");
+                h.succeed();
+            });
+        });
+        test("piglin_brutes_in_bastions", 40, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 7, 1, 19, 7, 19)) h.setBlock(p, Blocks.BLACKSTONE);
+            h.runAtTickTime(10, () -> { int came = swaps(h, EntityType.PIGLIN_BRUTE, MutantExtra.PIGLIN_BRUTE.get(), MobSpawnType.STRUCTURE, 300, true); need(h, came > 45 && came < 110, "came " + came + " times in 300"); h.succeed(); });
+        });
+        // ---- zoglin
+        attack("zoglin_rot", MutantExtra.ZOGLIN, MutantZoglin.ROT, 5, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.WITHER), "breath missed"));
+        attack("zoglin_thrash", MutantExtra.ZOGLIN, MutantZoglin.THRASH, 3, d -> {}, d -> need(d.helper, d.prey.getHealth() < 1000 - 11, "thrashed for " + (1000 - d.prey.getHealth())));
+        test("zoglin_gore_ignores_shields", 60, h -> {
+            MutantZoglin m = h.spawn(MutantExtra.ZOGLIN.get(), new Vec3(10.5, 2, 4));
+            Mob foe = shieldBearer(h, new Vec3(10.5, 2, 7.2));
+            double[] top = {0};
+            m.setTarget(foe);
+            m.queueAttack(MutantZoglin.GORE);
+            h.onEachTick(() -> top[0] = Math.max(top[0], h.relativeVec(foe.position()).y));
+            h.runAtTickTime(30, () -> { need(h, foe.getHealth() == 1000 && top[0] > 4, "health " + foe.getHealth() + ", tossed to " + top[0]); h.succeed(); });
+        });
+        test("zoglin_rampage", 160, h -> {
+            Duel<MutantZoglin> d = duel(h, MutantExtra.ZOGLIN.get(), 9);
+            d.mutant.queueAttack(MutantZoglin.RAMPAGE);
+            h.succeedWhen(() -> need(h, d.hurt() && d.mutant.attack() == MutantZoglin.STUNNED && poke(d.mutant) == 17.5F, "hurt " + d.hurt() + ", attack " + d.mutant.attack())); // there are walls all around
+        });
+        test("zoglin_hunts_everything", 300, h -> {
+            MutantZoglin m = h.spawn(MutantExtra.ZOGLIN.get(), new Vec3(10.5, 2, 10.5));
+            m.setHealth(100);
+            Mob creeper = h.spawn(EntityType.CREEPER, new BlockPos(14, 2, 14)), pig = h.spawn(EntityType.PIG, new BlockPos(6, 2, 6)), husk = h.spawn(EntityType.HUSK, new BlockPos(6, 2, 15));
+            creeper.setNoAi(true);
+            husk.setNoAi(true);
+            h.succeedWhen(() -> need(h, !pig.isAlive() && !husk.isAlive() && creeper.isAlive() && m.getHealth() > 100, "pig " + pig.getHealth() + ", husk " + husk.getHealth() + ", creeper " + creeper.getHealth() + ", zoglin " + m.getHealth()));
+        });
+        // ---- strider
+        attack("strider_stomp", MutantExtra.STRIDER, MutantStrider.STOMP, 3, d -> {}, d -> need(d.helper, d.hurt(), "stomp missed"));
+        attack("strider_spit", MutantExtra.STRIDER, MutantStrider.SPIT, 12, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.isOnFire(), "globs missed"));
+        attack("strider_stride", MutantExtra.STRIDER, MutantStrider.STRIDE, 9, d -> {}, d -> need(d.helper, d.hurt(), "went past"));
+        test("strider_sweep", 60, h -> {
+            Duel<MutantStrider> d = duel(h, MutantExtra.STRIDER.get(), 3);
+            d.mutant.queueAttack(MutantStrider.SWEEP);
+            h.runAtTickTime(25, () -> { need(h, d.hurt() && d.gap() > 4.5, "swept to " + d.gap()); h.succeed(); });
+        });
+        test("strider_hates_water", 200, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(8, 1, 8, 12, 1, 12)) h.setBlock(p, Blocks.WATER);
+            MutantStrider m = h.spawn(MutantExtra.STRIDER.get(), new Vec3(10.5, 1.2, 10.5));
+            h.succeedWhen(() -> need(h, m.attack() == MutantStrider.SHIVER && !m.isHot() && m.getHealth() < m.getMaxHealth() && poke(m) == 17.5F, "attack " + m.attack() + ", hot " + m.isHot()));
+        });
+        test("strider_walks_on_lava", 400, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 5, 19, 1, 14)) h.setBlock(p, Blocks.LAVA);
+            MutantStrider m = h.spawn(MutantExtra.STRIDER.get(), new Vec3(10.5, 2, 3));
+            Vec3 there = h.absoluteVec(new Vec3(10.5, 2, 17));
+            double[] low = {9};
+            h.onEachTick(() -> {
+                low[0] = Math.min(low[0], h.relativeVec(m.position()).y);
+                if (m.getNavigation().isDone()) m.getNavigation().moveTo(there.x, there.y, there.z, 1);
+            });
+            h.succeedWhen(() -> need(h, h.relativeVec(m.position()).z > 15 && low[0] > 1.3 && m.isHot() && m.getHealth() == m.getMaxHealth(), "at " + h.relativeVec(m.position()) + ", lowest " + low[0]));
+        });
+        test("walled_in_mutants_get_out", 60, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(6, 4, 6, 12, 6, 12)) h.setBlock(p, Blocks.STONE);
+            MutantPiglinBrute m = h.spawn(MutantExtra.PIGLIN_BRUTE.get(), new Vec3(10.5, 2, 10.5));
+            m.setNoAi(false);
+            h.runAtTickTime(45, () -> { need(h, !m.isInWall() && m.getHealth() > 214, "health " + m.getHealth() + " at " + h.relativeVec(m.position())); h.succeed(); });
+        });
+        // ---- their trophies
+        relic("cursed_falchion", MutantExtra.CURSED_FALCHION, false, 9, 12, w -> need(w.helper, w.lost() == 4 && w.prey.distanceTo(w.player) < 7, "pulled to " + w.prey.distanceTo(w.player)));
+        relic("cursed_falchion", MutantExtra.CURSED_FALCHION, true, 3, 4, w -> need(w.helper, w.lost() == 10, "lost " + w.lost()));
+        relic("bastion_flail", MutantExtra.BASTION_FLAIL, false, 8, 30, w -> need(w.helper, w.lost() >= 12 && w.helper.getLevel().getEntitiesOfClass(ThrownCleaver.class, w.player.getBoundingBox().inflate(30)).isEmpty(), "lost " + w.lost()));
+        relic("bastion_flail", MutantExtra.BASTION_FLAIL, true, 4, 25, w -> need(w.helper, w.lost() >= 9, "lost " + w.lost()));
+        relic("rotten_tusk", MutantExtra.ROTTEN_TUSK, false, 3, 3, w -> need(w.helper, w.lost() == 9 && w.helper.relativeVec(w.prey.position()).y > 2.8, "lost " + w.lost() + " at " + w.helper.relativeVec(w.prey.position())));
+        relic("rotten_tusk", MutantExtra.ROTTEN_TUSK, true, 6, 3, w -> need(w.helper, w.lost() == 4 && w.prey.hasEffect(MobEffects.WITHER), "lost " + w.lost()));
+        relic("lava_stilt", MutantExtra.LAVA_STILT, false, 6, 3, w -> need(w.helper, w.lost() >= 7 && w.prey.isOnFire() && w.player.getDeltaMovement().z > 1, "lost " + w.lost()));
+        relic("lava_stilt", MutantExtra.LAVA_STILT, true, 6, 3, w -> need(w.helper, w.player.hasEffect(MobEffects.FIRE_RESISTANCE) && w.player.hasEffect(MobEffects.MOVEMENT_SPEED), "no effect"));
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -1518,17 +1699,22 @@ public class MutantTests {
         mobs.put("cow", MutantExtra.COW); mobs.put("bee", MutantExtra.BEE); mobs.put("rabbit", MutantExtra.RABBIT);
         mobs.put("villager", MutantExtra.VILLAGER); mobs.put("golem", MutantExtra.GOLEM); mobs.put("evoker", MutantExtra.EVOKER);
         mobs.put("vindicator", MutantExtra.VINDICATOR); mobs.put("pillager", MutantExtra.PILLAGER); mobs.put("ravager", MutantExtra.RAVAGER);
+        mobs.put("zombified_piglin", MutantExtra.ZOMBIFIED_PIGLIN); mobs.put("piglin_brute", MutantExtra.PIGLIN_BRUTE); mobs.put("zoglin", MutantExtra.ZOGLIN); mobs.put("strider", MutantExtra.STRIDER);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
         trophies.putAll(Map.of("cow", MutantExtra.STAMPEDE_BELL, "bee", MutantExtra.QUEENS_STINGER, "rabbit", MutantExtra.LUCKY_PAW, "villager", MutantExtra.MASTERS_MAUL, "golem", MutantExtra.ROCKET_FIST, "evoker", MutantExtra.FANG_GRIMOIRE));
         trophies.putAll(Map.of("vindicator", MutantExtra.EXECUTIONERS_AXE, "pillager", MutantExtra.SIEGE_CROSSBOW, "ravager", MutantExtra.RAVAGER_HORN));
+        trophies.putAll(Map.of("zombified_piglin", MutantExtra.CURSED_FALCHION, "piglin_brute", MutantExtra.BASTION_FLAIL, "zoglin", MutantExtra.ROTTEN_TUSK, "strider", MutantExtra.LAVA_STILT));
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));
                 Villager villager = h.spawn(EntityType.VILLAGER, new BlockPos(16, 2, 16));
                 h.onEachTick(() -> { // rift orbs would carry it off into the other arenas
-                    if (m instanceof MutantAnimal && m.getTarget() == null) m.setTarget(villager); // they do not start fights
+                    if (m.getTarget() == null ? m instanceof MutantAnimal : m.getTarget() != villager) { // neutral ones do not start fights; others may see somebody in the next arena
+                        if (m.getTarget() != null) System.out.println("[distracted] " + name + " by " + m.getTarget());
+                        m.setTarget(villager);
+                    }
                     Vec3 at = h.relativeVec(villager.position());
                     if (villager.isAlive() && !new AABB(0, 1, 0, 20, 13, 20).contains(at)) villager.teleportTo(h.absoluteVec(new Vec3(12, 2, 12)).x, h.absoluteVec(new Vec3(12, 2, 12)).y, h.absoluteVec(new Vec3(12, 2, 12)).z);
                 });

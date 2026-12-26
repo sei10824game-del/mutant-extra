@@ -57,7 +57,8 @@ public class MutantGolem extends MutantAnimal {
 
     public boolean isFistless() { return entityData.get(FISTLESS); }
 
-    void catchFist() {
+    @Override
+    protected void caught() {
         entityData.set(FISTLESS, false);
         sound(SoundEvents.IRON_GOLEM_REPAIR, 1.5F, 0.7F);
     }
@@ -189,7 +190,7 @@ public class MutantGolem extends MutantAnimal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && isFistless() && --spareFist <= 0) catchFist(); // it got lost somewhere
+        if (!level().isClientSide && isFistless() && --spareFist <= 0) caught(); // it got lost somewhere
     }
 
     /** Whoever repairs it cannot be that bad. */

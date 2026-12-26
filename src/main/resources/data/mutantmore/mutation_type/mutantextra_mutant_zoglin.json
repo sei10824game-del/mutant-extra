@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:zoglin",
+  "resultEntityType": "mutantextra:mutant_zoglin",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}
