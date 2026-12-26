@@ -82,14 +82,7 @@ public class MutantVillager extends MutantAnimal {
             case EMERALDS -> {
                 if (tick < 28) face(target, 20);
                 if (tick != 10 && tick != 18 && tick != 26) return;
-                Vec3 from = ahead(1.2, 1.9), d = target == null ? forward() : target.position().add(0, target.getBbHeight() / 2, 0).subtract(from).normalize();
-                for (int i = -2; i <= 2; i++) {
-                    Shard gem = new Shard(MutantExtra.EMERALD.get(), level(), this);
-                    gem.setPos(from);
-                    Vec3 v = d.yRot(i * 0.13F);
-                    gem.shoot(v.x, v.y, v.z, 1.5F, 2);
-                    level().addFreshEntity(gem);
-                }
+                for (int i = -2; i <= 2; i++) shoot(MutantExtra.EMERALD.get(), ahead(1.2, 1.9), target, i * 0.13F, 1.5F, 2);
                 sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.9F);
             }
             case ANVILS -> {

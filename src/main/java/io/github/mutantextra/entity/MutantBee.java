@@ -88,14 +88,7 @@ public class MutantBee extends MutantAnimal {
             case NEEDLES -> {
                 face(target, 20);
                 if (tick != 12 && tick != 18 && tick != 24) return;
-                Vec3 from = ahead(1, 0.5), d = target == null ? forward() : target.position().add(0, target.getBbHeight() / 2, 0).subtract(from);
-                for (int i = -1; i <= 1; i++) {
-                    Shard needle = new Shard(MutantExtra.STINGER.get(), level(), this);
-                    needle.setPos(from);
-                    Vec3 v = d.yRot(i * 0.14F);
-                    needle.shoot(v.x, v.y, v.z, 1.5F, 3);
-                    level().addFreshEntity(needle);
-                }
+                for (int i = -1; i <= 1; i++) shoot(MutantExtra.STINGER.get(), ahead(1, 0.5), target, i * 0.14F, 1.5F, 3);
                 sound(SoundEvents.BEE_STING, 2, 1.2F);
             }
             case HONEY -> {

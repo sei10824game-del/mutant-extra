@@ -149,6 +149,20 @@ public abstract class MutantMob extends Monster {
 
     protected Vec3 ahead(double distance, double height) { return position().add(forward().scale(distance)).add(0, height, 0); }
 
+    protected boolean inFront(Vec3 point) {
+        Vec3 d = point.subtract(position());
+        return new Vec3(d.x, 0, d.z).dot(forward()) >= 0;
+    }
+
+    /** One missile at the middle of the target, turned aside by {@code yaw}. */
+    protected void shoot(EntityType<Shard> type, Vec3 from, @Nullable LivingEntity target, float yaw, float speed, float spread) {
+        Shard shard = new Shard(type, level(), this);
+        shard.setPos(from);
+        Vec3 d = (target == null ? forward() : target.position().add(0, target.getBbHeight() / 2, 0).subtract(from)).yRot(yaw);
+        shard.shoot(d.x, d.y, d.z, speed, spread);
+        level().addFreshEntity(shard);
+    }
+
     /** Mutants smash whatever they fight, but area damage never starts brawls between monsters. */
     public boolean canStrike(Entity e) { return isPrey(this, e); }
 

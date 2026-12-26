@@ -1,5 +1,6 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,7 +49,7 @@ public final class Brood {
     public static void onTame(AnimalTameEvent event) { event.getAnimal().removeTag(TAG); }
 
     public static void onTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity() instanceof Mob one && (one instanceof Animal || one instanceof IronGolem) && one.tickCount > PACK_LIFE && one.level() instanceof ServerLevel level && isYoung(one)) { // the pack, the swarm or the guard goes home again
+        if (event.getEntity() instanceof Mob one && (one instanceof Animal || one instanceof IronGolem || one instanceof AbstractIllager) && one.tickCount > PACK_LIFE && one.level() instanceof ServerLevel level && isYoung(one)) { // the pack, the swarm, the guard or the raid goes home again
             level.sendParticles(ParticleTypes.POOF, one.getX(), one.getY() + 0.4, one.getZ(), 15, 0.3, 0.3, 0.3, 0.02);
             one.discard();
             return;

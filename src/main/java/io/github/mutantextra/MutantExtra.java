@@ -1,5 +1,11 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantRavager;
+import io.github.mutantextra.entity.MutantPillager;
+import io.github.mutantextra.entity.MutantVindicator;
+import io.github.mutantextra.entity.MutantRaider;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.core.Direction;
 import java.util.Set;
 import io.github.mutantextra.entity.MutantEvoker;
@@ -76,6 +82,8 @@ import net.minecraftforge.registries.RegistryObject;
 
 import java.util.function.Supplier;
 
+import static java.util.Map.entry;
+
 @Mod(MutantExtra.ID)
 public class MutantExtra {
     public static final String ID = "mutantextra";
@@ -107,6 +115,10 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantGolem>> GOLEM = mutant("mutant_iron_golem", MutantGolem::new, 2.6F, 3.8F, 0xD2CCC2, 0x5A9038);
     public static final RegistryObject<EntityType<MutantEvoker>> EVOKER = mutant("mutant_evoker", MutantEvoker::new, 1.2F, 3.2F, 0x1D1C20, 0xF4C640);
 
+    public static final RegistryObject<EntityType<MutantVindicator>> VINDICATOR = mutant("mutant_vindicator", MutantVindicator::new, 1.5F, 3, 0x959B9B, 0x8A1A1A);
+    public static final RegistryObject<EntityType<MutantPillager>> PILLAGER = mutant("mutant_pillager", MutantPillager::new, 1.2F, 3.2F, 0x2F413E, 0xE8E4DA);
+    public static final RegistryObject<EntityType<MutantRavager>> RAVAGER = mutant("mutant_ravager", MutantRavager::new, 2.9F, 3.1F, 0x5B534F, 0x9A322A);
+
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -128,6 +140,11 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Stampede>> STAMPEDE = projectile("stampeding_cow", Stampede::new, 0.9F, 1.4F);
     public static final RegistryObject<EntityType<Shard>> EMERALD = projectile("emerald_shard", Shard::new, 0.35F, 0.35F);
     public static final RegistryObject<EntityType<Shard>> ANVIL = projectile("thrown_anvil", Shard::new, 0.8F, 0.8F);
+    public static final RegistryObject<EntityType<Shard>> HATCHET = projectile("thrown_hatchet", Shard::new, 0.6F, 0.6F);
+    public static final RegistryObject<EntityType<Shard>> BALLISTA_BOLT = projectile("ballista_bolt", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> QUARREL = projectile("quarrel", Shard::new, 0.3F, 0.3F);
+    public static final RegistryObject<EntityType<Shard>> ROCKET = projectile("siege_rocket", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> BOULDER = projectile("boulder", Shard::new, 1, 1);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -153,6 +170,9 @@ public class MutantExtra {
     public static final RegistryObject<Item> MASTERS_MAUL = ITEMS.register("masters_maul", MutantItems.MastersMaul::new);
     public static final RegistryObject<Item> ROCKET_FIST = ITEMS.register("rocket_fist", MutantItems.RocketFist::new);
     public static final RegistryObject<Item> FANG_GRIMOIRE = ITEMS.register("fang_grimoire", MutantItems.FangGrimoire::new);
+    public static final RegistryObject<Item> EXECUTIONERS_AXE = ITEMS.register("executioners_axe", MutantItems.ExecutionersAxe::new);
+    public static final RegistryObject<Item> SIEGE_CROSSBOW = ITEMS.register("siege_crossbow", MutantItems.SiegeCrossbow::new);
+    public static final RegistryObject<Item> RAVAGER_HORN = ITEMS.register("ravager_horn", MutantItems.RavagerHorn::new);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -219,6 +239,9 @@ public class MutantExtra {
         event.put(VILLAGER.get(), MutantVillager.attributes().build());
         event.put(GOLEM.get(), MutantGolem.attributes().build());
         event.put(EVOKER.get(), MutantEvoker.attributes().build());
+        event.put(VINDICATOR.get(), MutantVindicator.attributes().build());
+        event.put(PILLAGER.get(), MutantPillager.attributes().build());
+        event.put(RAVAGER.get(), MutantRavager.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -227,6 +250,7 @@ public class MutantExtra {
         ground(event, SLIME, 3);
         ground(event, WITCH, 5);
         ground(event, EVOKER, 1);
+        ground(event, VINDICATOR, 1);
         ground(event, ENDERMITE, 5);
         event.register(SILVERFISH.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // caves only
                 (type, level, reason, pos, random) -> Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && (reason == MobSpawnType.SPAWNER || !level.canSeeSky(pos))
@@ -256,25 +280,27 @@ public class MutantExtra {
     }
 
     /** The place of one natural spawn, taken by a mutant once in {@code rarity} times. */
-    private record Swap(Supplier<? extends EntityType<? extends MutantMob>> mutant, int rarity) {}
+    private record Swap(Supplier<? extends EntityType<? extends MutantMob>> mutant, int rarity, Set<MobSpawnType> when) {}
 
-    /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. Mutant animals turn up among their herds, by day, which monster spawns cannot do; the last three are built into villages and mansions, and nothing but that counts: no farms, no raids. */
-    private static final Map<EntityType<?>, Swap> SWAPS = Map.of(EntityType.GUARDIAN, new Swap(GUARDIAN, 40), EntityType.WOLF, new Swap(WOLF, 30), EntityType.CHICKEN, new Swap(CHICKEN, 75), EntityType.SHEEP, new Swap(SHEEP, 75), EntityType.COW, new Swap(COW, 75), EntityType.RABBIT, new Swap(RABBIT, 20),
-            EntityType.VILLAGER, new Swap(VILLAGER, 40), EntityType.IRON_GOLEM, new Swap(GOLEM, 8), EntityType.EVOKER, new Swap(EVOKER, 4));
+    private static final Set<MobSpawnType> WILD = Set.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION), BUILT = Set.of(MobSpawnType.STRUCTURE), ROAMING = Set.of(MobSpawnType.NATURAL, MobSpawnType.PATROL), RAID = Set.of(MobSpawnType.EVENT);
 
-    private static final Set<EntityType<?>> SETTLERS = Set.of(EntityType.VILLAGER, EntityType.IRON_GOLEM, EntityType.EVOKER);
+    /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. Mutant animals turn up among their herds, by day, which monster spawns cannot do; some are built into villages and mansions; pillagers come from outposts and patrols. */
+    private static final Map<EntityType<?>, Swap> SWAPS = Map.ofEntries(entry(EntityType.GUARDIAN, new Swap(GUARDIAN, 40, WILD)), entry(EntityType.WOLF, new Swap(WOLF, 30, WILD)), entry(EntityType.CHICKEN, new Swap(CHICKEN, 75, WILD)),
+            entry(EntityType.SHEEP, new Swap(SHEEP, 75, WILD)), entry(EntityType.COW, new Swap(COW, 75, WILD)), entry(EntityType.RABBIT, new Swap(RABBIT, 20, WILD)),
+            entry(EntityType.VILLAGER, new Swap(VILLAGER, 40, BUILT)), entry(EntityType.IRON_GOLEM, new Swap(GOLEM, 8, BUILT)), entry(EntityType.EVOKER, new Swap(EVOKER, 4, BUILT)), entry(EntityType.VINDICATOR, new Swap(VINDICATOR, 10, BUILT)),
+            entry(EntityType.PILLAGER, new Swap(PILLAGER, 25, ROAMING)), entry(EntityType.RAVAGER, new Swap(RAVAGER, 5, RAID)));
 
     private static void swapSpawn(MobSpawnEvent.FinalizeSpawn event) {
         Swap swap = SWAPS.get(event.getEntity().getType());
-        if (swap == null) return;
         MobSpawnType type = event.getSpawnType();
-        boolean built = SETTLERS.contains(event.getEntity().getType()), generating = type != MobSpawnType.NATURAL;
-        if (built ? type != MobSpawnType.STRUCTURE : generating && type != MobSpawnType.CHUNK_GENERATION) return;
+        if (swap == null || !swap.when.contains(type)) return;
+        boolean generating = type == MobSpawnType.STRUCTURE || type == MobSpawnType.CHUNK_GENERATION, raid = swap.when == RAID;
+        if (event.getEntity() instanceof Raider raider && (raider.isPatrolLeader() || raid && raider.getCurrentRaid() == null)) return;
         BlockPos pos = event.getEntity().blockPosition();
         ServerLevelAccessor level = event.getLevel();
         RandomSource random = level.getRandom();
         if (!MutantMob.checkSpawn(level, pos, random, swap.rarity)) return;
-        MutantMob mutant = swap.mutant.get().create(level.getLevel());
+        MutantMob mutant = (type == MobSpawnType.PATROL && random.nextInt(3) == 0 ? RAVAGER : swap.mutant).get().create(level.getLevel()); // some patrols bring the big one
         if (mutant == null) return;
         for (int i = 0; i < 24; i++) { // much bigger, so it needs a roomier spot nearby
             int x = pos.getX() + random.nextInt(9) - 4, z = pos.getZ() + random.nextInt(9) - 4;
@@ -282,14 +308,15 @@ public class MutantExtra {
                 x = Mth.clamp(x, (pos.getX() & ~15) + 1, (pos.getX() & ~15) + 14);
                 z = Mth.clamp(z, (pos.getZ() & ~15) + 1, (pos.getZ() & ~15) + 14);
             }
-            boolean swims = mutant instanceof MutantGuardian, indoors = mutant instanceof MutantEvoker;
+            boolean swims = mutant instanceof MutantGuardian, indoors = swap.when == BUILT && mutant instanceof MutantRaider;
             BlockPos at = new BlockPos(x, swims ? pos.getY() + random.nextInt(5) - 2 : indoors ? pos.getY() : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             mutant.moveTo(at, event.getEntity().getYRot(), 0);
             boolean fits = Math.abs(at.getY() - pos.getY()) < 6 && (swims ? level.getFluidState(at).is(FluidTags.WATER) : indoors ? level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.RABBITS_SPAWNABLE_ON)); // grass, snow and sand
             if (!fits || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
             if (indoors) mutant.setPersistenceRequired(); // waits for visitors like the others in the mansion
-            event.setSpawnCancelled(true);
-            level.addFreshEntity(mutant);
+            if (!raid) event.setSpawnCancelled(true); // a raid counts its members and would wait forever: there it comes on top
+            ForgeEventFactory.onFinalizeSpawn(mutant, level, event.getDifficulty(), type, null, null);
+            level.addFreshEntityWithPassengers(mutant);
             return;
         }
     }

@@ -169,8 +169,7 @@ public class MutantGolem extends MutantAnimal {
         boolean pick = isPickaxe(source);
         Vec3 from = source.getSourcePosition();
         if (attack() == GUARD && attackTick < RELEASE && from != null) {
-            Vec3 d = from.subtract(position());
-            if (pick || new Vec3(d.x, 0, d.z).normalize().dot(forward()) < 0) queueAttack(STAGGERED);
+            if (pick || !inFront(from)) queueAttack(STAGGERED);
             else {
                 absorbed += amount;
                 sound(SoundEvents.ANVIL_LAND, 0.6F, 1.6F);

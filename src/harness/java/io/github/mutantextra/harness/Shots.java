@@ -1,5 +1,8 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantVindicator;
+import io.github.mutantextra.entity.MutantPillager;
+import io.github.mutantextra.entity.MutantRavager;
 import io.github.mutantextra.entity.MutantEvoker;
 import io.github.mutantextra.entity.MutantGolem;
 import io.github.mutantextra.entity.MutantVillager;
@@ -472,6 +475,54 @@ public class Shots {
             scene("golem_staggered", t, MutantGolem.STAGGERED, 7, false, 30);
             death("golem", t);
         }
+        if (wants("vindicator")) {
+            var t = MutantExtra.VINDICATOR.get();
+            portrait("vindicator", t);
+            scene("vindicator_chop", t, MutantVindicator.CHOP, 3, false, 5, 9, 18);
+            scene("vindicator_hatchets", t, MutantVindicator.HATCHETS, 9, false, 7, 12, 20);
+            scene("vindicator_leap", t, MutantVindicator.LEAP, 9, false, 8, 17, 26, 34);
+            scene("vindicator_rush", t, MutantVindicator.RUSH, 7, false, 9, 17, 35);
+            scene("vindicator_rage", t, MutantVindicator.RAGE, 7, false, 9, 14, 25, 40, 60);
+            scene("vindicator_stunned", t, MutantVindicator.STUNNED, 7, false, 30);
+            death("vindicator", t);
+        }
+        if (wants("pillager")) {
+            var t = MutantExtra.PILLAGER.get();
+            portrait("pillager", t);
+            scene("pillager_bolt", t, MutantPillager.BOLT, 11, false, 16, 22, 26);
+            scene("pillager_barrage", t, MutantPillager.BARRAGE, 9, false, 20, 30);
+            scene("pillager_rockets", t, MutantPillager.ROCKETS, 11, false, 16, 26, 36);
+            scene("pillager_butt", t, MutantPillager.BUTT, 2.8, false, 5, 9, 17);
+            scene("pillager_banner", t, MutantPillager.BANNER, 8, false, 16, 36);
+            scene("pillager_reload", t, MutantPillager.RELOAD, 8, false, 24, 40);
+            scene("pillager_jammed", t, MutantPillager.JAMMED, 8, false, 4, 30);
+            death("pillager", t);
+        }
+        if (wants("ravager")) {
+            var t = MutantExtra.RAVAGER.get();
+            portrait("ravager", t);
+            scene("ravager_bite", t, MutantRavager.BITE, 3.6, false, 6, 10);
+            scene("ravager_gore", t, MutantRavager.GORE, 11, false, 12, 22, 30);
+            scene("ravager_roar", t, MutantRavager.ROAR, 5, false, 11, 18, 26);
+            scene("ravager_boulders", t, MutantRavager.BOULDERS, 11, false, 14, 23, 34, 46);
+            scene("ravager_kick", t, MutantRavager.KICK, -3.6, false, 6, 9);
+            scene("ravager_stunned", t, MutantRavager.STUNNED, 7, false, 30);
+            run(3, level -> { clear(level); camera(level, 7, 3.4, 4.5, 2.4, 0); });
+            run(12, level -> { // with somebody in the saddle
+                MutantMob m = t.create(level);
+                m.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
+                m.setNoAi(true);
+                level.addFreshEntity(m);
+                var rider = EntityType.PILLAGER.create(level);
+                rider.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
+                rider.setNoAi(true);
+                rider.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.CROSSBOW));
+                level.addFreshEntity(rider);
+                rider.startRiding(m, true);
+            });
+            photo("ravager_rider");
+            death("ravager", t);
+        }
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -508,6 +559,7 @@ public class Shots {
         }
         if (wants("spawns") || wants("monument")) monument();
         if (wants("spawns") || wants("villagespawns")) spawns("minecraft:dark_forest", false, MutantExtra.EVOKER.get());
+        if (wants("spawns") || wants("raidspawns")) spawns("minecraft:dark_forest", false, MutantExtra.VINDICATOR.get());
         if (wants("spawns") || wants("beespawns")) {
             spawns("minecraft:plains", false, MutantExtra.BEE.get());
             spawns("minecraft:meadow", false, MutantExtra.BEE.get());
@@ -551,6 +603,11 @@ public class Shots {
             held(MutantExtra.STAMPEDE_BELL.get(), "bell");
             held(MutantExtra.QUEENS_STINGER.get(), "stinger");
             held(MutantExtra.LUCKY_PAW.get(), "paw");
+        }
+        if (wants("items") || wants("raiditems")) {
+            held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");
+            held(MutantExtra.SIEGE_CROSSBOW.get(), "crossbow");
+            held(MutantExtra.RAVAGER_HORN.get(), "horn");
         }
         if (wants("items") || wants("villageitems")) {
             held(MutantExtra.MASTERS_MAUL.get(), "maul");

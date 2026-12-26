@@ -1,5 +1,6 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantVindicator;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.model.EvokerFangsModel;
 import io.github.mutantextra.entity.MutantGolem;
@@ -67,7 +68,9 @@ final class ClientSetup {
             entry("silverfish", Geometry::silverfish), entry("endermite", Geometry::endermite), entry("magma_cube", Geometry::magma_cube), entry("scale", Geometry::scale), entry("rift_orb", Geometry::rift_orb), entry("magma_bomb", Geometry::magma_bomb), entry("magma_spike", Geometry::magma_spike), entry("rift_spike", Geometry::rift_spike),
             entry("wolf", Geometry::wolf), entry("chicken", Geometry::chicken), entry("sheep", Geometry::sheep), entry("egg", Geometry::egg), entry("feather", Geometry::feather), entry("wool_ball", Geometry::wool_ball),
             entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot),
-            entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist));
+            entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist),
+            entry("vindicator", Geometry::vindicator), entry("pillager", Geometry::pillager), entry("ravager", Geometry::ravager), entry("hatchet", Geometry::hatchet), entry("ballista_bolt", Geometry::ballista_bolt),
+            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -135,6 +138,19 @@ final class ClientSetup {
             pose.mulPose(Axis.ZP.rotationDegrees(age * 25));
             pose.scale(-1, 1, -1);
         }));
+        event.registerEntityRenderer(MutantExtra.VINDICATOR.get(), c -> new Mutant<>(c, "vindicator", RenderType::entityCutoutNoCull, MutantModel::vindicator, Anims.VINDICATOR, Anims.VINDICATOR_DEATH, 0.9F));
+        event.registerEntityRenderer(MutantExtra.PILLAGER.get(), c -> new Mutant<>(c, "pillager", RenderType::entityCutoutNoCull, MutantModel::pillager, Anims.PILLAGER, Anims.PILLAGER_DEATH, 0.8F));
+        event.registerEntityRenderer(MutantExtra.RAVAGER.get(), c -> new Mutant<>(c, "ravager", RenderType::entityCutoutNoCull, MutantModel::ravager, Anims.RAVAGER, Anims.RAVAGER_DEATH, 1.7F));
+        event.registerEntityRenderer(MutantExtra.HATCHET.get(), c -> new Simple<>(c, "hatchet", RenderType::entityCutoutNoCull, false, (hatchet, pose, age, partial) -> {
+            pose.translate(0, hatchet.getBbHeight() / 2, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partial, hatchet.yRotO, hatchet.getYRot())));
+            pose.mulPose(Axis.XP.rotationDegrees(age * 40)); // over and over
+            pose.scale(-1.1F, -1.1F, 1.1F);
+        }));
+        event.registerEntityRenderer(MutantExtra.BALLISTA_BOLT.get(), c -> new Simple<>(c, "ballista_bolt", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.QUARREL.get(), c -> new Simple<>(c, "quarrel", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.ROCKET.get(), c -> new Simple<>(c, "rocket", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.BOULDER.get(), c -> new Simple<>(c, "boulder", RenderType::entityCutoutNoCull, false, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.FANGS.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.MAW.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
@@ -187,7 +203,7 @@ final class ClientSetup {
 
                 @Override
                 public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
-                    boolean dull = mob instanceof MutantMagmaCube && mob.attack() == MutantMagmaCube.COOLED || mob instanceof MutantWolf wolf && wolf.isTame() || mob instanceof MutantRabbit rabbit && !rabbit.isFrenzied(); // set lava does not shine, neither do friendly eyes
+                    boolean dull = mob instanceof MutantMagmaCube && mob.attack() == MutantMagmaCube.COOLED || mob instanceof MutantWolf wolf && wolf.isTame() || mob instanceof MutantRabbit rabbit && !rabbit.isFrenzied() || mob instanceof MutantVindicator vindicator && !vindicator.isDoorless(); // set lava does not shine, neither do friendly eyes
                     if (!dull) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch);
                 }
             });

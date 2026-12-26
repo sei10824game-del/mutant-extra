@@ -658,4 +658,75 @@ public final class MutantItems {
             return 140;
         }
     }
+
+    /** Mutant Vindicator: finishes off the wounded, breaks shields and comes with three hatchets; sneak to lose your temper. */
+    public static class ExecutionersAxe extends Trophy {
+        public ExecutionersAxe() { super(750, 50, 13, 0.9); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (player.isShiftKeyDown()) {
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
+                play(level, player, SoundEvents.VINDICATOR_CELEBRATE, 0.6F);
+                return 900;
+            }
+            for (int i = -1; i <= 1; i++) shoot(MutantExtra.HATCHET.get(), level, player, i * 7, 1.8F);
+            play(level, player, SoundEvents.TRIDENT_THROW, 0.7F);
+            return cooldown();
+        }
+
+        @Override
+        public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+            if (target.isAlive() && target.getHealth() < target.getMaxHealth() * 0.35F) {
+                target.invulnerableTime = 0;
+                target.hurt(attacker instanceof Player player ? target.damageSources().playerAttack(player) : target.damageSources().mobAttack(attacker), 8);
+            }
+            return super.hurtEnemy(stack, target, attacker);
+        }
+
+        @Override
+        public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) { return true; }
+    }
+
+    /** Mutant Pillager: a bolt that nails its victim to the spot; sneak for three rockets. */
+    public static class SiegeCrossbow extends Trophy {
+        public SiegeCrossbow() { super(500, 45, 4, 1.6); }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            boolean rockets = player.isShiftKeyDown();
+            if (rockets) for (int i = -1; i <= 1; i++) shoot(MutantExtra.ROCKET.get(), level, player, i * 9, 1.5F);
+            else shoot(MutantExtra.BALLISTA_BOLT.get(), level, player, 0, 3);
+            play(level, player, rockets ? SoundEvents.FIREWORK_ROCKET_LAUNCH : SoundEvents.CROSSBOW_SHOOT, 0.7F);
+            return rockets ? 140 : cooldown();
+        }
+    }
+
+    /** Mutant Ravager: digs up a boulder and hurls it; sneak to charge and toss everybody in the way. */
+    public static class RavagerHorn extends Trophy {
+        public RavagerHorn() { super(650, 60, 10, 1.1); }
+
+        private static Vec3 heading(Player player) { return Vec3.directionFromRotation(0, player.getYRot()); }
+
+        @Override
+        protected void activateBoth(Player player) {
+            if (player.isShiftKeyDown()) player.setDeltaMovement(heading(player).scale(2).add(0, 0.3, 0));
+        }
+
+        @Override
+        protected int activate(ServerLevel level, Player player, ItemStack stack) {
+            if (!player.isShiftKeyDown()) {
+                shoot(MutantExtra.BOULDER.get(), level, player, 0, 1.4F);
+                play(level, player, SoundEvents.GRAVEL_BREAK, 0.5F);
+                return cooldown();
+            }
+            Vec3 way = heading(player);
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().expandTowards(way.scale(8)).inflate(1, 0.5, 1), x -> mayHarm(player, x) && player.hasLineOfSight(x))) {
+                if (e.hurt(level.damageSources().playerAttack(player), 11)) MutantMob.push(e, way, 0.7, 0.9);
+            }
+            play(level, player, SoundEvents.RAVAGER_ROAR, 0.9F);
+            return 160;
+        }
+    }
 }

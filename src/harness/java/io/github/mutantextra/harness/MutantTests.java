@@ -1,5 +1,9 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantRavager;
+import io.github.mutantextra.entity.MutantPillager;
+import io.github.mutantextra.entity.MutantVindicator;
+import java.util.function.Function;
 import io.github.mutantextra.entity.MutantEvoker;
 import io.github.mutantextra.entity.MutantGolem;
 import io.github.mutantextra.entity.MutantVillager;
@@ -112,6 +116,25 @@ public class MutantTests {
 
     private static void flood(GameTestHelper h) {
         for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 19, 7, 19)) h.setBlock(p, Blocks.WATER);
+    }
+
+    /** How often a mutant came for one of so many ordinary spawns. */
+    private static int swaps(GameTestHelper h, EntityType<? extends Mob> plain, EntityType<? extends MutantMob> mutant, MobSpawnType reason, int tries, boolean instead) {
+        int came = 0;
+        for (int i = 0; i < tries; i++) {
+            Mob one = plain.create(h.getLevel());
+            one.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+            ForgeEventFactory.onFinalizeSpawn(one, h.getLevel(), h.getLevel().getCurrentDifficultyAt(one.blockPosition()), reason, null, null);
+            List<MutantMob> all = h.getLevel().getEntitiesOfClass(MutantMob.class, new AABB(h.absolutePos(BlockPos.ZERO)).expandTowards(20, 12, 20).inflate(4));
+            need(h, all.size() == (instead && one.isSpawnCancelled() ? 1 : 0), all.size() + " for one");
+            for (MutantMob m : all) {
+                if (m.getType() == mutant) came++;
+                need(h, m.isPersistenceRequired() == (reason == MobSpawnType.STRUCTURE), "persistence");
+                m.getPassengers().forEach(Entity::discard);
+                m.discard();
+            }
+        }
+        return came;
     }
 
     private static void need(GameTestHelper h, boolean ok, String message) { h.assertTrue(ok, message); }
@@ -1064,6 +1087,293 @@ public class MutantTests {
                 h.succeed();
             });
         });
+        // ---- vindicator
+        attack("vindicator_chop", MutantExtra.VINDICATOR, MutantVindicator.CHOP, 3, d -> {}, d -> need(d.helper, d.prey.getHealth() < 1000 - 9, "only one cut, " + d.prey.getHealth()));
+        attack("vindicator_hatchets", MutantExtra.VINDICATOR, MutantVindicator.HATCHETS, 12, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 1000 - 16 && d.gap() > 4, "hatchets missed, " + d.prey.getHealth()));
+        attack("vindicator_leap", MutantExtra.VINDICATOR, MutantVindicator.LEAP, 11, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 1000 - 17 && d.mutant.getZ() > d.helper.absoluteVec(new Vec3(0, 0, 10)).z, "leap missed, " + d.prey.getHealth()));
+        attack("vindicator_rush", MutantExtra.VINDICATOR, MutantVindicator.RUSH, 7, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 1000 - 21, "rush too short, " + d.prey.getHealth()));
+        test("vindicator_shot_down", 100, h -> {
+            Duel<MutantVindicator> d = duel(h, MutantExtra.VINDICATOR.get(), 12);
+            d.mutant.queueAttack(MutantVindicator.LEAP);
+            h.runAtTickTime(17, () -> {
+                need(h, !d.mutant.onGround() && d.mutant.attack() == MutantVindicator.LEAP, "still on the ground");
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), d.prey);
+                d.mutant.hurt(h.getLevel().damageSources().arrow(arrow, d.prey), 2);
+            });
+            h.runAtTickTime(50, () -> {
+                need(h, d.mutant.attack() == MutantVindicator.STUNNED && d.mutant.onGround() && !d.hurt(), "came down all the same");
+                float before = d.mutant.getHealth();
+                d.mutant.hurt(h.getLevel().damageSources().magic(), 10);
+                need(h, before - d.mutant.getHealth() == 17.5F, "stunned, but lost " + (before - d.mutant.getHealth()));
+                h.succeed();
+            });
+        });
+        for (boolean axe : new boolean[]{false, true}) test("vindicator_door_" + (axe ? "chopped" : "holds"), 120, h -> {
+            Duel<MutantVindicator> d = duel(h, MutantExtra.VINDICATOR.get(), 9);
+            d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            d.mutant.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            Mob foe = sturdy(h, EntityType.HUSK, new Vec3(10.5, 2, 7)), behind = sturdy(h, EntityType.HUSK, new Vec3(10.5, 2, 2));
+            if (axe) foe.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+            float before = d.mutant.getHealth();
+            d.mutant.hurt(h.getLevel().damageSources().mobAttack(foe), 20);
+            need(h, before - d.mutant.getHealth() == 10, "the door stopped " + (20 - before + d.mutant.getHealth()));
+            d.mutant.invulnerableTime = 0;
+            d.mutant.hurt(h.getLevel().damageSources().mobAttack(behind), 20);
+            need(h, before - d.mutant.getHealth() == 30, "a door on the back?");
+            h.runAtTickTime(60, () -> {
+                need(h, d.mutant.isDoorless() == axe && d.mutant.hasEffect(MobEffects.MOVEMENT_SPEED) == axe, "door " + d.mutant.isDoorless());
+                List<net.minecraft.world.entity.monster.Vindicator> gang = d.near(net.minecraft.world.entity.monster.Vindicator.class);
+                need(h, gang.size() == (axe ? 2 : 0) && gang.stream().allMatch(v -> v.getMainHandItem().is(Items.IRON_AXE) && v.getTarget() != null), "gang " + gang);
+                MutantVindicator copy = MutantExtra.VINDICATOR.get().create(h.getLevel());
+                copy.load(d.mutant.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                need(h, copy.isDoorless() == axe, "door not saved");
+                h.succeed();
+            });
+        });
+        test("vindicator_johnny", 160, h -> {
+            MutantVindicator m = h.spawn(MutantExtra.VINDICATOR.get(), new BlockPos(5, 2, 5));
+            Mob pig = sturdy(h, EntityType.PIG, new Vec3(13, 2, 13)), raider = sturdy(h, EntityType.PILLAGER, new Vec3(7, 2, 9));
+            h.runAtTickTime(40, () -> { need(h, m.getTarget() == null, "attacks pigs"); m.setCustomName(net.minecraft.network.chat.Component.literal("Johnny")); });
+            h.succeedWhen(() -> need(h, pig.getHealth() < 1000 && raider.getHealth() == 1000, "pig " + pig.getHealth() + ", pillager " + raider.getHealth()));
+        });
+        test("vindicator_disables_shields", 60, h -> {
+            MutantVindicator m = h.spawn(MutantExtra.VINDICATOR.get(), new Vec3(10.5, 2, 5));
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 7.5)));
+            p.setYRot(180);
+            p.setYHeadRot(180);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+            p.startUsingItem(InteractionHand.MAIN_HAND);
+            h.runAtTickTime(10, () -> {
+                for (int i = 0; i < 6; i++) p.tick(); // nobody else ticks this one
+                need(h, p.isBlocking(), "shield down");
+                p.hurt(h.getLevel().damageSources().mobAttack(m), 5);
+                need(h, p.getHealth() == p.getMaxHealth() && p.getCooldowns().isOnCooldown(Items.SHIELD), "the shield is still up, health " + p.getHealth());
+                h.succeed();
+            });
+        });
+        // ---- pillager
+        attack("pillager_bolt", MutantExtra.PILLAGER, MutantPillager.BOLT, 14, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 1000 - 15 && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "bolt missed, " + d.prey.getHealth()));
+        attack("pillager_barrage", MutantExtra.PILLAGER, MutantPillager.BARRAGE, 10, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 1000 - 10, "barrage missed, " + d.prey.getHealth()));
+        attack("pillager_rockets", MutantExtra.PILLAGER, MutantPillager.ROCKETS, 12, d -> d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0), d -> need(d.helper, d.hurt(), "rockets missed"));
+        test("pillager_butt", 60, h -> {
+            Duel<MutantPillager> d = duel(h, MutantExtra.PILLAGER.get(), 2.8);
+            double at = d.mutant.getZ();
+            d.mutant.queueAttack(MutantPillager.BUTT);
+            h.runAtTickTime(25, () -> { need(h, d.hurt() && d.mutant.getZ() < at - 1.5, "hurt " + d.hurt() + ", hopped " + (at - d.mutant.getZ())); h.succeed(); });
+        });
+        test("pillager_banner", 100, h -> {
+            Duel<MutantPillager> d = duel(h, MutantExtra.PILLAGER.get(), 12);
+            Mob friend = sturdy(h, EntityType.VINDICATOR, new Vec3(5, 2, 5));
+            d.mutant.queueAttack(MutantPillager.BANNER);
+            h.runAtTickTime(35, () -> {
+                need(h, d.mutant.hasEffect(MobEffects.DAMAGE_BOOST) && friend.hasEffect(MobEffects.DAMAGE_BOOST) && !d.prey.hasEffect(MobEffects.DAMAGE_BOOST), "banner without effect");
+                List<net.minecraft.world.entity.monster.Pillager> gang = d.near(net.minecraft.world.entity.monster.Pillager.class);
+                need(h, gang.size() == 2 && gang.stream().allMatch(v -> v.isHolding(Items.CROSSBOW) && v.getTarget() == d.prey), "gang " + gang);
+                gang.get(0).tickCount = 1300;
+                h.succeedWhen(() -> need(h, d.near(net.minecraft.world.entity.monster.Pillager.class).size() == 1, "nobody leaves"));
+            });
+        });
+        for (boolean harsh : new boolean[]{false, true}) test("pillager_" + (harsh ? "jams" : "reloads"), 400, h -> {
+            Duel<MutantPillager> d = duel(h, MutantExtra.PILLAGER.get(), 13);
+            d.mutant.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            boolean[] poked = {false};
+            int[] wound = {0};
+            h.onEachTick(() -> {
+                if (d.mutant.attack() != MutantPillager.RELOAD || poked[0]) return;
+                if (++wound[0] < 20) return;
+                poked[0] = true;
+                float before = d.mutant.getHealth();
+                d.mutant.hurt(h.getLevel().damageSources().magic(), harsh ? 12 : 11);
+                need(h, before - d.mutant.getHealth() == (harsh ? 12 : 11), "lost " + (before - d.mutant.getHealth()));
+                h.runAfterDelay(4, () -> {
+                    need(h, d.mutant.attack() == (harsh ? MutantPillager.JAMMED : MutantPillager.RELOAD), "does " + d.mutant.attack());
+                    if (harsh) need(h, before - d.mutant.getHealth() == 27, "it went off for " + (before - d.mutant.getHealth()));
+                });
+                h.runAfterDelay(80, () -> h.succeedWhen(() -> need(h, d.mutant.attack() >= 0 && d.mutant.attack() <= MutantPillager.ROCKETS, "never shoots again")));
+            });
+        });
+        // ---- ravager
+        attack("ravager_bite", MutantExtra.RAVAGER, MutantRavager.BITE, 3.5, d -> {}, d -> need(d.helper, d.hurt(), "bite missed"));
+        attack("ravager_boulders", MutantExtra.RAVAGER, MutantRavager.BOULDERS, 13, d -> d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0), d -> need(d.helper, d.hurt(), "boulders missed"));
+        test("ravager_gore", 100, h -> {
+            Duel<MutantRavager> d = duel(h, MutantExtra.RAVAGER.get(), 10);
+            double[] top = {0};
+            d.mutant.queueAttack(MutantRavager.GORE);
+            h.onEachTick(() -> top[0] = Math.max(top[0], h.relativeVec(d.prey.position()).y));
+            h.runAtTickTime(60, () -> { need(h, d.hurt() && top[0] > 4, "tossed to " + top[0]); h.succeed(); });
+        });
+        test("ravager_roar", 60, h -> {
+            Duel<MutantRavager> d = duel(h, MutantExtra.RAVAGER.get(), 5);
+            Mob raider = sturdy(h, EntityType.PILLAGER, new Vec3(14.5, 2, 5));
+            double at = d.gap();
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), d.prey);
+            d.mutant.queueAttack(MutantRavager.ROAR);
+            h.runAtTickTime(18, () -> {
+                arrow.setPos(h.absoluteVec(new Vec3(10.5, 4, 9)));
+                arrow.setDeltaMovement(0, 0, -1.5);
+                h.getLevel().addFreshEntity(arrow);
+            });
+            h.runAtTickTime(22, () -> need(h, arrow.getDeltaMovement().z > 0.5, "the arrow flies on " + arrow.getDeltaMovement()));
+            h.runAtTickTime(35, () -> { need(h, d.hurt() && d.gap() > at + 2.5 && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && raider.getHealth() == 1000, "roar moved it by " + (d.gap() - at)); h.succeed(); });
+        });
+        test("ravager_kick", 80, h -> {
+            Duel<MutantRavager> d = duel(h, MutantExtra.RAVAGER.get(), 4);
+            d.mutant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            d.mutant.moveTo(h.absoluteVec(new Vec3(10.5, 2, 13))); // room to fly
+            d.prey.moveTo(h.absoluteVec(new Vec3(10.5, 2, 9.6)));
+            d.mutant.queueAttack(MutantRavager.KICK);
+            h.runAtTickTime(30, () -> { need(h, d.hurt() && d.gap() > 5, "kicked to " + d.gap()); h.succeed(); });
+        });
+        for (int id : new int[]{MutantRavager.BITE, MutantRavager.GORE}) test("ravager_shield_" + (id == MutantRavager.BITE ? "bite" : "gore"), 200, h -> {
+            boolean near = id == MutantRavager.BITE;
+            MutantRavager m = h.spawn(MutantExtra.RAVAGER.get(), new Vec3(10.5, 2, 4));
+            Mob foe = sturdy(h, EntityType.HUSK, new Vec3(10.5, 2, near ? 7.4 : 13));
+            foe.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.SHIELD));
+            foe.startUsingItem(InteractionHand.MAIN_HAND);
+            foe.setYRot(180);
+            foe.setYHeadRot(180);
+            m.setTarget(foe);
+            m.queueAttack(id);
+            boolean[] was = {false};
+            h.onEachTick(() -> {
+                if (was[0] || m.attack() != MutantRavager.STUNNED) return;
+                was[0] = true;
+                need(h, foe.getHealth() == 1000, "the shield did not hold");
+                float before = m.getHealth();
+                m.hurt(h.getLevel().damageSources().magic(), 10);
+                need(h, before - m.getHealth() == 17.5F, "stunned, but lost " + (before - m.getHealth()));
+            });
+            h.succeedWhen(() -> need(h, was[0] && m.attack() == MutantRavager.ROAR, "stunned " + was[0] + ", now " + m.attack()));
+        });
+        test("ravager_rider", 60, h -> {
+            int riders = 0;
+            for (int i = 0; i < 40; i++) {
+                MutantRavager m = MutantExtra.RAVAGER.get().create(h.getLevel());
+                m.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+                ForgeEventFactory.onFinalizeSpawn(m, h.getLevel(), h.getLevel().getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.PATROL, null, null);
+                h.getLevel().addFreshEntityWithPassengers(m);
+                if (m.getFirstPassenger() instanceof net.minecraft.world.entity.monster.Pillager rider) {
+                    riders++;
+                    need(h, rider.isHolding(Items.CROSSBOW), "unarmed");
+                    m.positionRider(rider);
+                    need(h, rider.getY() > m.getY() + 2 && m.getControllingPassenger() == null, "sits at " + (rider.getY() - m.getY()));
+                    rider.discard();
+                }
+                m.discard();
+            }
+            need(h, riders > 8 && riders < 32, riders + " riders of 40");
+            h.succeed();
+        });
+        // ---- raiders
+        for (EntityType<? extends MutantMob> kin : List.of(MutantExtra.EVOKER.get(), MutantExtra.VINDICATOR.get(), MutantExtra.PILLAGER.get(), MutantExtra.RAVAGER.get())) test(kin.toShortString() + "_among_raiders", 200, h -> {
+            MutantMob m = h.spawn(kin, new BlockPos(10, 2, 10));
+            List<Mob> others = new java.util.ArrayList<>();
+            List<EntityType<? extends Mob>> kinds = List.of(EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.EVOKER, EntityType.RAVAGER, EntityType.WITCH, MutantExtra.VINDICATOR.get(), MutantExtra.PILLAGER.get(), MutantExtra.RAVAGER.get());
+            for (int i = 0; i < kinds.size(); i++) others.add(h.spawn(kinds.get(i), new BlockPos(3 + i % 4 * 4, 2, i < 4 ? 4 : 16)));
+            for (Mob e : others) {
+                need(h, m.isAlliedTo(e) && !m.canStrike(e), "strikes " + e);
+                need(h, !(e instanceof net.minecraft.world.entity.monster.AbstractIllager) || e.isAlliedTo(m), e + " is no friend");
+            }
+            others.get(0).hurt(h.getLevel().damageSources().mobAttack(m), 1); // an accident
+            h.runAtTickTime(150, () -> {
+                for (Mob e : others) need(h, e.getTarget() != m && m.getTarget() != e, e + " fights");
+                h.succeed();
+            });
+        });
+        test("vindicators_in_mansions", 40, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 6, 1, 19, 6, 19)) h.setBlock(p, Blocks.DARK_OAK_PLANKS);
+            h.runAtTickTime(10, () -> { int came = swaps(h, EntityType.VINDICATOR, MutantExtra.VINDICATOR.get(), MobSpawnType.STRUCTURE, 1000, true); need(h, came > 50 && came < 160, "came " + came + " times in 1000"); need(h, swaps(h, EntityType.VINDICATOR, MutantExtra.VINDICATOR.get(), MobSpawnType.EVENT, 200, true) == 0, "breaks raids"); h.succeed(); });
+        });
+        test("pillagers_in_patrols", 60, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            h.runAtTickTime(10, () -> {
+                int natural = swaps(h, EntityType.PILLAGER, MutantExtra.PILLAGER.get(), MobSpawnType.NATURAL, 1000, true), patrol = swaps(h, EntityType.PILLAGER, MutantExtra.PILLAGER.get(), MobSpawnType.PATROL, 1000, true), big = swaps(h, EntityType.PILLAGER, MutantExtra.RAVAGER.get(), MobSpawnType.PATROL, 1000, true);
+                need(h, natural > 15 && natural < 80 && patrol > 8 && patrol < 60 && big > 2 && big < 40, "came " + natural + ", " + patrol + " and " + big + " times in 1000");
+                need(h, swaps(h, EntityType.PILLAGER, MutantExtra.PILLAGER.get(), MobSpawnType.EVENT, 200, true) == 0, "breaks raids");
+                h.succeed();
+            });
+        });
+        test("ravagers_in_raids", 60, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            h.runAtTickTime(10, () -> {
+                need(h, swaps(h, EntityType.RAVAGER, MutantExtra.RAVAGER.get(), MobSpawnType.EVENT, 200, false) == 0, "without a raid");
+                net.minecraft.world.entity.raid.Raid raid = new net.minecraft.world.entity.raid.Raid(1, h.getLevel(), h.absolutePos(new BlockPos(10, 2, 10)));
+                int came = 0;
+                for (int i = 0; i < 200; i++) {
+                    var ravager = EntityType.RAVAGER.create(h.getLevel());
+                    raid.joinRaid(3, ravager, h.absolutePos(new BlockPos(10, 2, 10)), false);
+                    need(h, !ravager.isSpawnCancelled() && ravager.isAddedToWorld(), "the raid lost one");
+                    List<MutantRavager> mutants = h.getEntities(MutantExtra.RAVAGER.get(), new BlockPos(10, 2, 10), 14);
+                    came += mutants.size();
+                    mutants.forEach(m -> { m.getPassengers().forEach(Entity::discard); m.discard(); });
+                    raid.removeFromRaid(ravager, true);
+                    ravager.discard();
+                }
+                need(h, came > 15 && came < 75, "came " + came + " times in 200");
+                h.succeed();
+            });
+        });
+        test("axe_crossbow_and_horn_work", 160, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
+            p.setYRot(0);
+            p.setXRot(0);
+            Mob cow = sturdy(h, EntityType.COW, new Vec3(10.5, 2, 9));
+            Wolf dog = h.spawn(EntityType.WOLF, new BlockPos(10, 2, 7));
+            dog.setNoAi(true);
+            dog.tame(p);
+            Consumer<Item> use = item -> {
+                p.getCooldowns().removeCooldown(item);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+                item.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+                need(h, p.getMainHandItem().getDamageValue() == 1 && p.getCooldowns().isOnCooldown(item), item + " is free to spam");
+            };
+            Runnable reset = () -> {
+                h.getLevel().getEntitiesOfClass(Shard.class, p.getBoundingBox().inflate(30)).forEach(Entity::discard);
+                need(h, cow.getHealth() < 1000 && dog.getHealth() == dog.getMaxHealth(), p.getMainHandItem() + ": cow " + cow.getHealth() + ", dog " + dog.getHealth());
+                cow.setDeltaMovement(Vec3.ZERO);
+                cow.moveTo(h.absoluteVec(new Vec3(10.5, 2, 9)));
+                cow.setHealth(1000);
+                cow.invulnerableTime = 0;
+            };
+            Function<Integer, Boolean> flying = n -> h.getLevel().getEntitiesOfClass(Shard.class, p.getBoundingBox().inflate(4)).size() == n;
+            use.accept(MutantExtra.EXECUTIONERS_AXE.get());
+            need(h, flying.apply(3), "no hatchets");
+            need(h, p.getMainHandItem().canDisableShield(new ItemStack(Items.SHIELD), cow, p), "shields hold");
+            h.runAtTickTime(20, () -> {
+                reset.run();
+                p.getMainHandItem().getItem().hurtEnemy(p.getMainHandItem(), cow, p);
+                need(h, cow.getHealth() == 1000, "executes the healthy");
+                cow.setHealth(300);
+                p.getMainHandItem().getItem().hurtEnemy(p.getMainHandItem(), cow, p);
+                need(h, cow.getHealth() == 292, "spares the wounded");
+                use.accept(MutantExtra.SIEGE_CROSSBOW.get());
+                need(h, flying.apply(1), "no bolt");
+            });
+            h.runAtTickTime(35, () -> {
+                need(h, cow.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "not pinned");
+                reset.run();
+                use.accept(MutantExtra.RAVAGER_HORN.get());
+                need(h, flying.apply(1), "no boulder");
+            });
+            h.runAtTickTime(60, () -> {
+                reset.run();
+                p.setShiftKeyDown(true);
+                use.accept(MutantExtra.RAVAGER_HORN.get());
+                need(h, cow.getHealth() < 1000 && cow.getDeltaMovement().y > 0.5 && p.getDeltaMovement().z > 1, "no charge");
+                p.setDeltaMovement(Vec3.ZERO);
+            });
+            h.runAtTickTime(90, () -> {
+                reset.run();
+                use.accept(MutantExtra.SIEGE_CROSSBOW.get());
+                need(h, flying.apply(3), "no rockets");
+                use.accept(MutantExtra.EXECUTIONERS_AXE.get());
+                need(h, p.hasEffect(MobEffects.DAMAGE_BOOST) && p.hasEffect(MobEffects.MOVEMENT_SPEED), "too calm");
+                h.succeed();
+            });
+        });
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -1207,10 +1517,12 @@ public class MutantTests {
         mobs.put("wolf", MutantExtra.WOLF); mobs.put("chicken", MutantExtra.CHICKEN); mobs.put("sheep", MutantExtra.SHEEP);
         mobs.put("cow", MutantExtra.COW); mobs.put("bee", MutantExtra.BEE); mobs.put("rabbit", MutantExtra.RABBIT);
         mobs.put("villager", MutantExtra.VILLAGER); mobs.put("golem", MutantExtra.GOLEM); mobs.put("evoker", MutantExtra.EVOKER);
+        mobs.put("vindicator", MutantExtra.VINDICATOR); mobs.put("pillager", MutantExtra.PILLAGER); mobs.put("ravager", MutantExtra.RAVAGER);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
         trophies.putAll(Map.of("cow", MutantExtra.STAMPEDE_BELL, "bee", MutantExtra.QUEENS_STINGER, "rabbit", MutantExtra.LUCKY_PAW, "villager", MutantExtra.MASTERS_MAUL, "golem", MutantExtra.ROCKET_FIST, "evoker", MutantExtra.FANG_GRIMOIRE));
+        trophies.putAll(Map.of("vindicator", MutantExtra.EXECUTIONERS_AXE, "pillager", MutantExtra.SIEGE_CROSSBOW, "ravager", MutantExtra.RAVAGER_HORN));
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));
@@ -1338,7 +1650,7 @@ public class MutantTests {
         // ---- data
         test("spawns_in_biomes", 20, h -> {
             var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-            Map.ofEntries(Map.entry(Biomes.PLAINS, List.of("spider", "witch", "bee")), Map.entry(Biomes.MEADOW, List.of("bee")), Map.entry(Biomes.OCEAN, List.of("drowned")), Map.entry(Biomes.RIVER, List.of("drowned")), Map.entry(Biomes.SWAMP, List.of("slime", "spider")), Map.entry(Biomes.NETHER_WASTES, List.of("piglin", "ghast", "magma_cube")), Map.entry(Biomes.SOUL_SAND_VALLEY, List.of("ghast")), Map.entry(Biomes.BASALT_DELTAS, List.of("ghast", "magma_cube")), Map.entry(Biomes.SNOWY_PLAINS, List.of("stray")), Map.entry(Biomes.ICE_SPIKES, List.of("stray")), Map.entry(Biomes.WINDSWEPT_HILLS, List.of("silverfish")), Map.entry(Biomes.STONY_PEAKS, List.of("silverfish")), Map.entry(Biomes.END_HIGHLANDS, List.of("endermite")), Map.entry(Biomes.DARK_FOREST, List.of("evoker", "spider"))).forEach((biome, names) -> {
+            Map.ofEntries(Map.entry(Biomes.PLAINS, List.of("spider", "witch", "bee")), Map.entry(Biomes.MEADOW, List.of("bee")), Map.entry(Biomes.OCEAN, List.of("drowned")), Map.entry(Biomes.RIVER, List.of("drowned")), Map.entry(Biomes.SWAMP, List.of("slime", "spider")), Map.entry(Biomes.NETHER_WASTES, List.of("piglin", "ghast", "magma_cube")), Map.entry(Biomes.SOUL_SAND_VALLEY, List.of("ghast")), Map.entry(Biomes.BASALT_DELTAS, List.of("ghast", "magma_cube")), Map.entry(Biomes.SNOWY_PLAINS, List.of("stray")), Map.entry(Biomes.ICE_SPIKES, List.of("stray")), Map.entry(Biomes.WINDSWEPT_HILLS, List.of("silverfish")), Map.entry(Biomes.STONY_PEAKS, List.of("silverfish")), Map.entry(Biomes.END_HIGHLANDS, List.of("endermite")), Map.entry(Biomes.DARK_FOREST, List.of("evoker", "vindicator", "spider"))).forEach((biome, names) -> {
                 var spawns = biomes.getOrThrow(biome).getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
                 for (String n : names) need(h, spawns.stream().anyMatch(s -> s.type == mobs.get(n).get()), n + " missing in " + biome.location());
             });

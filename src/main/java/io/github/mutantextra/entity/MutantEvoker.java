@@ -7,14 +7,12 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.monster.Vex;
-import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -23,7 +21,7 @@ import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 
 /** Master of the fangs. Its totem brings it back once, angrier; pain makes it drop whoever it lifts, and leaves it dazed. */
-public class MutantEvoker extends MutantMob {
+public class MutantEvoker extends MutantRaider {
     public static final int RING = 0, LINES = 1, MAW = 2, VEXES = 3, LIFT = 4, REVIVE = 5, DAZED = 6;
     private static final float FANG_DAMAGE = 7, MAW_DAMAGE = 14, BREAK_SPELL = 12;
 
@@ -42,9 +40,6 @@ public class MutantEvoker extends MutantMob {
 
     @Override
     protected double preferredGap() { return 6; }
-
-    @Override
-    public boolean isAlliedTo(Entity e) { return e instanceof Raider || e instanceof Vex || super.isAlliedTo(e); }
 
     @Override
     protected boolean canStart(int id, LivingEntity target) { return id != VEXES || getHealth() < getMaxHealth() * 0.8F; }

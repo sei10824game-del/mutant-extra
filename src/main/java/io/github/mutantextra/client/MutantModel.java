@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantPillager;
+import io.github.mutantextra.entity.MutantVindicator;
 import io.github.mutantextra.entity.MutantEvoker;
 import io.github.mutantextra.entity.MutantGolem;
 import io.github.mutantextra.entity.MutantGhast;
@@ -419,6 +421,40 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         if (rising) return;
         m.part("totem").y += Mth.sin(age * 0.09F) * 1.2F;
         m.part("totem").yRot += age * 0.05F;
+    }
+
+    static void vindicator(MutantModel<?> m, MutantVindicator mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, mob.isDoorless() ? 0.5F : 0.62F);
+        m.part("door").visible = !mob.isDoorless();
+        m.part("door").zRot += Mth.cos(swing * 0.62F) * 0.07F * amount;
+        if (mob.isDoorless()) m.part("belly").xRot += 0.12F * amount; // nothing in the way any more, it runs bent over
+        for (int i = 0; i < 3; i++) m.part("spare" + i).zRot += Mth.sin(swing * 0.62F + i) * 0.05F * amount;
+    }
+
+    static void pillager(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.6F);
+        float step = Mth.cos(swing * 0.6F);
+        m.part("bolt").visible = mob.attack() != MutantPillager.RELOAD && mob.attack() != MutantPillager.JAMMED;
+        m.part("bow").xRot -= step * 0.15F * amount;
+        m.part("coat").xRot += 0.35F * amount + Mth.sin(age * 0.06F) * 0.03F;
+        m.part("cloth").xRot += 0.4F * amount + Mth.sin(age * 0.08F) * 0.05F;
+        m.part("cloth").zRot += Mth.sin(age * 0.05F) * 0.04F;
+        m.part("quiver").zRot += step * 0.08F * amount;
+    }
+
+    static void ravager(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.42F);
+        float breath = Mth.sin(age * 0.07F);
+        m.part("chest").xRot += breath * 0.01F;
+        m.part("neck").xRot += breath * 0.03F + Mth.sin(swing * 0.42F) * 0.06F * amount;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.08F;
+        m.part("ring").xRot += Mth.cos(swing * 0.42F) * 0.4F * amount;
+        m.part("tail1").yRot += Mth.sin(age * 0.09F) * 0.22F;
+        m.part("tail2").yRot += Mth.sin(age * 0.09F - 0.8F) * 0.3F;
+        for (int s = -1; s <= 1; s += 2) {
+            m.part(s < 0 ? "flag_r" : "flag_l").xRot += 0.4F * amount + Mth.sin(age * 0.09F + s) * 0.08F;
+            m.part(s < 0 ? "ear_r" : "ear_l").zRot += Math.max(0, Mth.sin(age * 0.13F + s * 2)) * 0.25F * s;
+        }
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }
