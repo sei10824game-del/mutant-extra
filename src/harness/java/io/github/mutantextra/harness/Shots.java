@@ -1,5 +1,7 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantPufferfish;
+import io.github.mutantextra.entity.MutantTurtle;
 import io.github.mutantextra.entity.MutantVindicator;
 import io.github.mutantextra.entity.MutantPillager;
 import io.github.mutantextra.entity.MutantRavager;
@@ -542,6 +544,13 @@ public class Shots {
         show("goat", MutantExtra.GOAT.get(), false, "butt 3 8 12", "ram 10 10 20 30", "leap 9 10 22 40", "scream 7 16 28", "stunned 7 24");
         show("panda", MutantExtra.PANDA.get(), false, "staff 4 10 22", "roll 9 14 20 28", "throw 10 14 22", "sneeze 5 15 19", "eat 7 24 40", "dizzy 7 24");
         show("fox", MutantExtra.FOX.get(), false, "bite 3 7 15", "pounce 9 9 18 26", "foxfire 11 20 32 44", "steal 8 6 14", "vanish 9 6 14", "stuck 6 24");
+        show("squid", MutantExtra.SQUID.get(), true, "slap 3.5 7 10 20", "ink 5 12 20", "grab 7 14 30 60", "bombs 10 12 24 36", "jet 10 14 20 26", "stunned 7 24");
+        show("glow_squid", MutantExtra.GLOW_SQUID.get(), true, "tendrils 3 9 18", "flash 7 14 16", "lure 10 20 50", "orbs 11 16 30 44", "blackout 7 24");
+        show("dolphin", MutantExtra.DOLPHIN.get(), true, "snap 2.6 5 8", "leap 10 12 20 28", "sonar 10 12 21", "tail 3 7 11", "play 9 20 40");
+        show("pufferfish", MutantExtra.PUFFERFISH.get(), true, "bite 2.4 6 9", "puff 4 6 10 16", "bounce 7 10 16 30", "volley 10 14 24", "fizzle 6 10 40");
+        show("turtle", MutantExtra.TURTLE.get(), false, "chomp 3.4 7 11", "spin 9 12 20 30", "jet 8 16 30", "scutes 11 14 20 28", "shell 5 20 61", "flipped 7 24");
+        if (wants("pufferfish")) scene("pufferfish_stranded", MutantExtra.PUFFERFISH.get(), MutantPufferfish.FIZZLE, 6, false, 6, 44);
+        if (wants("swimming")) scene("turtle_swimming", MutantExtra.TURTLE.get(), MutantTurtle.CHOMP, 9, true, 30, 40);
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -639,6 +648,13 @@ public class Shots {
             held(MutantExtra.ECHO_HORN.get(), "horn");
             held(MutantExtra.BAMBOO_STAFF.get(), "staff");
             held(MutantExtra.FOXFIRE_TAIL.get(), "tail");
+        }
+        if (wants("items") || wants("items3")) {
+            held(MutantExtra.KRAKEN_INK.get(), "sac");
+            held(MutantExtra.ABYSS_LANTERN.get(), "lantern");
+            held(MutantExtra.SONAR_FIN.get(), "fin");
+            held(MutantExtra.PUFFER_MACE.get(), "mace");
+            held(MutantExtra.TIDEWORN_SHELL.get(), "shell");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

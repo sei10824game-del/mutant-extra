@@ -1,5 +1,11 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantSwimmer;
+import io.github.mutantextra.entity.MutantTurtle;
+import io.github.mutantextra.entity.MutantPufferfish;
+import io.github.mutantextra.entity.MutantDolphin;
+import io.github.mutantextra.entity.MutantGlowSquid;
+import io.github.mutantextra.entity.MutantSquid;
 import io.github.mutantextra.entity.MutantFox;
 import io.github.mutantextra.entity.MutantPanda;
 import io.github.mutantextra.entity.MutantGoat;
@@ -137,6 +143,11 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantGoat>> GOAT = mutant("mutant_goat", MutantGoat::new, 1.7F, 2.7F, 0xD4CEC0, 0x6A5C4C);
     public static final RegistryObject<EntityType<MutantPanda>> PANDA = mutant("mutant_panda", MutantPanda::new, 2, 3.1F, 0xF0ECE2, 0x1A191E);
     public static final RegistryObject<EntityType<MutantFox>> FOX = mutant("mutant_fox", MutantFox::new, 1.5F, 1.9F, 0xD8742A, 0x5ACCF8);
+    public static final RegistryObject<EntityType<MutantSquid>> SQUID = mutant("mutant_squid", MutantSquid::new, 2.2F, 3.4F, 0x1E2A4C, 0x9A86A0);
+    public static final RegistryObject<EntityType<MutantGlowSquid>> GLOW_SQUID = mutant("mutant_glow_squid", MutantGlowSquid::new, 1.9F, 3.2F, 0x12545A, 0x7AFFE8);
+    public static final RegistryObject<EntityType<MutantDolphin>> DOLPHIN = mutant("mutant_dolphin", MutantDolphin::new, 1.9F, 1.5F, 0x567C98, 0xC04A4E);
+    public static final RegistryObject<EntityType<MutantPufferfish>> PUFFERFISH = mutant("mutant_pufferfish", MutantPufferfish::new, 2.4F, 2.5F, 0xF0B42E, 0xF4E6B8);
+    public static final RegistryObject<EntityType<MutantTurtle>> TURTLE = mutant("mutant_turtle", MutantTurtle::new, 2.7F, 1.9F, 0x447838, 0x9C944C);
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -169,6 +180,10 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> ICE_BOULDER = projectile("ice_boulder", Shard::new, 0.8F, 0.8F);
     public static final RegistryObject<EntityType<Shard>> BAMBOO_JAVELIN = projectile("bamboo_javelin", Shard::new, 0.4F, 0.4F);
     public static final RegistryObject<EntityType<Shard>> FOXFIRE = projectile("foxfire", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> INK_BOMB = projectile("ink_bomb", Shard::new, 0.6F, 0.6F);
+    public static final RegistryObject<EntityType<Shard>> GLOW_ORB = projectile("glow_orb", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> PUFFER_SPINE = projectile("puffer_spine", Shard::new, 0.3F, 0.3F);
+    public static final RegistryObject<EntityType<Shard>> THROWN_SCUTE = projectile("thrown_scute", Shard::new, 0.5F, 0.4F);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -205,6 +220,11 @@ public class MutantExtra {
     public static final RegistryObject<Item> ECHO_HORN = ITEMS.register("echo_horn", Relics::echoHorn);
     public static final RegistryObject<Item> BAMBOO_STAFF = ITEMS.register("bamboo_staff", Relics::bambooStaff);
     public static final RegistryObject<Item> FOXFIRE_TAIL = ITEMS.register("foxfire_tail", Relics::foxfireTail);
+    public static final RegistryObject<Item> KRAKEN_INK = ITEMS.register("kraken_ink", Relics::krakenInk);
+    public static final RegistryObject<Item> ABYSS_LANTERN = ITEMS.register("abyss_lantern", Relics::abyssLantern);
+    public static final RegistryObject<Item> SONAR_FIN = ITEMS.register("sonar_fin", Relics::sonarFin);
+    public static final RegistryObject<Item> PUFFER_MACE = ITEMS.register("puffer_mace", Relics::pufferMace);
+    public static final RegistryObject<Item> TIDEWORN_SHELL = ITEMS.register("tideworn_shell", Relics::tidewornShell);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -284,6 +304,11 @@ public class MutantExtra {
         event.put(GOAT.get(), MutantGoat.attributes().build());
         event.put(PANDA.get(), MutantPanda.attributes().build());
         event.put(FOX.get(), MutantFox.attributes().build());
+        event.put(SQUID.get(), MutantSquid.attributes().build());
+        event.put(GLOW_SQUID.get(), MutantGlowSquid.attributes().build());
+        event.put(DOLPHIN.get(), MutantDolphin.attributes().build());
+        event.put(PUFFERFISH.get(), MutantPufferfish.attributes().build());
+        event.put(TURTLE.get(), MutantTurtle.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -345,6 +370,7 @@ public class MutantExtra {
             entry(EntityType.SHEEP, new Swap(SHEEP, 75, WILD)), entry(EntityType.COW, new Swap(COW, 75, WILD)), entry(EntityType.RABBIT, new Swap(RABBIT, 20, WILD)),
             entry(EntityType.VILLAGER, new Swap(VILLAGER, 40, BUILT)), entry(EntityType.IRON_GOLEM, new Swap(GOLEM, 8, BUILT)), entry(EntityType.EVOKER, new Swap(EVOKER, 4, BUILT)), entry(EntityType.VINDICATOR, new Swap(VINDICATOR, 10, BUILT)),
             entry(EntityType.POLAR_BEAR, new Swap(POLAR_BEAR, 20, WILD)), entry(EntityType.GOAT, new Swap(GOAT, 30, WILD)), entry(EntityType.PANDA, new Swap(PANDA, 12, WILD)), entry(EntityType.FOX, new Swap(FOX, 20, WILD)),
+            entry(EntityType.SQUID, new Swap(SQUID, 60, WILD)), entry(EntityType.GLOW_SQUID, new Swap(GLOW_SQUID, 50, WILD)), entry(EntityType.DOLPHIN, new Swap(DOLPHIN, 40, WILD)), entry(EntityType.PUFFERFISH, new Swap(PUFFERFISH, 40, WILD)), entry(EntityType.TURTLE, new Swap(TURTLE, 20, WILD)),
             entry(EntityType.PIGLIN_BRUTE, new Swap(PIGLIN_BRUTE, 4, BUILT)), entry(EntityType.PILLAGER, new Swap(PILLAGER, 25, ROAMING)), entry(EntityType.RAVAGER, new Swap(RAVAGER, 5, RAID)));
 
     private static void swapSpawn(MobSpawnEvent.FinalizeSpawn event) {
@@ -365,7 +391,7 @@ public class MutantExtra {
                 x = Mth.clamp(x, (pos.getX() & ~15) + 1, (pos.getX() & ~15) + 14);
                 z = Mth.clamp(z, (pos.getZ() & ~15) + 1, (pos.getZ() & ~15) + 14);
             }
-            boolean swims = mutant instanceof MutantGuardian, indoors = swap.when == BUILT && !(mutant instanceof MutantAnimal);
+            boolean swims = mutant instanceof MutantGuardian || mutant instanceof MutantSwimmer swimmer && !swimmer.walks(), indoors = swap.when == BUILT && !(mutant instanceof MutantAnimal);
             BlockPos at = new BlockPos(x, swims ? pos.getY() + random.nextInt(5) - 2 : indoors ? pos.getY() + (i < 24 ? 0 : random.nextInt(8) - 3) : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             for (int down = 0; indoors && down < 5 && level.getBlockState(at.below()).isAir(); down++) at = at.below(); // ruins have few level floors
             mutant.moveTo(at, event.getEntity().getYRot(), 0);

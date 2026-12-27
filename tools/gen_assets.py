@@ -214,6 +214,23 @@ def items():
     sprite('foxfire_tail', [
         (lambda a, b, x, y: (a > 4) & (a < 31) & (np.abs(b - wag(a)) < 2.4 + np.sin((a - 4) / 27 * 3.1) * 4.4), '8a3a10 b4541a d8742a ee9444 fab468', lambda a, b, x, y: np.sin(a * 1.1 + b) * .1), (lambda a, b, x, y: (a > 27 + np.round(b) % 3) & (a < 37) & (np.abs(b - wag(a)) < 5 - (a - 27) * .3), 'b0a090 cec2b2 e8e0d2 fbf7ee', flat()),
         (lambda a, b, x, y: np.hypot(a - 38, b - wag(38)) < 3.4 - np.abs(b - wag(38)) * .3, '1a6ab8 2a9ae0 5accf8 a8f0ff f0ffff', lambda a, b, x, y: .25 - np.hypot(a - 38, b - wag(38)) * .12), (bar(2, 6, -2.2, 2.2), '6a1410 9a221a c83c2a e85a40', across(.1))], 41)
+    blob = lambda ca, cb, ra, rb: lambda a, b, x, y: ((a - ca) / ra) ** 2 + ((b - cb) / rb) ** 2 <= 1
+    sprite('kraken_ink', [
+        (blob(20, 0, 11.5, 9.5), '141c34 1e2a4c 2c3c66 3e5080 52669a', flat()), (blob(17, -3, 4, 3), '46588c 5a6ea6 7a8cc0', flat(.1)), *((lambda a, b, x, y, q=q: (a > 28) & (a < 41 - abs(q)) & (np.abs(b - q * 3.2 - np.sin(a * .6 + q) * 1.2) < 1.5 - (a - 28) * .05), '5a4a62 7a6680 9a86a0 b8a6bc', flat()) for q in (-2, -.7, .7, 2)),
+        (bar(5, 10, -3, 3), '5a4a62 7a6680 9a86a0 b8a6bc', across(.08)), (bar(2, 6, -4, 4), '06070c 10121c 1c2032 2c324c', flat())], 42)
+    sprite('abyss_lantern', [
+        (lambda a, b, x, y: (a > 26) & (a < 42) & (np.abs(np.hypot(a - 32, b) - 7) < 1.1) & (a > 30), brass, flat()), (bar(9, 30, -6.5, 6.5), '0a3a40 12545a 1c7276 2c9492', across(.04)), (bar(12, 27, -4.6, 4.6), '2ac8b0 5ae8d0 a8fff0 f0fffc', lambda a, b, x, y: .35 - np.hypot(a - 19, b) * .08),
+        *((bar(12, 27, q - .5, q + .5), brass, flat()) for q in (-4.8, 0, 4.8)), (bar(6, 10, -7.5, 7.5), brass, across(.05)), (bar(28, 32, -5, 5), brass, across(.06))], 43)
+    sprite('sonar_fin', [
+        (bar(1, 16, -1.5, 1.5), wood, across(.12)), (lambda a, b, x, y: (a > 13) & (a < 42) & (b < 4.5) & (b > -10 + (a - 13) * .36 + np.where(np.abs(a - 26) < 1.6, 2.4, 0)), '2e4458 40607a 567c98 7298b2 90b4ca', across(.05)),
+        *((lambda a, b, x, y, r=r: (np.abs(np.hypot(a - 14, b - 3) - r) < .8) & (a > 15) & (b < 3.6) & (b > -8 + (a - 13) * .36), '1a90b8 3ac0e0 8af0ff e0ffff', flat(.15)) for r in (8, 13, 18)), (bar(12, 15, -4, 5), brass, across(.05))], 44)
+    pok = [(33 + 9.5 * math.cos(k * math.pi / 5), -1 + 9.5 * math.sin(k * math.pi / 5)) for k in range(10)]
+    sprite('puffer_mace', [
+        (bar(1, 26, -1.5, 1.5), wood, across(.12)), *((lambda a, b, x, y, q=q: np.hypot(a - q[0], b - q[1]) < 1.7, '9a7a3a cab070 f4e6b8', flat(.1)) for q in pok), (blob(33, -1, 8, 8), 'a86a10 d08e1c f0b42e ffd24a ffe88a', lambda a, b, x, y: (a - 33) * .02 - b * .02),
+        (blob(33, -1, 1.6, 1.6), '1a1408', flat()), (lambda a, b, x, y: (np.abs(np.hypot(a - 33, b + 1) - 2.4) < .8), 'fff8e0', flat(.2)), (bar(22, 26, -2.4, 2.4), brass, across(.08))], 45)
+    sprite('tideworn_shell', [
+        (blob(22, 0, 17, 13), '2a2a14 42401e 5e5a2a 7c7638 9c944c', flat()), (blob(22, 0, 14, 10.4), '1e3a1a 2e5626 447838 5e9a4c 82bc68', flat()),
+        (lambda a, b, x, y: (blob(22, 0, 14, 10.4)(a, b, x, y)) & ((np.abs(np.abs(a - 22) - 5) < .8) | (np.abs(np.abs(b) - 3.6) < .7) & (np.abs(a - 22) < 13)), '16301a 22442a', flat()), (blob(27, -6, 4, 3), '16380e 245618 367a26 50a03a', flat())], 46)
 
 # ---- data ----------------------------------------------------------------------------------------------------------
 MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
@@ -248,6 +265,11 @@ MOBS = {  # vanilla parent, trophy, extra drops, name en/ja
     'goat': ('echo_horn', [('mutton', 3, 8), ('white_wool', 2, 6)], 'Mutant Goat', 'ミュータントヤギ'),
     'panda': ('bamboo_staff', [('bamboo', 8, 20), ('slime_ball', 1, 4)], 'Mutant Panda', 'ミュータントパンダ'),
     'fox': ('foxfire_tail', [('sweet_berries', 4, 12), ('rabbit_hide', 1, 4), ('emerald', 0, 2)], 'Mutant Fox', 'ミュータントキツネ'),
+    'squid': ('kraken_ink', [('ink_sac', 6, 14), ('nautilus_shell', 0, 1)], 'Mutant Squid', 'ミュータントイカ'),
+    'glow_squid': ('abyss_lantern', [('glow_ink_sac', 6, 14), ('prismarine_crystals', 2, 6)], 'Mutant Glow Squid', 'ミュータントヒカリイカ'),
+    'dolphin': ('sonar_fin', [('cod', 4, 10), ('nautilus_shell', 0, 1)], 'Mutant Dolphin', 'ミュータントイルカ'),
+    'pufferfish': ('puffer_mace', [('pufferfish', 4, 10), ('bone_meal', 2, 8)], 'Mutant Pufferfish', 'ミュータントフグ'),
+    'turtle': ('tideworn_shell', [('seagrass', 6, 14), ('scute', 2, 5)], 'Mutant Turtle', 'ミュータントカメ'),
 }
 SPAWNS = {  # guardians and most animals have no biomes: MutantExtra.swapSpawn puts them among their kind
     'bee': (['minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:flower_forest', 'minecraft:meadow', 'minecraft:cherry_grove'], 5),
@@ -284,8 +306,8 @@ def data():
             write(D / ID / f'forge/biome_modifier/{full}_river.json', {'type': 'forge:add_spawns', 'biomes': '#minecraft:is_river', 'spawners': {'type': f'{ID}:{full}', 'weight': 10, 'minCount': 1, 'maxCount': 1}})
         write(D / 'mutantmore/mutation_type' / f'{ID}_{full}.json', {'entityType': f'minecraft:{mob}', 'resultEntityType': f'{ID}:{full}', 'screenShake': {'amount': .05, 'duration': 26, 'range': 25}, 'requiredMods': [ID]})
         write(A / f'models/item/{full}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
-    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye', 'gale_wing', 'thunder_horn', 'stampede_bell', 'foxfire_tail', 'echo_horn', 'fang_grimoire'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
-    for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55), ('stonegnawer', 1.3), ('rift_scythe', 1.6), ('volcanic_gauntlet', 1), ('alpha_fang', 1.1), ('queens_stinger', 1.2), ('lucky_paw', 1.1), ('masters_maul', 1.7), ('rocket_fist', 1), ('executioners_axe', 1.75), ('ravager_horn', 1.3), ('cursed_falchion', 1.6), ('bastion_flail', 1.6), ('rotten_tusk', 1.2), ('lava_stilt', 1.5), ('glacier_paw', 1.2), ('bamboo_staff', 1.8), ('siege_crossbow', 1.2)):
+    for item in ('web_slinger', 'slime_core', 'witch_flask', 'wailing_heart', 'abyssal_eye', 'gale_wing', 'thunder_horn', 'stampede_bell', 'tideworn_shell', 'abyss_lantern', 'kraken_ink', 'foxfire_tail', 'echo_horn', 'fang_grimoire'): write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ID}:item/{item}'}})
+    for item, s in (('drowned_anchor', 1.7), ('gilded_cleaver', 1.55), ('stonegnawer', 1.3), ('rift_scythe', 1.6), ('volcanic_gauntlet', 1), ('alpha_fang', 1.1), ('queens_stinger', 1.2), ('lucky_paw', 1.1), ('masters_maul', 1.7), ('rocket_fist', 1), ('executioners_axe', 1.75), ('ravager_horn', 1.3), ('cursed_falchion', 1.6), ('bastion_flail', 1.6), ('rotten_tusk', 1.2), ('lava_stilt', 1.5), ('glacier_paw', 1.2), ('bamboo_staff', 1.8), ('sonar_fin', 1.3), ('puffer_mace', 1.5), ('siege_crossbow', 1.2)):
         y, fy, fs = (1.5, 2.2, .6) if item in ('volcanic_gauntlet', 'rocket_fist') else (9, 4.2, .85)  # worn over the fist instead of held by a handle
         hold = lambda ry, z, sc, t: {'rotation': [0, ry, z], 'translation': t, 'scale': [sc, sc, sc]}
         write(A / f'models/item/{item}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{ID}:item/{item}'}, 'display': {
@@ -308,7 +330,7 @@ def data():
                       ('spine', 'Guardian Spine', 'ガーディアンの棘'), ('scalding_tear', 'Scalding Tear', '煮えたぎる涙'), ('ice_spike', 'Ice Spike', '氷柱'),
                       ('magma_spike', 'Magma Spike', '溶岩の棘'), ('rift_spike', 'Rift Spike', '裂け目の棘'), ('scale', 'Stone Scale', '石の鱗'), ('rift_orb', 'Rift Orb', '裂け目の宝珠'), ('magma_bomb', 'Magma Bomb', '溶岩弾'), ('volatile_egg', 'Volatile Egg', '爆裂卵'), ('quill', 'Quill', '羽根矢'), ('charged_wool', 'Charged Wool', '帯電した羊毛'), ('stinger', 'Stinger', '毒針'), ('honey_glob', 'Honey Glob', '蜂蜜の塊'), ('carrot_dart', 'Carrot Dart', 'ニンジンの槍'), ('stampeding_cow', 'Stampeding Cow', '暴走する牛'),
                       ('emerald_shard', 'Emerald Shard', 'エメラルドの欠片'), ('thrown_anvil', 'Thrown Anvil', '投げられた金床'), ('fangs', 'Spectral Fangs', '呪いの牙'), ('maw', 'Great Maw', '大顎'), ('iron_fist', 'Iron Fist', '鉄の拳'),
-                      ('thrown_hatchet', 'Thrown Hatchet', '投げ斧'), ('ballista_bolt', 'Ballista Bolt', '攻城矢'), ('quarrel', 'Quarrel', '太矢'), ('siege_rocket', 'Siege Rocket', '攻城ロケット'), ('flail_ball', 'Flail Ball', '鎖鉄球'), ('blackstone_spike', 'Blackstone Spike', 'ブラックストーンの棘'), ('lava_glob', 'Lava Glob', '溶岩の塊'), ('ice_boulder', 'Ice Boulder', '氷塊'), ('bamboo_javelin', 'Bamboo Javelin', '竹槍'), ('foxfire', 'Foxfire', '狐火'), ('boulder', 'Boulder', '岩塊')):
+                      ('thrown_hatchet', 'Thrown Hatchet', '投げ斧'), ('ballista_bolt', 'Ballista Bolt', '攻城矢'), ('quarrel', 'Quarrel', '太矢'), ('siege_rocket', 'Siege Rocket', '攻城ロケット'), ('flail_ball', 'Flail Ball', '鎖鉄球'), ('blackstone_spike', 'Blackstone Spike', 'ブラックストーンの棘'), ('lava_glob', 'Lava Glob', '溶岩の塊'), ('ice_boulder', 'Ice Boulder', '氷塊'), ('bamboo_javelin', 'Bamboo Javelin', '竹槍'), ('foxfire', 'Foxfire', '狐火'), ('ink_bomb', 'Ink Bomb', '墨の塊'), ('glow_orb', 'Glow Orb', '深海の光球'), ('puffer_spine', 'Puffer Spine', 'フグの毒針'), ('thrown_scute', 'Thrown Scute', '飛ぶ甲羅片'), ('boulder', 'Boulder', '岩塊')):
         en[f'entity.{ID}.{key}'], ja[f'entity.{ID}.{key}'] = e, j
     for key, e, j, et, jt in (
         ('web_slinger', 'Web Slinger', 'ウェブスリンガー', 'Use: reel yourself to a block or a mob to you. Sneak: sticky trap', '使用: ブロックへ飛ぶ/モブを引き寄せる　スニーク: 粘着トラップ'),
@@ -338,6 +360,11 @@ def data():
         ('echo_horn', 'Echo Horn', '木霊の大角', 'Use: a scream that hurls everybody in front of you away. Sneak: a leap over ten blocks high', '使用: 絶叫で前方の敵を吹き飛ばす\u3000スニーク: 約10ブロックの大跳躍'),
         ('bamboo_staff', 'Bamboo Staff', '竹林の大棍', 'Use: throw three javelins. Sneak: a bite of bamboo that heals and feeds', '使用: 竹槍を3本投げる\u3000スニーク: 竹をかじって体力と空腹を回復'),
         ('foxfire_tail', 'Foxfire Tail', '狐火の尾', 'Use: five wisps that find their way. Sneak: vanish for a while, and nobody remembers you', '使用: 敵を追う狐火を5つ放つ\u3000スニーク: しばらく姿を消し、狙いも外す'),
+        ('kraken_ink', 'Kraken Ink Sac', '海魔の墨袋', 'Use: three bombs of ink that blind. Sneak: arms reach out and drag everybody around to you', '使用: 目をくらます墨の塊を3つ投げる\u3000スニーク: 触腕で周囲の敵を引き寄せる'),
+        ('abyss_lantern', 'Abyss Lantern', '深海の灯籠', 'Use: four lights that find their way. Sneak: a flash that weakens and confuses, and you see in the dark', '使用: 敵を追う光球を4つ放つ\u3000スニーク: 閃光で周囲を弱らせ、自分は暗視を得る'),
+        ('sonar_fin', 'Sonar Fin', '音波の背びれ', 'Use: a beam of sound through everything. Sneak: a minute of swimming like a dolphin', '使用: すべてを貫く音波\u3000スニーク: 1分間、水中呼吸とイルカの好意'),
+        ('puffer_mace', 'Puffer Mace', '河豚の刺球', 'Use: it blows up and poisons everybody around. Sneak: a ring of poisoned spines', '使用: 膨らんで周囲を毒と衝撃で吹き飛ばす\u3000スニーク: 毒針を全方位に飛ばす'),
+        ('tideworn_shell', 'Tideworn Shell', '海亀の古甲羅', 'Use: spin right through everybody ahead. Sneak: withdraw, and hardly anything hurts', '使用: 回転しながら前方へ突っ込む\u3000スニーク: 閉じこもり、5秒間ほとんどのダメージを防ぐ'),
         ('fang_grimoire', 'Fang Grimoire', '牙の魔導書', 'Use: three lines of fangs. Sneak: a great maw under whatever you look at', '使用: 地を走る牙を3列放つ　スニーク: 見ている場所に大顎を呼び出し、噛みついて足止めする'),
         ('executioners_axe', "Executioner's Axe", '処刑人の大斧', 'Finishes off the wounded, breaks shields. Use: three hatchets. Sneak: strength and speed for ten seconds', '弱った敵(体力35%未満)に追加ダメージ、盾を崩す　使用: 投げ斧を3本　スニーク: 10秒間攻撃力と移動速度を上げる'),
         ('siege_crossbow', 'Siege Crossbow', '攻城弩', 'Use: a heavy bolt that nails its victim to the spot. Sneak: three rockets', '使用: 当たった敵を釘付けにする重い矢　スニーク: 炸裂するロケットを3発'),

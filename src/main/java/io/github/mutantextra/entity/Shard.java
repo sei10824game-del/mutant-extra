@@ -51,6 +51,10 @@ public class Shard extends Projectile {
             }),
             BAMBOO_JAVELIN = new Kind(7, 0.02, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BAMBOO_BREAK, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2))),
             FOXFIRE = new Kind(5, 0, 90, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.SOUL_FIRE_FLAME, SoundEvents.FIRE_EXTINGUISH, (s, e) -> e.setSecondsOnFire(4)),
+            INK_BOMB = new Kind(5, LOB_GRAVITY, 120, ParticleTypes.SQUID_INK, ParticleTypes.SQUID_INK, SoundEvents.SLIME_ATTACK, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100))),
+            GLOW_ORB = new Kind(4, 0, 100, ParticleTypes.GLOW, ParticleTypes.GLOW, SoundEvents.AMETHYST_BLOCK_HIT, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100))),
+            PUFFER_SPINE = new Kind(4, 0.01, 50, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.PUFFER_FISH_STING, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1))),
+            THROWN_SCUTE = new Kind(6, 0.012, 50, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.SHIELD_BLOCK),
             STINGER = new Kind(4, 0.01, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BEE_STING), CARROT = new Kind(6, 0.03, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.CROP_BREAK), FEATHER = new Kind(5, 0.01, 30, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.WOOL_HIT);
 
     @Nullable
@@ -63,7 +67,7 @@ public class Shard extends Projectile {
         setOwner(owner);
     }
 
-    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.FOXFIRE.get(), FOXFIRE), entry(MutantExtra.BAMBOO_JAVELIN.get(), BAMBOO_JAVELIN), entry(MutantExtra.ICE_BOULDER.get(), ICE_BOULDER), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
+    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.THROWN_SCUTE.get(), THROWN_SCUTE), entry(MutantExtra.PUFFER_SPINE.get(), PUFFER_SPINE), entry(MutantExtra.GLOW_ORB.get(), GLOW_ORB), entry(MutantExtra.INK_BOMB.get(), INK_BOMB), entry(MutantExtra.FOXFIRE.get(), FOXFIRE), entry(MutantExtra.BAMBOO_JAVELIN.get(), BAMBOO_JAVELIN), entry(MutantExtra.ICE_BOULDER.get(), ICE_BOULDER), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
             entry(MutantExtra.MAGMA_BOMB.get(), BOMB), entry(MutantExtra.EGG.get(), EGG), entry(MutantExtra.WOOL_BALL.get(), WOOL), entry(MutantExtra.FEATHER.get(), FEATHER), entry(MutantExtra.HONEY.get(), HONEY), entry(MutantExtra.STINGER.get(), STINGER), entry(MutantExtra.CARROT.get(), CARROT));
 
     private Kind kind() { return KINDS.get(getType()); }

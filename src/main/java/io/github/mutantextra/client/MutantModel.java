@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantPufferfish;
+import io.github.mutantextra.entity.MutantSwimmer;
 import io.github.mutantextra.entity.MutantFox;
 import io.github.mutantextra.entity.MutantGoat;
 import io.github.mutantextra.entity.MutantPolarBear;
@@ -554,6 +556,92 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         }
         m.part("ear_r").zRot += Math.max(0, Mth.sin(age * 0.05F) - 0.9F) * 3;
         m.part("ear_l").zRot -= Math.max(0, Mth.sin(age * 0.04F + 2) - 0.9F) * 3;
+    }
+
+    /** Noses up and down with the way it swims. */
+    private static float dive(MutantMob mob) { return Mth.clamp((float) -mob.getDeltaMovement().y * 1.8F, -0.6F, 0.6F); }
+
+    /** The arms of a squid open and close with every stroke. */
+    private static void arms(MutantModel<?> m, float age, float amount, float reach) {
+        float stroke = Mth.sin(age * (0.09F + 0.1F * amount));
+        for (int i = 0; i < 8; i++) {
+            float wave = Mth.sin(age * 0.09F + i * 0.8F);
+            m.part("armt" + i).xRot -= (0.12F + stroke * 0.18F) * reach;
+            m.part("armt" + i).zRot += wave * 0.07F;
+            m.part("armb" + i).xRot += stroke * 0.2F * reach + wave * 0.08F;
+            m.part("armc" + i).xRot += Mth.sin(age * 0.09F + i * 0.8F - 0.8F) * 0.22F;
+        }
+        m.part("trunk").y += stroke * 1.5F;
+        m.part("mantle").xScale *= 1 - stroke * 0.03F;
+        m.part("mantle").zScale *= 1 - stroke * 0.03F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fin_r" : "fin_l").zRot += Mth.sin(age * 0.18F) * 0.2F * s;
+    }
+
+    static void squid(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        arms(m, age, amount, 1);
+        m.part("trunk").xRot += 0.35F * amount + dive(mob) * 0.5F;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("feeler" + side).xRot += Mth.sin(age * 0.06F + s) * 0.15F;
+            m.part("feelerb" + side).xRot += Mth.sin(age * 0.06F + s - 0.7F) * 0.2F;
+            m.part("club" + side).xRot += Mth.sin(age * 0.06F + s - 1.4F) * 0.25F;
+        }
+    }
+
+    static void glowSquid(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        arms(m, age, amount, 0.8F);
+        float stroke = Mth.sin(age * (0.09F + 0.1F * amount));
+        m.part("trunk").xRot += 0.3F * amount + dive(mob) * 0.5F;
+        for (int i = 0; i < 8; i++) m.part("cloak" + i).xRot -= (0.1F + stroke * 0.16F) * 0.8F;
+        m.part("lure").xRot += Mth.sin(age * 0.05F) * 0.1F;
+        m.part("lure").zRot += Mth.sin(age * 0.04F) * 0.12F;
+        m.part("lure2").xRot += Mth.sin(age * 0.05F - 0.8F) * 0.15F;
+        pulse(m.part("lamp"), mob.glows() ? 1 + Mth.sin(age * 0.12F) * 0.08F : 0.7F);
+    }
+
+    static void dolphin(MutantModel<?> m, MutantSwimmer mob, float swing, float amount, float age) {
+        float beat = Mth.sin(age * (0.14F + 0.2F * amount)), reach = 0.12F + 0.3F * amount;
+        m.part("trunk").xRot += dive(mob) - beat * reach * 0.2F;
+        m.part("trunk").y += beat * 0.8F;
+        m.part("tail1").xRot += beat * reach;
+        m.part("tail2").xRot += Mth.sin(age * (0.14F + 0.2F * amount) - 0.7F) * reach * 1.2F;
+        m.part("fluke").xRot += Mth.sin(age * (0.14F + 0.2F * amount) - 1.4F) * reach * 1.4F;
+        m.part("head").xRot += beat * reach * 0.3F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fin_r" : "fin_l").zRot += Mth.sin(age * 0.1F) * 0.12F * s;
+        if (mob.isStranded() && mob.isAlive()) m.part("trunk").zRot += 0.5F;
+    }
+
+    static void pufferfish(MutantModel<?> m, MutantPufferfish mob, float swing, float amount, float age) {
+        float size = Mth.lerp(Mth.frac(age), mob.sizeO, mob.size), beat = Mth.sin(age * (0.3F + 0.3F * amount));
+        m.part("trunk").y += (1 - size) * 9 + Mth.sin(age * 0.08F) * 1.2F;
+        m.part("trunk").xRot += dive(mob) * 0.6F;
+        ModelPart ball = m.part("ball");
+        ball.xScale *= 0.58F + size * 0.42F;
+        ball.yScale *= 0.48F + size * 0.52F;
+        ball.zScale *= 0.8F + size * 0.2F;
+        for (int i = 0; i < 30; i++) m.part("spk" + i).yScale *= 0.25F + size * 0.85F;
+        m.part("tail1").yRot += beat * 0.3F;
+        m.part("fluke").yRot += Mth.sin(age * (0.3F + 0.3F * amount) - 0.8F) * 0.4F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fin_r" : "fin_l").yRot += Mth.sin(age * 0.5F) * 0.4F * s;
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.15F)) * 0.25F;
+    }
+
+    static void turtle(MutantModel<?> m, MutantSwimmer mob, float swing, float amount, float age) {
+        float breath = Mth.sin(age * 0.05F);
+        if (mob.isInWater()) { // flies with its flippers
+            float stroke = Mth.sin(age * (0.1F + 0.12F * amount));
+            for (int s = -1; s <= 1; s += 2) {
+                String side = s < 0 ? "_r" : "_l";
+                m.part("fore" + side).zRot -= (0.9F + stroke * 0.5F) * s;
+                m.part("hind" + side).xRot += 0.9F + Mth.sin(age * 0.12F + s) * 0.15F;
+            }
+            m.part("trunk").xRot += dive(mob) * 0.6F;
+            m.part("trunk").y += stroke;
+        } else trot(m, swing, amount, 0.6F);
+        m.part("neck").xRot += breath * 0.05F;
+        m.part("neck").yRot += Mth.sin(age * 0.025F) * 0.12F;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.1F;
+        m.part("tail1").yRot += Mth.sin(age * 0.08F) * 0.2F;
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

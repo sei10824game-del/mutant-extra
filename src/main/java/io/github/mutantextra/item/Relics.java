@@ -9,8 +9,10 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -203,14 +205,7 @@ public final class Relics {
     /** Mutant Fox. */
     public static Item foxfireTail() {
         return new Relic(500, 7, 1.7, (level, player) -> {
-            List<LivingEntity> prey = ahead(player, 20);
-            for (int i = 0; i < 5; i++) {
-                Shard fire = new Shard(MutantExtra.FOXFIRE.get(), level, player).chase(prey.isEmpty() ? null : prey.get(i % prey.size()));
-                fire.setPos(player.getEyePosition());
-                Vec3 d = player.getLookAngle().yRot((i - 2) * 0.35F);
-                fire.shoot(d.x, d.y + 0.3, d.z, 0.7F, 0);
-                level.addFreshEntity(fire);
-            }
+            wisps(level, player, MutantExtra.FOXFIRE.get(), 5, 0.7F);
             MutantItems.play(level, player, SoundEvents.FOX_SCREECH, 0.8F);
             return 60;
         }, (level, player) -> {
@@ -220,6 +215,120 @@ public final class Relics {
             puff(level, ParticleTypes.SOUL_FIRE_FLAME, player.position().add(0, 1, 0), 50, 0.5, 0.06);
             MutantItems.play(level, player, SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.2F);
             return 600;
+        });
+    }
+
+    private static void wisps(ServerLevel level, Player player, EntityType<Shard> type, int count, float speed) {
+        List<LivingEntity> prey = ahead(player, 22);
+        for (int i = 0; i < count; i++) {
+            Shard wisp = new Shard(type, level, player).chase(prey.isEmpty() ? null : prey.get(i % prey.size()));
+            wisp.setPos(player.getEyePosition());
+            Vec3 d = player.getLookAngle().yRot((i - (count - 1) / 2F) * 0.35F);
+            wisp.shoot(d.x, d.y + 0.3, d.z, speed, 0);
+            level.addFreshEntity(wisp);
+        }
+    }
+
+    /** Mutant Squid. */
+    public static Item krakenInk() {
+        return new Relic(500, 7, 1.6, (level, player) -> {
+            LivingEntity prey = inSight(player, 20);
+            Vec3 to = prey == null ? player.position().add(heading(player).scale(9)) : prey.position(), side = heading(player).yRot(Mth.HALF_PI);
+            for (int i = -1; i <= 1; i++) Shard.lob(MutantExtra.INK_BOMB.get(), player, player.getEyePosition(), to.add(side.scale(i * 1.6)), 18);
+            MutantItems.play(level, player, SoundEvents.SQUID_SQUIRT, 0.7F);
+            return 50;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 9)) {
+                strike(player, e, 4);
+                MutantMob.push(e, player.position().subtract(e.position()), Math.min(1.8, e.distanceTo(player) * 0.24), 0.25);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2), player);
+            }
+            puff(level, ParticleTypes.SQUID_INK, player.position().add(0, 1, 0), 60, 2.4, 0.02);
+            MutantItems.play(level, player, SoundEvents.SLIME_BLOCK_PLACE, 0.5F);
+            return 120;
+        });
+    }
+
+    /** Mutant Glow Squid. */
+    public static Item abyssLantern() {
+        return new Relic(500, 6, 1.7, (level, player) -> {
+            wisps(level, player, MutantExtra.GLOW_ORB.get(), 4, 0.65F);
+            MutantItems.play(level, player, SoundEvents.GLOW_SQUID_SQUIRT, 1.1F);
+            return 50;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 10)) {
+                strike(player, e, 3);
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1), player);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 1), player);
+                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 160), player);
+                if (e instanceof Mob mob && mob.canChangeDimensions()) mob.setTarget(null);
+            }
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200));
+            puff(level, ParticleTypes.FLASH, player.getEyePosition(), 1, 0, 0);
+            puff(level, ParticleTypes.GLOW, player.getEyePosition(), 80, 2, 0.2);
+            MutantItems.play(level, player, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7F);
+            return 240;
+        });
+    }
+
+    /** Mutant Dolphin. */
+    public static Item sonarFin() {
+        return new Relic(600, 9, 1.6, (level, player) -> {
+            Vec3 eye = player.getEyePosition(), aim = player.getLookAngle();
+            for (LivingEntity e : around(player, 16)) {
+                Vec3 d = e.getBoundingBox().getCenter().subtract(eye);
+                if (d.normalize().dot(aim) < 0.94 || !strike(player, e, 8)) continue;
+                MutantMob.push(e, aim, 1, 0.25);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), player);
+            }
+            for (int i = 1; i < 16; i += 2) puff(level, ParticleTypes.SONIC_BOOM, eye.add(aim.scale(i)), 1, 0, 0);
+            MutantItems.play(level, player, SoundEvents.DOLPHIN_AMBIENT, 0.6F);
+            return 60;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 1200));
+            player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 1200));
+            MutantItems.play(level, player, SoundEvents.DOLPHIN_PLAY, 0.8F);
+            return 600;
+        });
+    }
+
+    /** Mutant Pufferfish. */
+    public static Item pufferMace() {
+        return new Relic(600, 10, 1.1, (level, player) -> {
+            for (LivingEntity e : around(player, 4.5)) if (strike(player, e, 8)) {
+                MutantMob.push(e, e.position().subtract(player.position()), 1.2, 0.4);
+                e.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 1), player);
+            }
+            puff(level, ParticleTypes.CLOUD, player.position().add(0, 1, 0), 30, 1.2, 0.1);
+            MutantItems.play(level, player, SoundEvents.PUFFER_FISH_BLOW_UP, 0.6F);
+            return 70;
+        }, (level, player) -> {
+            for (int i = 0; i < 12; i++) {
+                Shard spine = new Shard(MutantExtra.PUFFER_SPINE.get(), level, player);
+                spine.setPos(player.getX(), player.getY() + 1, player.getZ());
+                Vec3 d = heading(player).yRot(i * Mth.TWO_PI / 12);
+                spine.shoot(d.x, 0.02, d.z, 1.1F, 0);
+                level.addFreshEntity(spine);
+            }
+            MutantItems.play(level, player, SoundEvents.PUFFER_FISH_STING, 0.7F);
+            return 70;
+        });
+    }
+
+    /** Mutant Turtle. */
+    public static Item tidewornShell() {
+        return new Relic(900, 8, 1.1, (level, player) -> {
+            dash(player, 1.6, 0.25);
+            for (LivingEntity e : ahead(player, 6)) if (strike(player, e, 9)) MutantMob.push(e, heading(player), 0.9, 0.5);
+            puff(level, ParticleTypes.SWEEP_ATTACK, player.position().add(heading(player).scale(1.5)).add(0, 1, 0), 8, 1.2, 0);
+            MutantItems.play(level, player, SoundEvents.SHIELD_BLOCK, 0.6F);
+            return 50;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 3));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3));
+            player.clearFire();
+            MutantItems.play(level, player, SoundEvents.ARMOR_EQUIP_TURTLE, 0.6F);
+            return 500;
         });
     }
 }
