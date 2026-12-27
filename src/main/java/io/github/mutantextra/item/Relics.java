@@ -821,4 +821,64 @@ public final class Relics {
             return 0;
         });
     }
+
+    /** Mutant Illusioner. */
+    public static Item mirageGlass() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            LivingEntity prey = inSight(player, 24);
+            Vec3 at = prey == null ? player.pick(24, 1, false).getLocation() : prey.position();
+            for (int i = 0; i < 14; i++) {
+                Shard arrow = new Shard(MutantExtra.STAR_ARROW.get(), level, player);
+                arrow.setPos(at.x + (level.random.nextDouble() - 0.5) * 3, at.y + 6 + i * 0.9, at.z + (level.random.nextDouble() - 0.5) * 3);
+                arrow.shoot(0, -1, 0, 1, 1);
+                level.addFreshEntity(arrow);
+            }
+            MutantItems.play(level, player, SoundEvents.ILLUSIONER_CAST_SPELL, 1);
+            return 80;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 12)) {
+                e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 160), player);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 2), player);
+                if (e instanceof Mob mob) mob.setTarget(null);
+            }
+            puff(level, ParticleTypes.FLASH, player.position().add(0, 1.6, 0), 1, 0, 0);
+            MutantItems.play(level, player, SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 1.3F);
+            return 300;
+        });
+    }
+
+    /** Mutant Giant. */
+    public static Item colossusKnuckle() {
+        return new Relic(900, 12, 1.1, (level, player) -> {
+            for (LivingEntity e : around(player, 6)) if (strike(player, e, 13)) MutantMob.push(e, e.position().subtract(player.position()), 0.4, 1);
+            puff(level, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, player.getBlockStateOn()), player.position().add(0, 0.1, 0), 200, 2.6, 0.2);
+            MutantItems.play(level, player, SoundEvents.GENERIC_EXPLODE, 0.6F);
+            return 90;
+        }, (level, player) -> {
+            LivingEntity prey = inSight(player, 32);
+            Vec3 at = prey == null ? player.pick(24, 1, false).getLocation() : prey.position();
+            Shard.lob(MutantExtra.UPROOTED_TREE.get(), player, player.getEyePosition().add(0, 1.6, 0), at, (int) Mth.clamp(at.distanceTo(player.position()) * 1.2, 8, 30));
+            MutantItems.play(level, player, SoundEvents.SNOW_GOLEM_SHOOT, 0.4F);
+            return 140;
+        });
+    }
+
+    /** Mutant Elder Guardian. */
+    public static Item eldersPrism() {
+        return new Relic(700, 7, 1.4, (level, player) -> {
+            wisps(level, player, MutantExtra.PRISM.get(), 6, 0.8F);
+            MutantItems.play(level, player, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6F);
+            return 90;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 14)) {
+                strike(player, e, 8);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 2), player);
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1), player);
+                e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 600, 2), player);
+            }
+            puff(level, ParticleTypes.ENCHANTED_HIT, player.position().add(0, 1.4, 0), 120, 2.4, 0.6);
+            MutantItems.play(level, player, SoundEvents.ELDER_GUARDIAN_CURSE, 1);
+            return 300;
+        });
+    }
 }

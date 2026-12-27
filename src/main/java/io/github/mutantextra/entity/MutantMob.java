@@ -181,6 +181,9 @@ public abstract class MutantMob extends Monster {
     /** Added to the name of the texture; for those that come in several colors. */
     public String skin() { return ""; }
 
+    /** How much larger it is than its model. */
+    public float bulk() { return 1; }
+
     /** Whether the bright parts of the texture shine right now. */
     public boolean glows() { return true; }
 

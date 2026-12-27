@@ -127,7 +127,7 @@ public class Shots {
         List<Entity> all = new java.util.ArrayList<>();
         level.getAllEntities().forEach(all::add);
         for (Entity e : all) if (e != null && !(e instanceof ServerPlayer)) e.discard();
-        for (BlockPos p : BlockPos.betweenClosed(-12, -60, -6, 12, -52, 22)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos p : BlockPos.betweenClosed(-15, -60, -6, 15, -51, 22)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
     }
 
     private static LivingEntity prey(ServerLevel level, double z) {
@@ -148,8 +148,12 @@ public class Shots {
     private static <T extends MutantMob> void scene(String name, EntityType<T> type, int attack, double distance, boolean water, int... ticks) {
         run(4, level -> {
             clear(level);
-            if (water) for (BlockPos p : BlockPos.betweenClosed(-8, -60, -5, 8, -56, 14)) level.setBlock(p, (p.getX() == -8 || p.getX() == 8 || p.getZ() == -5 || p.getZ() == 14 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
-            if (type == MutantExtra.GHAST.get()) camera(level, 13, 5, distance / 2 + 3, 4, distance / 2);
+            boolean elder = type == MutantExtra.ELDER_GUARDIAN.get();
+            int w = elder ? 14 : 8;
+            if (water) for (BlockPos p : BlockPos.betweenClosed(-w, -60, -5, w, elder ? -51 : -56, 14)) level.setBlock(p, (Math.abs(p.getX()) == w || p.getZ() == -5 || p.getZ() == 14 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
+            if (elder) camera(level, 11, 6.5, distance / 2 + 2, 1.6, distance / 2 - 1);
+            else if (type == MutantExtra.GIANT.get()) camera(level, 14 + distance * 0.5, 7, distance / 2 + 2, 4.4, distance / 2);
+            else if (type == MutantExtra.GHAST.get()) camera(level, 13, 5, distance / 2 + 3, 4, distance / 2);
             else camera(level, water ? 6.4 : 4.5 + distance * 0.4, water ? 2.6 : 2.4, distance / 2 + (water ? 0 : 1.5), 1.4, distance / 2);
         });
         run(8, level -> {
@@ -188,7 +192,7 @@ public class Shots {
     }
 
     private static void death(String name, EntityType<? extends MutantMob> type) {
-        run(3, level -> { clear(level); camera(level, type == MutantExtra.GHAST.get() ? 11 : 6.5, 2.6, 1.5, 1, 0); });
+        run(3, level -> { clear(level); if (type == MutantExtra.GIANT.get()) camera(level, 17, 6.5, 3, 3.6, 0); else camera(level, type == MutantExtra.GHAST.get() ? 11 : 6.5, 2.6, 1.5, 1, 0); });
         run(8, level -> {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
@@ -616,6 +620,9 @@ public class Shots {
         show("sniffer", MutantExtra.SNIFFER.get(), false, "butt 3.4 8 12 16", "clods 11 12 18 30", "sow 5 12 20 26 34", "sneeze 9 20 38 43 50", "flop 9 14 24 32", "treat 7 20 60");
         show("cave_spider", MutantExtra.CAVE_SPIDER.get(), false, "bite 2.4 5 8", "flurry 6 6 11 16", "venom 9 10 14 24", "quills 5 12 18 30", "drop 7 7 20 40 58", "stunned 5 10 40");
         show("vex", MutantExtra.VEX.get(), false, "slash 3 6 9 20 31", "lunge 9 8 14 34", "blades 9 12 20 36", "sink 8 14 20 34 40", "call 7 20 26", "stunned 5 10 40");
+        show("illusioner", MutantExtra.ILLUSIONER.get(), false, "slash 2.4 6 10 15", "volley 9 8 13 26", "rain 9 12 30 44", "dazzle 8 12 22 28", "mirror 6 10 16 22 34", "stunned 6 24");
+        show("elder_guardian", MutantExtra.ELDER_GUARDIAN.get(), true, "beam 11 24 40", "prisms 11 20 40", "ram 9 8 15", "judgement 9 18 26", "maelstrom 9 24 54", "stun 8 24", "call 9 26");
+        show("giant", MutantExtra.GIANT.get(), false, "stomp 4 10 17", "smash 8 18 27 32", "grab 4.5 14 24 50 63 68", "hurl 14 12 30 40 52", "roar 9 12 24", "kneel 8 30");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -754,6 +761,11 @@ public class Shots {
             held(MutantExtra.PRIMEVAL_SEED.get(), "seed");
             held(MutantExtra.VENOM_FANG.get(), "venomfang");
             held(MutantExtra.VEXING_BLADE.get(), "vexblade");
+        }
+        if (wants("items") || wants("items9")) {
+            held(MutantExtra.MIRAGE_GLASS.get(), "mirage");
+            held(MutantExtra.COLOSSUS_KNUCKLE.get(), "knuckle");
+            held(MutantExtra.ELDERS_PRISM.get(), "prismeye");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

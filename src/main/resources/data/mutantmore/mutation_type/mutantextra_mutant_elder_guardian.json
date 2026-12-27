@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:elder_guardian",
+  "resultEntityType": "mutantextra:mutant_elder_guardian",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

@@ -67,7 +67,7 @@ final class ClientSetup {
             entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot),
             entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist),
             entry("vindicator", Geometry::vindicator), entry("pillager", Geometry::pillager), entry("ravager", Geometry::ravager), entry("hatchet", Geometry::hatchet), entry("ballista_bolt", Geometry::ballista_bolt),
-            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball), entry("ice_boulder", Geometry::ice_boulder), entry("bamboo_javelin", Geometry::bamboo_javelin), entry("foxfire", Geometry::foxfire), entry("polar_bear", Geometry::polar_bear), entry("goat", Geometry::goat), entry("panda", Geometry::panda), entry("fox", Geometry::fox), entry("ink_bomb", Geometry::ink_bomb), entry("glow_orb", Geometry::glow_orb), entry("puffer_spine", Geometry::puffer_spine), entry("thrown_scute", Geometry::thrown_scute), entry("squid", Geometry::squid), entry("glow_squid", Geometry::glow_squid), entry("dolphin", Geometry::dolphin), entry("pufferfish", Geometry::pufferfish), entry("turtle", Geometry::turtle), entry("cod_dart", Geometry::cod_dart), entry("coral_thorn", Geometry::coral_thorn), entry("bubble", Geometry::bubble), entry("jelly_glob", Geometry::jelly_glob), entry("cod", Geometry::cod), entry("salmon", Geometry::salmon), entry("tropical_fish", Geometry::tropical_fish), entry("axolotl", Geometry::axolotl), entry("tadpole", Geometry::tadpole), entry("frog", Geometry::frog), entry("crate", Geometry::crate), entry("rib", Geometry::rib), entry("horse_head", Geometry::horse_head), entry("horse", Geometry::horse), entry("donkey", Geometry::donkey), entry("mule", Geometry::mule), entry("skeleton_horse", Geometry::skeleton_horse), entry("zombie_horse", Geometry::zombie_horse), entry("sand_spit", Geometry::sand_spit), entry("llama_spit", Geometry::llama_spit), entry("dye_bomb", Geometry::dye_bomb), entry("flask", Geometry::flask), entry("camel", Geometry::camel), entry("llama", Geometry::llama), entry("trader_llama", Geometry::trader_llama), entry("wandering_trader", Geometry::wandering_trader), entry("hairball", Geometry::hairball), entry("plume", Geometry::plume), entry("batling", Geometry::batling), entry("toadstool_bomb", Geometry::toadstool_bomb), entry("toadstool", Geometry::toadstool), entry("cat", Geometry::cat), entry("ocelot", Geometry::ocelot), entry("parrot", Geometry::parrot), entry("bat", Geometry::bat), entry("mooshroom", Geometry::mooshroom), entry("treasure", Geometry::treasure), entry("refrain", Geometry::refrain), entry("clod", Geometry::clod), entry("venom", Geometry::venom), entry("venom_quill", Geometry::venom_quill), entry("ghost_blade", Geometry::ghost_blade), entry("torchflower", Geometry::torchflower), entry("pitcher_plant", Geometry::pitcher_plant), entry("allay", Geometry::allay), entry("sniffer", Geometry::sniffer), entry("cave_spider", Geometry::cave_spider), entry("vex", Geometry::vex));
+            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball), entry("ice_boulder", Geometry::ice_boulder), entry("bamboo_javelin", Geometry::bamboo_javelin), entry("foxfire", Geometry::foxfire), entry("polar_bear", Geometry::polar_bear), entry("goat", Geometry::goat), entry("panda", Geometry::panda), entry("fox", Geometry::fox), entry("ink_bomb", Geometry::ink_bomb), entry("glow_orb", Geometry::glow_orb), entry("puffer_spine", Geometry::puffer_spine), entry("thrown_scute", Geometry::thrown_scute), entry("squid", Geometry::squid), entry("glow_squid", Geometry::glow_squid), entry("dolphin", Geometry::dolphin), entry("pufferfish", Geometry::pufferfish), entry("turtle", Geometry::turtle), entry("cod_dart", Geometry::cod_dart), entry("coral_thorn", Geometry::coral_thorn), entry("bubble", Geometry::bubble), entry("jelly_glob", Geometry::jelly_glob), entry("cod", Geometry::cod), entry("salmon", Geometry::salmon), entry("tropical_fish", Geometry::tropical_fish), entry("axolotl", Geometry::axolotl), entry("tadpole", Geometry::tadpole), entry("frog", Geometry::frog), entry("crate", Geometry::crate), entry("rib", Geometry::rib), entry("horse_head", Geometry::horse_head), entry("horse", Geometry::horse), entry("donkey", Geometry::donkey), entry("mule", Geometry::mule), entry("skeleton_horse", Geometry::skeleton_horse), entry("zombie_horse", Geometry::zombie_horse), entry("sand_spit", Geometry::sand_spit), entry("llama_spit", Geometry::llama_spit), entry("dye_bomb", Geometry::dye_bomb), entry("flask", Geometry::flask), entry("camel", Geometry::camel), entry("llama", Geometry::llama), entry("trader_llama", Geometry::trader_llama), entry("wandering_trader", Geometry::wandering_trader), entry("hairball", Geometry::hairball), entry("plume", Geometry::plume), entry("batling", Geometry::batling), entry("toadstool_bomb", Geometry::toadstool_bomb), entry("toadstool", Geometry::toadstool), entry("cat", Geometry::cat), entry("ocelot", Geometry::ocelot), entry("parrot", Geometry::parrot), entry("bat", Geometry::bat), entry("mooshroom", Geometry::mooshroom), entry("treasure", Geometry::treasure), entry("refrain", Geometry::refrain), entry("clod", Geometry::clod), entry("venom", Geometry::venom), entry("venom_quill", Geometry::venom_quill), entry("ghost_blade", Geometry::ghost_blade), entry("torchflower", Geometry::torchflower), entry("pitcher_plant", Geometry::pitcher_plant), entry("allay", Geometry::allay), entry("sniffer", Geometry::sniffer), entry("cave_spider", Geometry::cave_spider), entry("vex", Geometry::vex), entry("star_arrow", Geometry::star_arrow), entry("uprooted_tree", Geometry::uprooted_tree), entry("prism", Geometry::prism), entry("illusioner", Geometry::illusioner), entry("giant", Geometry::giant), entry("elder_guardian", Geometry::elder_guardian));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -104,7 +104,7 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.RIFT_ORB.get(), c -> new Simple<>(c, "rift_orb", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.MAGMA_BOMB.get(), c -> new Simple<>(c, "magma_bomb", RenderType::entityCutoutNoCull, true, ClientSetup::tumble));
         event.registerEntityRenderer(MutantExtra.GHAST.get(), c -> new Mutant<>(c, "ghast", RenderType::entityCutoutNoCull, MutantModel::ghast, Anims.GHAST, Anims.GHAST_DEATH, 2));
-        event.registerEntityRenderer(MutantExtra.GUARDIAN.get(), Beamer::new);
+        event.registerEntityRenderer(MutantExtra.GUARDIAN.get(), c -> new Beamer<>(c, "guardian", MutantModel::guardian, Anims.GUARDIAN, Anims.GUARDIAN_DEATH, 1.4F));
         event.registerEntityRenderer(MutantExtra.STRAY.get(), c -> new Mutant<>(c, "stray", RenderType::entityCutoutNoCull, MutantModel::stray, Anims.STRAY, Anims.STRAY_DEATH, 0.8F));
         event.registerEntityRenderer(MutantExtra.SILVERFISH.get(), c -> new Mutant<>(c, "silverfish", RenderType::entityCutoutNoCull, MutantModel::silverfish, Anims.SILVERFISH, Anims.SILVERFISH_DEATH, 1.2F));
         event.registerEntityRenderer(MutantExtra.ENDERMITE.get(), c -> new Mutant<>(c, "endermite", RenderType::entityCutoutNoCull, MutantModel::endermite, Anims.ENDERMITE, Anims.ENDERMITE_DEATH, 1));
@@ -219,6 +219,12 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.SNIFFER.get(), c -> new Mutant<>(c, "sniffer", RenderType::entityCutoutNoCull, MutantModel::sniffer, Anims.SNIFFER, Anims.SNIFFER_DEATH, 1.7F));
         event.registerEntityRenderer(MutantExtra.CAVE_SPIDER.get(), c -> new Mutant<>(c, "cave_spider", RenderType::entityCutoutNoCull, MutantModel::caveSpider, Anims.CAVE_SPIDER, Anims.CAVE_SPIDER_DEATH, 0.9F));
         event.registerEntityRenderer(MutantExtra.VEX.get(), c -> new Mutant<>(c, "vex", RenderType::entityCutoutNoCull, MutantModel::vex, Anims.VEX, Anims.VEX_DEATH, 0.7F));
+        event.registerEntityRenderer(MutantExtra.STAR_ARROW.get(), c -> new Simple<>(c, "star_arrow", RenderType::entityCutoutNoCull, true, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.UPROOTED_TREE.get(), c -> new Simple<>(c, "uprooted_tree", RenderType::entityCutoutNoCull, false, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.PRISM.get(), c -> new Simple<>(c, "prism", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.ILLUSIONER.get(), c -> new Mutant<>(c, "illusioner", RenderType::entityCutoutNoCull, MutantModel::illusioner, Anims.ILLUSIONER, Anims.ILLUSIONER_DEATH, 0.7F));
+        event.registerEntityRenderer(MutantExtra.GIANT.get(), c -> new Mutant<>(c, "giant", RenderType::entityCutoutNoCull, MutantModel::giant, Anims.GIANT, Anims.GIANT_DEATH, 2.6F));
+        event.registerEntityRenderer(MutantExtra.ELDER_GUARDIAN.get(), c -> new Beamer<>(c, "elder_guardian", MutantModel::elderGuardian, Anims.ELDER_GUARDIAN, Anims.ELDER_GUARDIAN_DEATH, 2));
         event.registerEntityRenderer(MutantExtra.FANGS.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.MAW.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
@@ -286,6 +292,9 @@ final class ClientSetup {
 
         @Override
         public ResourceLocation getTextureLocation(T mob) { return texture(name + mob.skin()); }
+
+        @Override
+        protected void scale(T mob, PoseStack pose, float partial) { pose.scale(mob.bulk(), mob.bulk(), mob.bulk()); }
 
         @Override
         protected float getFlipDegrees(T mob) { return 0; } // deaths are animated instead of tipping over
@@ -356,23 +365,26 @@ final class ClientSetup {
     }
 
     /** The mutant guardian and its beam: a thin aiming thread while it charges, then the real thing. */
-    private static class Beamer extends Mutant<MutantGuardian> {
+    private static class Beamer<T extends MutantGuardian> extends Mutant<T> {
         private static final RenderType BEAM = RenderType.entityCutoutNoCull(new ResourceLocation("textures/entity/guardian_beam.png"));
 
-        Beamer(EntityRendererProvider.Context context) { super(context, "guardian", RenderType::entityCutoutNoCull, MutantModel::guardian, Anims.GUARDIAN, Anims.GUARDIAN_DEATH, 1.4F); }
+        Beamer(EntityRendererProvider.Context context, String name, MutantModel.Gait<T> gait, AnimationDefinition[] attacks, AnimationDefinition death, float shadow) { super(context, name, RenderType::entityCutoutNoCull, gait, attacks, death, shadow); }
 
         @Override
-        public boolean shouldRender(MutantGuardian mob, Frustum frustum, double x, double y, double z) { return mob.attack() == MutantGuardian.BEAM || super.shouldRender(mob, frustum, x, y, z); }
+        public boolean shouldRender(T mob, Frustum frustum, double x, double y, double z) { return mob.attack() == MutantGuardian.BEAM || super.shouldRender(mob, frustum, x, y, z); }
 
         @Override
-        public void render(MutantGuardian mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        public void render(T mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             super.render(mob, yaw, partial, pose, buffers, light);
             float t = mob.attackAnims[MutantGuardian.BEAM].getAccumulatedTime() / 50F;
             if (mob.attack() != MutantGuardian.BEAM || !mob.isAlive() || t < 4 || t > MutantGuardian.BEAM_END + 1) return;
+            for (float turn : mob.beams()) ray(mob, t, mob.getEyePosition(partial), mob.getViewVector(partial).yRot(turn), pose, buffers);
+        }
+
+        private void ray(T mob, float t, Vec3 from, Vec3 dir, PoseStack pose, MultiBufferSource buffers) {
             boolean burning = t >= MutantGuardian.BEAM_START;
             float charge = Math.min(1, t / MutantGuardian.BEAM_START), width = burning ? 0.42F + Mth.sin(t * 1.7F) * 0.05F : 0.05F + charge * 0.06F;
-            Vec3 from = mob.getEyePosition(partial), dir = mob.getViewVector(partial);
-            float start = 1.5F, length = (float) MutantGuardian.beamEnd(mob, from, dir, MutantGuardian.BEAM_RANGE).distanceTo(from);
+            float start = mob.getBbWidth() * 0.65F, length = (float) MutantGuardian.beamEnd(mob, from, dir, MutantGuardian.BEAM_RANGE).distanceTo(from);
             int red = burning ? 255 : 90 + (int) (charge * 150), green = burning ? 245 : 50 + (int) (charge * 130), blue = burning ? 215 : 170 - (int) (charge * 60);
             pose.pushPose();
             pose.translate(0, mob.getEyeHeight(), 0);

@@ -1,5 +1,8 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantElderGuardian;
+import io.github.mutantextra.entity.MutantGiant;
+import io.github.mutantextra.entity.MutantIllusioner;
 import io.github.mutantextra.entity.MutantVex;
 import io.github.mutantextra.entity.MutantCaveSpider;
 import io.github.mutantextra.entity.MutantSniffer;
@@ -196,6 +199,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantSniffer>> SNIFFER = mutant("mutant_sniffer", MutantSniffer::new, 2.7F, 2.6F, 0x8E3C26, 0x52883E);
     public static final RegistryObject<EntityType<MutantCaveSpider>> CAVE_SPIDER = mutant("mutant_cave_spider", MutantCaveSpider::new, 1.5F, 1.3F, 0x14424A, 0x4AFFC8);
     public static final RegistryObject<EntityType<MutantVex>> VEX = mutant("mutant_vex", MutantVex::new, 1.3F, 2.3F, 0x7690AC, 0xF03A28);
+    public static final RegistryObject<EntityType<MutantIllusioner>> ILLUSIONER = mutant("mutant_illusioner", MutantIllusioner::new, 0.95F, 2.9F, 0x1F3F98, 0x8ABCF4);
+    public static final RegistryObject<EntityType<MutantGiant>> GIANT = mutant("mutant_giant", MutantGiant::new, 3.4F, 8.4F, 0x527E42, 0x1C8488);
+    public static final RegistryObject<EntityType<MutantElderGuardian>> ELDER_GUARDIAN = mutant("mutant_elder_guardian", MutantElderGuardian::new, 2.9F, 2.9F, 0xC8C2AA, 0x7E44B8);
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -256,6 +262,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> GHOST_BLADE = projectile("ghost_blade", Shard::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<Spike>> TORCHFLOWER = projectile("torchflower", Spike::new, 0.9F, 1.8F);
     public static final RegistryObject<EntityType<Spike>> PITCHER_PLANT = projectile("pitcher_plant", Spike::new, 0.9F, 1.7F);
+    public static final RegistryObject<EntityType<Shard>> STAR_ARROW = projectile("star_arrow", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> UPROOTED_TREE = projectile("uprooted_tree", Shard::new, 1.6F, 1.6F);
+    public static final RegistryObject<EntityType<Shard>> PRISM = projectile("prism", Shard::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -321,6 +330,9 @@ public class MutantExtra {
     public static final RegistryObject<Item> PRIMEVAL_SEED = ITEMS.register("primeval_seed", Relics::primevalSeed);
     public static final RegistryObject<Item> VENOM_FANG = ITEMS.register("venom_fang", Relics::venomFang);
     public static final RegistryObject<Item> VEXING_BLADE = ITEMS.register("vexing_blade", Relics::vexingBlade);
+    public static final RegistryObject<Item> MIRAGE_GLASS = ITEMS.register("mirage_glass", Relics::mirageGlass);
+    public static final RegistryObject<Item> COLOSSUS_KNUCKLE = ITEMS.register("colossus_knuckle", Relics::colossusKnuckle);
+    public static final RegistryObject<Item> ELDERS_PRISM = ITEMS.register("elders_prism", Relics::eldersPrism);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -430,6 +442,9 @@ public class MutantExtra {
         event.put(SNIFFER.get(), MutantSniffer.attributes().build());
         event.put(CAVE_SPIDER.get(), MutantCaveSpider.attributes().build());
         event.put(VEX.get(), MutantVex.attributes().build());
+        event.put(ILLUSIONER.get(), MutantIllusioner.attributes().build());
+        event.put(GIANT.get(), MutantGiant.attributes().build());
+        event.put(ELDER_GUARDIAN.get(), MutantElderGuardian.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -466,6 +481,8 @@ public class MutantExtra {
                 (type, level, reason, pos, random) -> reason == MobSpawnType.SPAWNER || level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && !level.getLevel().isNight()
                         && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         ground(event, ZOMBIE_HORSE, 4);
+        ground(event, ILLUSIONER, 3);
+        ground(event, GIANT, 10);
         event.register(SNIFFER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // nobody ever told it that they are extinct
                 (type, level, reason, pos, random) -> level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && MutantMob.checkSpawn(level, pos, random, 40), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(SKELETON_HORSE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // the storm brings it
@@ -502,6 +519,7 @@ public class MutantExtra {
             entry(EntityType.POLAR_BEAR, new Swap(POLAR_BEAR, 20, WILD)), entry(EntityType.GOAT, new Swap(GOAT, 30, WILD)), entry(EntityType.PANDA, new Swap(PANDA, 12, WILD)), entry(EntityType.FOX, new Swap(FOX, 20, WILD)),
             entry(EntityType.CAT, new Swap(CAT, 15, HOMELY)), entry(EntityType.OCELOT, new Swap(OCELOT, 25, WILD)), entry(EntityType.PARROT, new Swap(PARROT, 30, WILD)), entry(EntityType.BAT, new Swap(BAT, 80, WILD)), entry(EntityType.MOOSHROOM, new Swap(MOOSHROOM, 25, WILD)),
             entry(EntityType.ALLAY, new Swap(ALLAY, 5, BUILT)), entry(EntityType.CAVE_SPIDER, new Swap(CAVE_SPIDER, 40, Set.of(MobSpawnType.SPAWNER))), entry(EntityType.VEX, new Swap(VEX, 40, Set.of(MobSpawnType.MOB_SUMMONED))),
+            entry(EntityType.ELDER_GUARDIAN, new Swap(ELDER_GUARDIAN, 5, BUILT)),
             entry(EntityType.CAMEL, new Swap(CAMEL, 3, BUILT)), entry(EntityType.LLAMA, new Swap(LLAMA, 20, WILD)), entry(EntityType.TRADER_LLAMA, new Swap(TRADER_LLAMA, 14, VISIT)), entry(EntityType.WANDERING_TRADER, new Swap(WANDERING_TRADER, 7, VISIT)),
             entry(EntityType.HORSE, new Swap(HORSE, 15, WILD)), entry(EntityType.DONKEY, new Swap(DONKEY, 12, WILD)),
             entry(EntityType.COD, new Swap(COD, 120, WILD)), entry(EntityType.SALMON, new Swap(SALMON, 100, WILD)), entry(EntityType.TROPICAL_FISH, new Swap(TROPICAL_FISH, 160, WILD)), entry(EntityType.AXOLOTL, new Swap(AXOLOTL, 20, WILD)), entry(EntityType.FROG, new Swap(FROG, 15, WILD)),

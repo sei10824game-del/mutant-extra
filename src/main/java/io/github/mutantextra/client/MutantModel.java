@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantElderGuardian;
+import io.github.mutantextra.entity.MutantIllusioner;
 import io.github.mutantextra.entity.MutantVex;
 import io.github.mutantextra.entity.MutantAllay;
 import io.github.mutantextra.entity.MutantMooshroom;
@@ -1034,6 +1036,48 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
             m.part(s < 0 ? "ear_r" : "ear_l").yRot += Mth.sin(age * 0.11F + s) * 0.12F * s;
         }
         pulse(m.part("heart"), 1 + Mth.sin(age * 0.3F) * 0.2F);
+    }
+
+    static void illusioner(MutantModel<?> m, MutantIllusioner mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.65F);
+        m.part("cape").xRot += 0.05F + Mth.sin(age * 0.08F) * 0.05F + amount * 0.6F;
+        m.part("cape2").xRot += Mth.sin(age * 0.08F - 0.8F) * 0.08F + amount * 0.25F;
+        m.part("skirt_f").xRot -= Math.abs(Mth.cos(swing * 0.65F)) * 0.6F * amount;
+        m.part("skirt_b").xRot += Math.abs(Mth.cos(swing * 0.65F)) * 0.6F * amount;
+        m.part("hat").zRot += Mth.sin(age * 0.07F) * 0.05F;
+        m.part("hat2").zRot += Mth.sin(age * 0.07F - 0.7F) * 0.12F;
+        pulse(m.part("orb"), 1 + Mth.sin(age * 0.15F) * 0.12F);
+        for (int i = 0; i < 4; i++) { // the ones that are out on business are missing here
+            var mirror = m.part("mirror" + i);
+            float a = age * 0.05F + i * Mth.HALF_PI;
+            mirror.x = Mth.sin(a) * 18;
+            mirror.z = Mth.cos(a) * 18;
+            mirror.y += Mth.sin(age * 0.09F + i * 1.6F) * 2;
+            mirror.yRot = a;
+        }
+    }
+
+    static void giant(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age * 0.6F, 0.3F);
+        m.part("tree").zRot += Mth.sin(age * 0.04F) * 0.05F + Mth.cos(swing * 0.3F) * 0.1F * amount;
+        m.part("hut").zRot += Mth.cos(swing * 0.3F) * 0.05F * amount;
+        m.part("head").zRot += Mth.cos(swing * 0.3F) * 0.08F * amount;
+        m.part("shackle_r").xRot += Mth.sin(age * 0.05F) * 0.06F;
+        m.part("shackle_l").xRot -= Mth.sin(age * 0.05F) * 0.06F;
+    }
+
+    static void elderGuardian(MutantModel<?> m, MutantElderGuardian mob, float swing, float amount, float age) {
+        guardian(m, mob, swing * 0.7F, amount, age * 0.7F);
+        for (int i = 0; i < 4; i++) {
+            m.part("beard" + i).xRot += Mth.sin(age * 0.08F + i) * 0.12F + 0.5F * amount;
+            var plate = m.part("shield" + i);
+            plate.visible = i < mob.plates();
+            float a = age * 0.03F + i * Mth.HALF_PI;
+            plate.x = Mth.sin(a) * 38;
+            plate.z = Mth.cos(a) * 38;
+            plate.y += Mth.sin(age * 0.06F + i * 1.5F) * 5;
+            plate.yRot = a;
+        }
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

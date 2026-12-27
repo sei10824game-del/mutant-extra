@@ -1,5 +1,9 @@
 package io.github.mutantextra.harness;
 
+import net.minecraft.world.entity.monster.Zombie;
+import io.github.mutantextra.entity.MutantElderGuardian;
+import io.github.mutantextra.entity.MutantGiant;
+import io.github.mutantextra.entity.MutantIllusioner;
 import net.minecraft.world.entity.animal.allay.Allay;
 import io.github.mutantextra.entity.MutantVex;
 import io.github.mutantextra.entity.MutantCaveSpider;
@@ -2708,6 +2712,134 @@ public class MutantTests {
             need(h, h.getBlockState(new BlockPos(11, 2, 10)).getValue(net.minecraft.world.level.block.CropBlock.AGE) > 0, "did not grow");
             h.succeed();
         });
+        // ---- illusioner
+        attack("illusioner_slash", MutantExtra.ILLUSIONER, MutantIllusioner.SLASH, 2.4, d -> {}, d -> need(d.helper, d.hurt() && d.gap() > 3, "gap " + d.gap()));
+        attack("illusioner_volley", MutantExtra.ILLUSIONER, MutantIllusioner.VOLLEY, 10, d -> {}, d -> need(d.helper, d.hurt(), "arrows missed"));
+        attack("illusioner_rain", MutantExtra.ILLUSIONER, MutantIllusioner.RAIN, 10, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 991, "health " + d.prey.getHealth()));
+        attack("illusioner_dazzle", MutantExtra.ILLUSIONER, MutantIllusioner.DAZZLE, 9, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.BLINDNESS), "saw it coming"));
+        test("illusioner_is_found_out", 90, h -> {
+            Duel<MutantIllusioner> d = duel(h, MutantExtra.ILLUSIONER.get(), 7);
+            d.mutant.queueAttack(MutantIllusioner.MIRROR);
+            h.runAtTickTime(26, () -> {
+                List<MutantIllusioner> images = d.mutant.images();
+                need(h, images.size() >= 3 && !d.mutant.isImage(), images.size() + " images");
+                poke(images.get(0));
+                need(h, images.get(0).isRemoved() && d.mutant.images().size() == images.size() - 1 && d.near(ItemEntity.class).isEmpty(), "still there");
+                need(h, images.stream().noneMatch(Entity::shouldBeSaved) && d.mutant.shouldBeSaved(), "would be saved");
+                poke(d.mutant);
+            });
+            h.runAtTickTime(30, () -> { need(h, d.mutant.images().isEmpty() && d.mutant.attack() == MutantIllusioner.STUNNED && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("illusions_are_harmless_and_end", 460, h -> {
+            Duel<MutantIllusioner> d = duel(h, MutantExtra.ILLUSIONER.get(), 7);
+            d.mutant.queueAttack(MutantIllusioner.MIRROR);
+            int[] counted = {0};
+            h.runAtTickTime(24, () -> {
+                counted[0] = d.mutant.images().size();
+                d.mutant.setNoAi(true);
+                d.prey.setHealth(1000);
+            });
+            h.runAtTickTime(200, () -> need(h, counted[0] >= 3 && d.mutant.images().size() == counted[0] && d.prey.getHealth() > 984, "images " + d.mutant.images().size() + ", health " + d.prey.getHealth()));
+            h.runAtTickTime(445, () -> { need(h, d.mutant.images().isEmpty() && d.mutant.isAlive(), "last forever"); h.succeed(); });
+        });
+        // ---- giant
+        attack("giant_stomp", MutantExtra.GIANT, MutantGiant.STOMP, 4, d -> {}, d -> need(d.helper, d.hurt(), "stomp missed"));
+        attack("giant_smash", MutantExtra.GIANT, MutantGiant.SMASH, 8, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.getY() > d.mutant.getY() + 1.5, "smash missed"));
+        attack("giant_hurls_a_tree", MutantExtra.GIANT, MutantGiant.HURL, 13, d -> rooted(d.mutant), d -> need(d.helper, d.hurt(), "tree missed"));
+        attack("giant_roar", MutantExtra.GIANT, MutantGiant.ROAR, 8, d -> { rooted(d.mutant); d.mutant.setHealth(300); }, d -> need(d.helper, d.prey.hasEffect(MobEffects.WEAKNESS) && d.near(Zombie.class).size() == 3, "zombies " + d.near(Zombie.class).size()));
+        test("giant_grabs_and_throws", 130, h -> {
+            Duel<MutantGiant> d = duel(h, MutantExtra.GIANT.get(), 4.5);
+            boolean[] held = {false};
+            d.mutant.queueAttack(MutantGiant.GRAB);
+            h.succeedWhen(() -> {
+                held[0] |= d.prey.getVehicle() == d.mutant && d.prey.getY() > d.mutant.getY() + 3;
+                need(h, held[0] && d.prey.getVehicle() == null && d.prey.getHealth() < 980 && d.gap() > 6, "held " + held[0] + ", gap " + d.gap());
+            });
+        });
+        test("giant_falls_to_its_knees", 40, h -> {
+            Duel<MutantGiant> d = duel(h, MutantExtra.GIANT.get(), 5);
+            rooted(d.mutant);
+            var kick = h.getLevel().damageSources().mobAttack(d.prey);
+            h.runAtTickTime(4, () -> { for (int i = 0; i < 2; i++) { d.mutant.invulnerableTime = 0; d.mutant.hurt(kick, 20); } });
+            h.runAtTickTime(6, () -> need(h, d.mutant.attack() != MutantGiant.KNEEL, "too early, " + d.mutant.getHealth()));
+            h.runAtTickTime(8, () -> { d.mutant.invulnerableTime = 0; d.mutant.hurt(kick, 20); });
+            h.runAtTickTime(12, () -> { need(h, d.mutant.attack() == MutantGiant.KNEEL && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack() + ", health " + d.mutant.getHealth()); h.succeed(); });
+        });
+        test("giant_walks_through_leaves", 160, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 11, 19, 10, 12)) h.setBlock(p, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+            Duel<MutantGiant> d = duel(h, MutantExtra.GIANT.get(), 12);
+            h.succeedWhen(() -> need(h, d.mutant.getZ() > h.absoluteVec(new Vec3(0, 0, 11.5)).z, "stuck at " + (d.mutant.getZ() - h.absoluteVec(Vec3.ZERO).z)));
+        });
+        // ---- elder guardian
+        attack("elder_guardian_beams", MutantExtra.ELDER_GUARDIAN, MutantElderGuardian.BEAM, 11, d -> flood(d.helper), d -> need(d.helper, d.prey.getHealth() <= 980, "health " + d.prey.getHealth()));
+        attack("elder_guardian_prisms", MutantExtra.ELDER_GUARDIAN, MutantElderGuardian.PRISMS, 11, d -> flood(d.helper), d -> need(d.helper, d.prey.getHealth() < 989, "health " + d.prey.getHealth()));
+        attack("elder_guardian_ram", MutantExtra.ELDER_GUARDIAN, MutantElderGuardian.RAM, 10, d -> flood(d.helper), d -> need(d.helper, d.hurt(), "went past"));
+        attack("elder_guardian_judgement", MutantExtra.ELDER_GUARDIAN, MutantElderGuardian.JUDGEMENT, 12, d -> flood(d.helper), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.DIG_SLOWDOWN), "not guilty"));
+        test("elder_guardian_maelstrom", 110, h -> {
+            Duel<MutantElderGuardian> d = duel(h, MutantExtra.ELDER_GUARDIAN.get(), 11);
+            flood(h);
+            double[] closest = {d.gap()};
+            d.mutant.queueAttack(MutantElderGuardian.MAELSTROM);
+            h.succeedWhen(() -> {
+                closest[0] = Math.min(closest[0], d.gap());
+                need(h, closest[0] < 6 && d.prey.getHealth() < 985 && d.gap() > closest[0] + 2, "from " + closest[0] + " to " + d.gap());
+            });
+        });
+        test("elder_guardian_calls", 60, h -> {
+            Duel<MutantElderGuardian> d = duel(h, MutantExtra.ELDER_GUARDIAN.get(), 9);
+            flood(h);
+            d.mutant.queueAttack(MutantElderGuardian.CALL);
+            h.succeedWhen(() -> need(h, d.near(Guardian.class).size() == 2, d.near(Guardian.class).size() + " came"));
+        });
+        test("elder_guardian_loses_its_plates", 40, h -> {
+            flood(h);
+            MutantElderGuardian m = h.spawn(MutantExtra.ELDER_GUARDIAN.get(), new BlockPos(10, 4, 10));
+            m.setNoAi(true);
+            var shot = h.getLevel().damageSources().magic();
+            float[] first = {0};
+            h.runAtTickTime(2, () -> {
+                for (int i = 0; i < 4; i++) {
+                    m.invulnerableTime = 0;
+                    float before = m.getHealth();
+                    m.hurt(shot, 20);
+                    if (i == 0) first[0] = before - m.getHealth();
+                    need(h, m.plates() == 3 - i, "plates " + m.plates());
+                }
+                need(h, Math.abs(first[0] - 8) < 0.1, "first " + first[0]);
+                MutantElderGuardian copy = MutantExtra.ELDER_GUARDIAN.get().create(h.getLevel());
+                copy.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                need(h, copy.plates() == 0, "not saved");
+                m.setNoAi(false);
+            });
+            h.runAtTickTime(8, () -> {
+                m.invulnerableTime = 0;
+                float before = m.getHealth();
+                m.hurt(shot, 10);
+                need(h, m.attack() == MutantElderGuardian.STUN && Math.abs(before - m.getHealth() - 15) < 0.1, "attack " + m.attack() + ", lost " + (before - m.getHealth()));
+                h.succeed();
+            });
+        });
+        test("elder_guardian_mends", 300, h -> {
+            flood(h);
+            MutantElderGuardian m = h.spawn(MutantExtra.ELDER_GUARDIAN.get(), new BlockPos(10, 4, 10));
+            m.hurt(h.getLevel().damageSources().magic(), 20);
+            need(h, m.plates() == 3, "plates " + m.plates());
+            h.runAtTickTime(200, () -> need(h, m.plates() == 3, "too early"));
+            h.succeedWhen(() -> need(h, m.plates() == 4, "plates " + m.plates()));
+        });
+        test("elder_guardians_come_as_mutants", 20, h -> h.runAtTickTime(10, () -> {
+            flood(h);
+            int came = swaps(h, EntityType.ELDER_GUARDIAN, MutantExtra.ELDER_GUARDIAN.get(), MobSpawnType.STRUCTURE, 200, true);
+            need(h, came > 15 && came < 75, "came " + came);
+            h.succeed();
+        }));
+        // ---- their trophies
+        relic("mirage_glass", MutantExtra.MIRAGE_GLASS, false, 10, 30, w -> need(w.helper, w.lost() >= 5, "lost " + w.lost()));
+        relic("mirage_glass", MutantExtra.MIRAGE_GLASS, true, 7, 3, w -> need(w.helper, w.prey.hasEffect(MobEffects.BLINDNESS) && w.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "no flash"));
+        relic("colossus_knuckle", MutantExtra.COLOSSUS_KNUCKLE, false, 5, 6, w -> need(w.helper, w.lost() == 13 && w.prey.getY() > w.player.getY() + 1.5, "lost " + w.lost()));
+        relic("colossus_knuckle", MutantExtra.COLOSSUS_KNUCKLE, true, 10, 32, w -> need(w.helper, w.lost() >= 14, "lost " + w.lost()));
+        relic("elders_prism", MutantExtra.ELDERS_PRISM, false, 11, 50, w -> need(w.helper, w.lost() >= 6, "lost " + w.lost()));
+        relic("elders_prism", MutantExtra.ELDERS_PRISM, true, 9, 3, w -> need(w.helper, w.lost() == 8 && w.prey.hasEffect(MobEffects.DIG_SLOWDOWN), "lost " + w.lost()));
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -2815,7 +2947,7 @@ public class MutantTests {
                 MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
                 Mob one = h.spawn(kin, new BlockPos(12, 2, 12)), foe = sturdy(h, EntityType.HUSK, new Vec3(14, 2, 12)), bystander = sturdy(h, EntityType.COW, new Vec3(12.5, 2, 13));
                 if (kin == EntityType.PUFFERFISH || kin == EntityType.BAT || kin == EntityType.PARROT || kin == EntityType.ALLAY) one.setNoAi(true); // would sting the bystander itself
-                one.hurt(h.getLevel().damageSources().mobAttack(foe), 1);
+                h.runAtTickTime(10, () -> one.hurt(h.getLevel().damageSources().mobAttack(foe), 1)); // by then everybody can be seen
                 h.succeedWhen(() -> need(h, foe.getHealth() < 1000 && bystander.getHealth() == 1000 && one.getHealth() >= one.getMaxHealth() - 1, "foe " + foe.getHealth() + ", bystander " + bystander.getHealth() + ", one of the herd " + one.getHealth()));
             });
             if (!Set.of(EntityType.ALLAY, EntityType.SNIFFER, EntityType.BEE, EntityType.ZOMBIFIED_PIGLIN, EntityType.STRIDER, EntityType.TADPOLE, EntityType.MULE, EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE, EntityType.TRADER_LLAMA, EntityType.WANDERING_TRADER).contains(kin)) test(kin.toShortString() + "_joins_herds", 40, h -> {
@@ -2896,6 +3028,7 @@ public class MutantTests {
         mobs.put("camel", MutantExtra.CAMEL); mobs.put("llama", MutantExtra.LLAMA); mobs.put("trader_llama", MutantExtra.TRADER_LLAMA); mobs.put("wandering_trader", MutantExtra.WANDERING_TRADER);
         mobs.put("cat", MutantExtra.CAT); mobs.put("ocelot", MutantExtra.OCELOT); mobs.put("parrot", MutantExtra.PARROT); mobs.put("bat", MutantExtra.BAT); mobs.put("mooshroom", MutantExtra.MOOSHROOM);
         mobs.put("allay", MutantExtra.ALLAY); mobs.put("sniffer", MutantExtra.SNIFFER); mobs.put("cave_spider", MutantExtra.CAVE_SPIDER); mobs.put("vex", MutantExtra.VEX);
+        mobs.put("illusioner", MutantExtra.ILLUSIONER); mobs.put("giant", MutantExtra.GIANT); mobs.put("elder_guardian", MutantExtra.ELDER_GUARDIAN);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
@@ -2909,6 +3042,7 @@ public class MutantTests {
         trophies.put("camel", MutantExtra.DUNE_WATERSKIN); trophies.put("llama", MutantExtra.SPIT_GLAND); trophies.put("trader_llama", MutantExtra.CARAVAN_LANCE); trophies.put("wandering_trader", MutantExtra.PEDDLERS_LANTERN);
         trophies.put("cat", MutantExtra.NINTH_BELL); trophies.put("ocelot", MutantExtra.STALKERS_CLAW); trophies.put("parrot", MutantExtra.MIMIC_CREST); trophies.put("bat", MutantExtra.ECHO_WING); trophies.put("mooshroom", MutantExtra.SPORE_STAFF);
         trophies.put("allay", MutantExtra.GATHERERS_CHIME); trophies.put("sniffer", MutantExtra.PRIMEVAL_SEED); trophies.put("cave_spider", MutantExtra.VENOM_FANG); trophies.put("vex", MutantExtra.VEXING_BLADE);
+        trophies.put("illusioner", MutantExtra.MIRAGE_GLASS); trophies.put("giant", MutantExtra.COLOSSUS_KNUCKLE); trophies.put("elder_guardian", MutantExtra.ELDERS_PRISM);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));

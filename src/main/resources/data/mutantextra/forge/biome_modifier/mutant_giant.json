@@ -1,0 +1,17 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:savanna",
+    "minecraft:snowy_plains",
+    "minecraft:desert",
+    "minecraft:badlands"
+  ],
+  "spawners": {
+    "type": "mutantextra:mutant_giant",
+    "weight": 2,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

@@ -47,7 +47,11 @@ public class MutantGuardian extends MutantMob {
     public float spines = 1, spinesO = 1;
 
     public MutantGuardian(EntityType<? extends MutantGuardian> type, Level level) {
-        super(type, level, new Attack(90, 110, 2.5, 24), new Attack(34, 90, 0, 11), new Attack(36, 80, 3, 16), new Attack(50, 340, 0, 22), new Attack(20, 24, 0, 2.6), new Attack(70, 0, 0, -1));
+        this(type, level, new Attack(90, 110, 2.5, 24), new Attack(34, 90, 0, 11), new Attack(36, 80, 3, 16), new Attack(50, 340, 0, 22), new Attack(20, 24, 0, 2.6), new Attack(70, 0, 0, -1));
+    }
+
+    protected MutantGuardian(EntityType<? extends MutantGuardian> type, Level level, Attack... attacks) {
+        super(type, level, attacks);
         moveControl = new SwimControl(this);
         lookControl = new LookControl(this) {
             @Override
@@ -76,10 +80,12 @@ public class MutantGuardian extends MutantMob {
                 if (tick < BEAM_START || tick > BEAM_END) return;
                 if (tick == BEAM_START) sound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.5F, 1.8F);
                 if (tick % 10 == 0) sound(SoundEvents.BEACON_AMBIENT, 5, 1.9F);
-                Vec3 end = beam(this, getEyePosition(), getLookAngle(), BEAM_RANGE, this::canStrike, e -> {
-                    if (e.hurt(damageSources().indirectMagic(this, this), 7)) e.setSecondsOnFire(e.isInWater() ? 0 : 2);
-                });
-                particles(isInWater() ? ParticleTypes.BUBBLE : ParticleTypes.ELECTRIC_SPARK, end, 6, 0.2, 0.2);
+                for (float yaw : beams()) {
+                    Vec3 end = beam(this, getEyePosition(), getLookAngle().yRot(yaw), BEAM_RANGE, this::canStrike, e -> {
+                        if (e.hurt(damageSources().indirectMagic(this, this), 7)) e.setSecondsOnFire(e.isInWater() ? 0 : 2);
+                    });
+                    particles(isInWater() ? ParticleTypes.BUBBLE : ParticleTypes.ELECTRIC_SPARK, end, 6, 0.2, 0.2);
+                }
             }
             case SPINES -> {
                 if (tick == 2) sound(SoundEvents.PUFFER_FISH_BLOW_UP, 3, 0.5F);
@@ -130,7 +136,10 @@ public class MutantGuardian extends MutantMob {
         }
     }
 
-    private Vec3 center() { return position().add(0, getBbHeight() / 2, 0); }
+    /** How far each of its beams is turned aside. */
+    public float[] beams() { return new float[] {0}; }
+
+    protected Vec3 center() { return position().add(0, getBbHeight() / 2, 0); }
 
     private void shoot(Vec3 dir) {
         Shard spine = new Shard(MutantExtra.SPINE.get(), level(), this);
