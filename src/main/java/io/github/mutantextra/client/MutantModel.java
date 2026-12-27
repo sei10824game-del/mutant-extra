@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantZombieHorse;
+import io.github.mutantextra.entity.MutantDonkey;
 import io.github.mutantextra.entity.MutantFrog;
 import io.github.mutantextra.entity.MutantCod;
 import io.github.mutantextra.entity.MutantPufferfish;
@@ -745,6 +747,70 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("tongue").xRot += 0.19F; // down to where the others have their middle
         m.part("tip").y += reach * 0.19F;
         m.part("jaw").xRot += Math.min(0.45F, reach * 0.03F);
+    }
+
+    /** What all of them do: walk, breathe, swish the tail, twitch an ear. */
+    private static void horselike(MutantModel<?> m, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.6F);
+        float breath = Mth.sin(age * 0.07F);
+        m.part("neck").xRot += breath * 0.04F + Mth.cos(swing * 0.6F) * 0.12F * amount + 0.2F * amount;
+        m.part("jaw").yRot += Mth.sin(age * 0.2F) * 0.06F;
+        m.part("tail1").zRot += Mth.sin(age * 0.09F) * 0.2F;
+        m.part("tail1").xRot += 0.5F * amount;
+        m.part("tail2").zRot += Mth.sin(age * 0.09F - 0.8F) * 0.25F;
+    }
+
+    private static void ears(MutantModel<?> m, String set, float age) {
+        m.part(set + "_r").xRot += (int) age % 70 < 5 ? 0.35F : 0;
+        m.part(set + "_l").xRot += (int) age % 90 < 5 ? 0.35F : 0;
+    }
+
+    static void horse(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        horselike(m, swing, amount, age);
+        ears(m, "ear", age);
+        for (int i = 0; i < 4; i++) { // the inner four step in between
+            String leg = i < 2 ? "foreb" : "hindb", side = i % 2 == 0 ? "_r" : "_l";
+            float phase = swing * 0.6F + (i == 0 || i == 3 ? Mth.HALF_PI : -Mth.HALF_PI);
+            m.part(leg + side).xRot += Mth.cos(phase) * 0.7F * amount;
+            m.part(leg + "shin" + side).xRot += Math.max(0, Mth.sin(phase)) * (i < 2 ? -0.6F : 0.6F) * amount;
+        }
+        m.part("rein_r").xRot += Mth.sin(age * 0.07F) * 0.1F;
+        m.part("rein_l").xRot += Mth.sin(age * 0.07F + 0.5F) * 0.1F;
+    }
+
+    static void donkey(MutantModel<?> m, MutantDonkey mob, float swing, float amount, float age) {
+        horselike(m, swing, amount, age);
+        ears(m, "ear", age);
+        m.part("pack_r").visible = mob.packs() > 0;
+        m.part("pack_l").visible = mob.packs() > 1;
+        m.part("pack_r").zRot += Mth.sin(swing * 0.6F) * 0.12F * amount;
+        m.part("pack_l").zRot += Mth.sin(swing * 0.6F) * 0.12F * amount;
+    }
+
+    static void mule(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        horselike(m, swing, amount, age);
+        ears(m, "ear", age);
+        ears(m, "ear2", age + 40);
+        m.part("neck2").xRot += Mth.sin(age * 0.07F + 1.4F) * 0.05F + Mth.cos(swing * 0.6F + 1) * 0.12F * amount + 0.2F * amount;
+        m.part("neck2").yRot += Mth.sin(age * 0.03F) * 0.12F;
+        m.part("neck").yRot += Mth.sin(age * 0.037F + 2) * 0.12F;
+        m.part("jaw2").yRot += Mth.sin(age * 0.23F) * 0.08F;
+    }
+
+    static void skeletonHorse(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        horselike(m, swing, amount, age);
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.5F)) * 0.06F + Math.max(0, Mth.sin(age * 0.05F)) * 0.15F;
+        for (int i = 0; i < 5; i++) for (int s = -1; s <= 1; s += 2) m.part("rib" + i + (s < 0 ? "_r" : "_l")).zRot += Mth.sin(age * 0.07F - i * 0.3F) * 0.05F * s;
+    }
+
+    static void zombieHorse(MutantModel<?> m, MutantZombieHorse mob, float swing, float amount, float age) {
+        horselike(m, swing, amount, age);
+        m.part("head").visible = !mob.isHeadless();
+        m.part("stump").visible = mob.isHeadless();
+        m.part("neck").zRot += Mth.sin(age * 0.04F) * 0.08F;
+        m.part("jaw").xRot += Mth.sin(age * 0.13F) * 0.08F;
+        m.part("trunk").zRot += Mth.sin(swing * 0.3F) * 0.06F * amount;
+        if (mob.isHeadless()) m.part("neck").yRot += Mth.sin(age * 0.4F) * 0.4F;
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

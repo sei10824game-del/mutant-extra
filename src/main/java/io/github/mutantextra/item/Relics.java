@@ -1,6 +1,7 @@
 package io.github.mutantextra.item;
 
 import io.github.mutantextra.MutantExtra;
+import io.github.mutantextra.entity.MutantDonkey;
 import io.github.mutantextra.entity.MutantMob;
 import io.github.mutantextra.entity.Shard;
 import io.github.mutantextra.entity.Spike;
@@ -14,6 +15,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -461,6 +463,102 @@ public final class Relics {
             puff(level, ParticleTypes.SONIC_BOOM, player.position().add(0, 1, 0), 1, 0, 0);
             MutantItems.play(level, player, SoundEvents.FROG_AMBIENT, 0.4F);
             return 120;
+        });
+    }
+
+    private static void bolt(ServerLevel level, Vec3 at) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt == null) return;
+        bolt.moveTo(at);
+        bolt.setVisualOnly(true);
+        level.addFreshEntity(bolt);
+    }
+
+    /** Mutant Horse. */
+    public static Item eightfoldShoe() {
+        return new Relic(700, 8, 1.4, (level, player) -> {
+            dash(player, 1.9, 0.3);
+            for (LivingEntity e : ahead(player, 8)) if (strike(player, e, 10)) MutantMob.push(e, heading(player), 1.1, 0.5);
+            puff(level, ParticleTypes.POOF, player.position().add(0, 0.3, 0), 30, 1, 0.08);
+            MutantItems.play(level, player, SoundEvents.HORSE_GALLOP, 0.7F);
+            return 60;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 2));
+            player.addEffect(new MobEffectInstance(MobEffects.JUMP, 600, 1));
+            MutantItems.play(level, player, SoundEvents.HORSE_AMBIENT, 0.6F);
+            return 800;
+        });
+    }
+
+    /** Mutant Donkey. */
+    public static Item tradersSaddlebag() {
+        return new Relic(500, 6, 1.2, (level, player) -> {
+            LivingEntity prey = inSight(player, 20);
+            Vec3 to = prey == null ? player.position().add(heading(player).scale(9)) : prey.position(), side = heading(player).yRot(Mth.HALF_PI);
+            for (int i = -1; i <= 1; i++) Shard.lob(MutantExtra.CRATE.get(), player, player.getEyePosition(), to.add(side.scale(i * 1.7)), 18);
+            MutantItems.play(level, player, SoundEvents.DONKEY_CHEST, 0.7F);
+            return 60;
+        }, (level, player) -> {
+            ItemStack found = MutantDonkey.rummage(player.getRandom());
+            if (!player.getInventory().add(found)) player.drop(found, false);
+            MutantItems.play(level, player, SoundEvents.BUNDLE_REMOVE_ONE, 0.7F);
+            return 2400;
+        });
+    }
+
+    /** Mutant Mule. */
+    public static Item quarrelBit() {
+        return new Relic(700, 9, 1.6, (level, player) -> {
+            for (LivingEntity e : ahead(player, 5)) {
+                strike(player, e, 6);
+                e.invulnerableTime = 0; // the other head has its own opinion
+                if (strike(player, e, 6)) MutantMob.push(e, heading(player), 1, 0.35);
+            }
+            puff(level, ParticleTypes.SWEEP_ATTACK, player.position().add(heading(player).scale(2)).add(0, 1, 0), 4, 0.8, 0);
+            MutantItems.play(level, player, SoundEvents.MULE_ANGRY, 0.9F);
+            return 40;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 6)) if (strike(player, e, 5)) MutantMob.push(e, e.position().subtract(player.position()), 0.1, 1.15);
+            puff(level, ParticleTypes.POOF, player.position().add(0, 0.3, 0), 40, 2.4, 0.05);
+            MutantItems.play(level, player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5F);
+            return 110;
+        });
+    }
+
+    /** Mutant Skeleton Horse. */
+    public static Item stormRib() {
+        return new Relic(600, 9, 1.8, (level, player) -> {
+            LivingEntity prey = inSight(player, 28);
+            if (prey == null) return 10;
+            bolt(level, prey.position());
+            strike(player, prey, 12);
+            return 50;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 11)) {
+                bolt(level, e.position());
+                if (strike(player, e, 9)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), player);
+            }
+            MutantItems.play(level, player, SoundEvents.SKELETON_HORSE_AMBIENT, 0.6F);
+            return 260;
+        });
+    }
+
+    /** Mutant Zombie Horse. */
+    public static Item rottenSkull() {
+        return new Relic(500, 7, 1.4, (level, player) -> {
+            wisps(level, player, MutantExtra.HORSE_HEAD.get(), 1, 0.8F);
+            MutantItems.play(level, player, SoundEvents.ZOMBIE_HORSE_DEATH, 0.8F);
+            return 60;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 8)) {
+                strike(player, e, 3);
+                e.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 1), player);
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1), player);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200), player);
+            }
+            puff(level, ParticleTypes.ITEM_SLIME, player.position().add(0, 1, 0), 90, 3, 0.05);
+            MutantItems.play(level, player, SoundEvents.PANDA_SNEEZE, 0.4F);
+            return 200;
         });
     }
 }

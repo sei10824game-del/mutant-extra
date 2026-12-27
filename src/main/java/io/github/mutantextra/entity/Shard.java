@@ -59,10 +59,14 @@ public class Shard extends Projectile {
             CORAL_THORN = new Kind(4, 0.01, 50, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.TRIDENT_HIT),
             BUBBLE = new Kind(4, 0, 110, ParticleTypes.BUBBLE_POP, ParticleTypes.BUBBLE_POP, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, (s, e) -> { e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 35, 1)); e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 3)); }),
             JELLY_GLOB = new Kind(4, LOB_GRAVITY, 120, ParticleTypes.ITEM_SLIME, ParticleTypes.ITEM_SLIME, SoundEvents.SLIME_BLOCK_BREAK, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3))),
+            CRATE = new Kind(8, LOB_GRAVITY, 120, ParticleTypes.CRIT, ParticleTypes.POOF, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR),
+            RIB = new Kind(5, 0.01, 50, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.ELECTRIC_SPARK, SoundEvents.SKELETON_HURT),
+            HORSE_HEAD = new Kind(9, 0, 100, ParticleTypes.ITEM_SLIME, ParticleTypes.ITEM_SLIME, SoundEvents.ZOMBIE_HORSE_HURT, (s, e) -> e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1))),
             STINGER = new Kind(4, 0.01, 40, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.BEE_STING), CARROT = new Kind(6, 0.03, 60, ParticleTypes.CRIT, ParticleTypes.CRIT, SoundEvents.CROP_BREAK), FEATHER = new Kind(5, 0.01, 30, ParticleTypes.CRIT, ParticleTypes.CLOUD, SoundEvents.WOOL_HIT);
 
     @Nullable
     private LivingEntity prey;
+    private double pace;
 
     public Shard(EntityType<? extends Shard> type, Level level) { super(type, level); }
 
@@ -71,7 +75,7 @@ public class Shard extends Projectile {
         setOwner(owner);
     }
 
-    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.JELLY_GLOB.get(), JELLY_GLOB), entry(MutantExtra.BUBBLE.get(), BUBBLE), entry(MutantExtra.CORAL_THORN.get(), CORAL_THORN), entry(MutantExtra.COD_DART.get(), COD_DART), entry(MutantExtra.THROWN_SCUTE.get(), THROWN_SCUTE), entry(MutantExtra.PUFFER_SPINE.get(), PUFFER_SPINE), entry(MutantExtra.GLOW_ORB.get(), GLOW_ORB), entry(MutantExtra.INK_BOMB.get(), INK_BOMB), entry(MutantExtra.FOXFIRE.get(), FOXFIRE), entry(MutantExtra.BAMBOO_JAVELIN.get(), BAMBOO_JAVELIN), entry(MutantExtra.ICE_BOULDER.get(), ICE_BOULDER), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
+    private static final Map<EntityType<?>, Kind> KINDS = Map.ofEntries(entry(MutantExtra.SPINE.get(), SPINE), entry(MutantExtra.HORSE_HEAD.get(), HORSE_HEAD), entry(MutantExtra.RIB.get(), RIB), entry(MutantExtra.CRATE.get(), CRATE), entry(MutantExtra.JELLY_GLOB.get(), JELLY_GLOB), entry(MutantExtra.BUBBLE.get(), BUBBLE), entry(MutantExtra.CORAL_THORN.get(), CORAL_THORN), entry(MutantExtra.COD_DART.get(), COD_DART), entry(MutantExtra.THROWN_SCUTE.get(), THROWN_SCUTE), entry(MutantExtra.PUFFER_SPINE.get(), PUFFER_SPINE), entry(MutantExtra.GLOW_ORB.get(), GLOW_ORB), entry(MutantExtra.INK_BOMB.get(), INK_BOMB), entry(MutantExtra.FOXFIRE.get(), FOXFIRE), entry(MutantExtra.BAMBOO_JAVELIN.get(), BAMBOO_JAVELIN), entry(MutantExtra.ICE_BOULDER.get(), ICE_BOULDER), entry(MutantExtra.LAVA_GLOB.get(), LAVA_GLOB), entry(MutantExtra.EMERALD.get(), EMERALD), entry(MutantExtra.ANVIL.get(), ANVIL), entry(MutantExtra.HATCHET.get(), HATCHET), entry(MutantExtra.BALLISTA_BOLT.get(), BOLT), entry(MutantExtra.QUARREL.get(), QUARREL), entry(MutantExtra.ROCKET.get(), ROCKET), entry(MutantExtra.BOULDER.get(), BOULDER), entry(MutantExtra.TEAR.get(), TEAR), entry(MutantExtra.SCALE.get(), SCALE), entry(MutantExtra.RIFT_ORB.get(), ORB),
             entry(MutantExtra.MAGMA_BOMB.get(), BOMB), entry(MutantExtra.EGG.get(), EGG), entry(MutantExtra.WOOL_BALL.get(), WOOL), entry(MutantExtra.FEATHER.get(), FEATHER), entry(MutantExtra.HONEY.get(), HONEY), entry(MutantExtra.STINGER.get(), STINGER), entry(MutantExtra.CARROT.get(), CARROT));
 
     private Kind kind() { return KINDS.get(getType()); }
@@ -107,7 +111,8 @@ public class Shard extends Projectile {
         Kind kind = kind();
         setDeltaMovement(getDeltaMovement().add(0, -kind.gravity, 0));
         if (prey != null && prey.isAlive() && tickCount > 5) {
-            setDeltaMovement(getDeltaMovement().lerp(prey.getBoundingBox().getCenter().subtract(position()).normalize().scale(getDeltaMovement().length()), 0.16));
+            if (pace == 0) pace = getDeltaMovement().length(); // turning around costs speed: without this it would never get back up to it
+            setDeltaMovement(getDeltaMovement().lerp(prey.getBoundingBox().getCenter().subtract(position()).normalize().scale(pace), 0.16));
             hasImpulse = true;
         }
         if (level().isClientSide) level().addParticle(kind == SPINE && isInWater() ? ParticleTypes.BUBBLE : kind.trail, getX(), getY(), getZ(), 0, 0, 0);

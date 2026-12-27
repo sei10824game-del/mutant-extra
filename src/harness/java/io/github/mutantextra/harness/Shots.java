@@ -1,5 +1,7 @@
 package io.github.mutantextra.harness;
 
+import net.minecraft.world.item.Items;
+import io.github.mutantextra.entity.MutantHorse;
 import io.github.mutantextra.entity.MutantAxolotl;
 import io.github.mutantextra.entity.MutantFrog;
 import io.github.mutantextra.entity.MutantPufferfish;
@@ -150,6 +152,7 @@ public class Shots {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y + (water ? 1 : 0), STAGE.z, 0, 0);
             level.addFreshEntity(current);
+            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(Items.GOLDEN_CARROT)));
             current.setTarget(prey(level, distance));
             current.queueAttack(attack);
         });
@@ -565,6 +568,12 @@ public class Shots {
             scene("frog_swimming", MutantExtra.FROG.get(), MutantFrog.CROAK, 9, true, 16, 60, 70);
             spawns("minecraft:swamp", true, MutantExtra.TADPOLE.get());
         }
+        show("horse", MutantExtra.HORSE.get(), false, "stomp 3 12 18 24", "gallop 10 8 20 30", "kick 3 9 12 16", "neigh 7 12 18 26", "treat 7 20 40", "stunned 7 24");
+        if (wants("treat")) scene("horse_treat", MutantExtra.HORSE.get(), MutantHorse.TREAT, 7, false, 1, 20, 40, 66);
+        show("donkey", MutantExtra.DONKEY.get(), false, "kick 3 9 12 16", "cargo 9 12 20 32", "bray 7 14 20 34", "stubborn 5 4 30 70", "spill 7 20");
+        show("mule", MutantExtra.MULE.get(), false, "bite 3 9 14 20", "whirl 5 14 24 34", "toss 2.8 8 13 22 28", "zigzag 10 8 20 34", "quarrel 7 12 22 40");
+        show("skeleton_horse", MutantExtra.SKELETON_HORSE.get(), false, "stomp 3 12 18 24", "bolt 9 16 21 37", "ribs 9 12 16 28", "gallop 10 8 20", "riders 9 12 23 30", "stunned 7 24");
+        show("zombie_horse", MutantExtra.ZOMBIE_HORSE.get(), false, "stomp 3 12 18 24", "gallop 10 8 20 40", "vomit 6 12 20 32", "head 9 9 15 24 50 80");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -677,6 +686,13 @@ public class Shots {
             held(MutantExtra.REGROWN_GILL.get(), "gill");
             held(MutantExtra.SPAWN_SAC.get(), "sac2");
             held(MutantExtra.FROG_TONGUE.get(), "tongue");
+        }
+        if (wants("items") || wants("items5")) {
+            held(MutantExtra.EIGHTFOLD_SHOE.get(), "shoe");
+            held(MutantExtra.TRADERS_SADDLEBAG.get(), "saddlebag");
+            held(MutantExtra.QUARREL_BIT.get(), "bit");
+            held(MutantExtra.STORM_RIB.get(), "rib");
+            held(MutantExtra.ROTTEN_SKULL.get(), "skull");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

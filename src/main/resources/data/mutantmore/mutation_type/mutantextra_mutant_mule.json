@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:mule",
+  "resultEntityType": "mutantextra:mutant_mule",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}
