@@ -1993,5 +1993,179 @@ def flask():
     m.root.box((-3, -2, -3), (6, 6, 6), mat('5a1a8a 9a3ad0 d88aff', 'slime', contrast=.7, glow=True)).box((-1, -5, -1), (2, 3, 2), mat('9ab8c8 c4dce8 f0faff', contrast=.4)).box((-1.5, -7, -1.5), (3, 2, 3), mat('50341c 6a4828 846038'))
     return m
 
-MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider, polar_bear, goat, panda, fox, squid, glow_squid, dolphin, pufferfish, turtle, cod, salmon, tropical_fish, axolotl, tadpole, frog, horse, donkey, mule, skeleton_horse, zombie_horse, camel, llama, trader_llama, wandering_trader]
-ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob, ice_boulder, bamboo_javelin, foxfire, ink_bomb, glow_orb, puffer_spine, thrown_scute, cod_dart, coral_thorn, bubble, jelly_glob, crate, rib, horse_head, sand_spit, llama_spit, dye_bomb, flask]
+def feline(m, fur, pale, dark, eye, long=1.0, tails=1, mark=None):
+    """Body of a big cat, 20 above the ground; returns trunk, belly, rump, chest, neck, head."""
+    claw = mat('8a8478 b4aea0 dcd6c8 f8f4ea', contrast=.35)
+    t = m.root.part('trunk', (0, -20, 1))
+    be = t.part('belly').box((-6, -7, -5), (12, 13, 19), fur, decor=mark and dict(left=mark, right=mark, top=mark)).box((-5, 4, -5), (10, 3, 18), pale)
+    ru = be.part('rump', (0, 0, 13)).box((-6.5, -8, 0), (13, 14, 9), fur, decor=mark and dict(left=mark, right=mark, top=mark))
+    ch = be.part('chest', (0, -1, -3)).box((-7, -8, -11), (14, 15, 13), fur, decor=mark and dict(left=mark, right=mark, top=mark)).box((-5, 3, -12), (10, 5, 10), pale)
+    n = ch.part('neck', (0, -5, -9), (-.25, 0, 0)).box((-4.5, -7, -6), (9, 12, 9), fur)
+    h = n.part('head', (0, -7, -4), (.25, 0, 0)).box((-7, -7, -9), (14, 12, 11), fur, decor=dict(front=eye_face(14, 12, ((1, 4, eye), (9, 4, [r[::-1] for r in eye])), ((6, 0, ['dd', 'dd', 'd']), (2, 0, ['.d', 'd']), (10, 0, ['d', '.d'])))))
+    h.box((-3.5, 0, -13), (7, 5, 5), pale, decor=dict(front=['..nnn..', '...n...', '..k.k..', '.k...k.']))
+    h.part('jaw', (0, 4.5, -5), (.04, 0, 0)).box((-3, 0, -7), (6, 2, 9), pale, decor=dict(top=['.pppp.'] * 8))
+    for x in (-2.7, 1.7): h.box((x, 4.5, -12.4), (1, 3, 1), claw, share='fang')
+    for s in (-1, 1):
+        h.part(side('ear', s), (4.6 * s, -6, -2), (-.1, -.15 * s, .18 * s)).box((-2.5, -5, -1.5), (5, 6, 3), fur, share='ear', mirror=s > 0, decor=dict(front=['', '..p..', '.ppp.', '.ppp.'])).box((-1.5, -7, -1), (3, 3, 2), dark, share='eartip', mirror=s > 0)
+        h.part(side('whisker', s), (3.5 * s, 2, -11), (0, .5 * s, 0)).box((0 if s > 0 else -8, -1, 0), (8, 1, 1), claw, share='whisk', mirror=s > 0).box((0 if s > 0 else -7, 1, 0), (7, 1, 1), claw, share='whisk2', mirror=s > 0)
+        for k, z in (('fore', -9), ('hind', 16)):
+            l = t.part(side(k, s), (4.8 * s, 1, z)).box((-3, -4, -3.5), (6, 13, 7), fur, share='thigh' + k, mirror=s > 0)
+            q = l.part(side(k + 'shin', s), (0, 9, 0)).box((-2.5, -1, -2.5), (5, 10, 5), fur, share='shin', mirror=s > 0).box((-3, 7, -5), (6, 3, 8), dark, share='paw', mirror=s > 0)
+            for i in range(3): q.box((-2.6 + i * 2, 8, -7), (1, 2, 2), claw, share='claw')
+    for i in range(tails):
+        a = i - (tails - 1) / 2
+        q = ru.part(f'tail{i}', (a * 3, -6, 8), (.9 - abs(a) * .3, a * .6, 0)).box((-1.5, -1.5, 0), (3, 3, int(11 * long)), fur, share='ta')
+        q = q.part(f'tailb{i}', (0, 0, int(11 * long) - 1), (.35, a * .1, 0)).box((-1.5, -1.5, 0), (3, 3, int(10 * long)), fur, share='tb')
+        q.part(f'tailc{i}', (0, 0, int(10 * long) - 1), (.35, 0, 0)).box((-2, -2, 0), (4, 4, 7), dark, share='tc')
+    return t, be, ru, ch, n, h
+
+CATS = {'': ('6a5a48 8e7a60 b09a78 d0ba94 ead8b4', 'b8aa94 d8ccb8 f4ece0', '2a2018 40342a 5a4a3c', 'gold'), '_black': ('0c0c10 18181e 26262e 36363f 4a4a56', '1c1c22 2c2c34 40404a', '08080a 121216 1e1e24', 'lime'),
+        '_siamese': ('b0a088 ccbc9e e2d4b8 f2e8d0 fffaea', 'd2c6b0 e8dec8 faf4e4', '2a1c14 40301f 5c4632', 'blue'), '_calico': ('a8a49c c8c4bc e4e0d8 f6f4ee ffffff', 'd8d4cc ecebe4 fffdf6', '7a3a10 b06020 dc8a3a', 'gold')}
+IRIS = dict(gold=('ffd45a*', 'c88a20*'), lime=('b0ff5a*', '4aa020*'), blue=('8ae0ff*', '2a90d0*'))
+
+def cat(skin=''):
+    c, p, d, i = CATS[skin]
+    m = Model('cat', dict(k='0c0a0a', y=IRIS[i][0], Y=IRIS[i][1], n='c87878', p='c89090', d={'': '4a3a2a', '_black': '101014', '_siamese': '5c4632', '_calico': 'c87028'}[skin], r='ff5a4a', o='f4c640'))
+    mark = {'': ['d..d..d..d..d..d..d'] * 4 + ['...d..d..d..d..d...'] * 4, '_calico': ['dddd.....kkkk......', 'ddddd...kkkkkk.....', '.dddd...kkkkk...ddd', '..dd.....kkk...dddd', '...............dddd', 'kkk....ddd......dd.', 'kkkk..ddddd........', '.kk...dddd.........']}.get(skin)
+    fur = mat(c, 'fur', contrast=.55)
+    t, be, ru, ch, n, h = feline(m, fur, mat(p, 'fur', contrast=.5), mat(d, 'fur', contrast=.5), ['kkkk', 'kyyk', 'kYyk', '.kk.'], 1.1, 2, mark)
+    n.box((-5, 1, -6.5), (10, 3, 10), mat('6a1410 9a221a c83c2a', 'cloth', contrast=.4)).part('bell', (0, 4, -7)).box((-1.5, 0, -1.5), (3, 3, 3), mat('8a5a10 dca028 ffe88a', 'metal', edge=.2))
+    for k in range(9): # nine lights, one for every life
+        a = k * 2 * math.pi / 9
+        be.part(f'life{k}', (round(math.sin(a) * 13, 2), -14 + (k % 3), round(math.cos(a) * 13, 2) + 4)).box((-1, -1, -1), (2, 2, 2), mat('2a9a6a 5ae0a0 c8ffe4', 'slime', glow=True), share='life')
+    return m
+
+cat.skins = ('', '_black', '_siamese', '_calico')
+
+def ocelot():
+    m = Model('ocelot', dict(k='140c06', y='aaff5a*', Y='3a9a1a*', n='b06860', p='c89080', d='3a2410'))
+    spot = ['.dd...dd...dd...dd.', 'd..d.d..d.d..d.d..d', '.dd...dd...dd...dd.', '...................', '....dd...dd...dd...', '...d..d.d..d.d..d..', '....dd...dd...dd...', '...................'] * 2
+    t, be, ru, ch, n, h = feline(m, mat('8a5a18 b47c28 d8a040 f0c060 fcdc8c', 'fur', contrast=.5), mat('c8b890 e2d6b4 f8f0d8', 'fur', contrast=.5), mat('2a1a0a 40280f 5a3c1a', 'fur', contrast=.5), ['kkkk', 'kyyk', 'kYyk', 'kkk.'], 1.4, 1, spot)
+    vine = mat('1e3a14 2e5a1e 468030 68a84a', 'fur', contrast=.7)
+    leaf = mat('2a5a1a 3e802a 5ca83e 8cd062', 'fur', contrast=.6, tear=3)
+    for z in (-7, 1, 9): be.box((-7, -8, z), (14, 15, 2), vine, share='vine')
+    for i, (x, y, z, r) in enumerate(((-6, -8, -5, -.5), (6, -8, 3, .5), (-5, -9, 10, -.3), (0, -9, -1, 0), (5, -9, 11, .4))): be.part(f'leaf{i}', (x, y, z), (-.7, r, r)).box((-2.5, -8, -.5), (5, 9, 1), leaf, share='leaf')
+    be.part('flower', (3, -9, 6)).box((-2.5, -2, -2.5), (5, 2, 5), mat('a01a4a d83a7a ff7ab0', 'fur', contrast=.5)).box((-1, -3, -1), (2, 1, 2), mat('f0c040 ffe88a', contrast=.3))
+    h.box((-7.5, -8, -6), (15, 3, 3), vine)
+    return m
+
+PARROTS = {'': ('7a1010 b01818 e03020 f86048 ffa080', '14409a 2a6ad0 5aa0f0', 'f0b830 ffe070'), '_blue': ('10307a 1a50b8 2a78e8 60a8ff a8d4ff', 'c88a10 f0b830 ffe48a', 'f0b830 ffe070'), '_green': ('1a5a14 2a8a20 46b838 7ae060 baf8a0', '9a1a1a d83028 ff6a50', '2ab0d0 7ae8ff'), '_cyan': ('10606a 1a90a0 30c0d0 70e8f0 b8ffff', 'c8c8c8 ececec ffffff', 'f0b830 ffe070'), '_gray': ('4a4a4e 6a6a70 8e8e96 b4b4bc dcdce2', '8a1414 c02020 f04838', 'f0f0f0 ffffff')}
+
+def parrot(skin=''):
+    c, w, t2 = PARROTS[skin]
+    m = Model('parrot', dict(k='101010', y='ffe27a*', Y='d08a1a*', w='f8f8f4', n='1a1a1e'))
+    fur, wing, tip = mat(c, 'fur', contrast=.6), mat(w, 'fur', contrast=.6), mat(t2, 'fur', contrast=.4)
+    beak, claw, white = mat('1a1a1e 2e2e34 484850 6a6a74', 'chitin', contrast=.5), mat('2a2a2e 44444a 64646c', contrast=.4), mat('d8d4cc f0eee8 ffffff', 'fur', contrast=.4)
+    b = m.root.part('trunk', (0, -20, 0), (.35, 0, 0)).box((-7, -10, -6), (14, 20, 12), fur).box((-6, -7, -7.5), (12, 13, 3), fur)
+    h = b.part('head', (0, -10, -1), (-.35, 0, 0)).box((-6, -11, -7), (12, 12, 12), fur).box((-6.5, -8, -6), (13, 7, 7), white, decor=dict(left=eye_face(7, 7, ((1, 1, ['kkkk', 'kyyk', 'kYyk', 'kkkk']),)), right=eye_face(7, 7, ((2, 1, ['kkkk', 'kyyk', 'kyYk', 'kkkk']),))))
+    h.box((-3, -8, -12), (6, 6, 6), beak).box((-2, -3, -13), (4, 5, 4), beak).box((-1, 1, -12.6), (2, 2, 2), beak)
+    h.part('jaw', (0, -2, -7), (.05, 0, 0)).box((-2, 0, -4), (4, 3, 5), beak)
+    for i in range(4): h.part(f'crest{i}', (0, -10, -4 + i * 2.6), (-.5 - i * .25, 0, 0)).box((-1, -10 + i, -1), (2, 11 - i, 2), (tip, wing)[i % 2], share=f'crest{i}')
+    for s in (-1, 1):
+        w1 = b.part(side('wing', s), (7 * s, -7, 0), (0, 0, -.5 * s)).box((0 if s > 0 else -13, -1, -5), (13, 2, 11), fur, share='wing', mirror=s > 0)
+        w2 = w1.part(side('wingtip', s), (12 * s, 0, 0), (0, 0, .25 * s)).box((0 if s > 0 else -14, -.5, -4), (14, 1, 13), wing, share='wingtip', mirror=s > 0)
+        for i in range(3): w2.box((8 + i * 3 if s > 0 else -13 - i * 3, -.5, 7 - i * 3), (5, 1, 8), tip, share=f'quill{i}', mirror=s > 0)
+        l = b.part(side('leg', s), (3.5 * s, 9, 1), (-.35, 0, 0)).box((-2, 0, -2), (4, 5, 4), fur, share='thigh', mirror=s > 0)
+        l.part(side('foot', s), (0, 5, 0)).box((-1, 0, -1), (2, 4, 2), claw, share='shank').box((-2.5, 4, -5), (1, 1, 6), claw, share='toe').box((1.5, 4, -5), (1, 1, 6), claw, share='toe').box((-.5, 4, 0), (1, 1, 4), claw, share='toe2')
+    q = b.part('tail1', (0, 9, 4), (.5, 0, 0)).box((-4, 0, -1.5), (8, 12, 3), fur)
+    q.part('tail2', (0, 11, 0), (.1, 0, 0)).box((-3, 0, -1), (6, 14, 2), wing).box((-1, 10, -1), (2, 9, 2), tip)
+    return m
+
+parrot.skins = ('', '_blue', '_green', '_cyan', '_gray')
+
+def bat():
+    m = Model('bat', dict(k='0c0808', r='ff4a3a*', R='a81a1a*', p='8a4a52', P='5a2a34', w='f4ecdc', n='2a1a1a'))
+    fur = mat('1c1416 2e2024 463238 60464e 7e606a', 'fur', contrast=.65)
+    ruff = mat('4a3a34 6a5448 8e7462 b0947c', 'fur', contrast=.8, tear=5)
+    skin = mat('2a1218 451e28 66303c 8a4854', contrast=.5)
+    bone = mat('140c0e 241a1c 3a2c2e', contrast=.4)
+    tooth = mat('a89a78 e4dcc4 fffaf0', contrast=.3)
+    b = m.root.part('trunk', (0, -22, 0), (.25, 0, 0)).box((-6, -8, -5), (12, 17, 10), fur).box((-7, -9, -6), (14, 8, 12), ruff)
+    h = b.part('head', (0, -8, -1), (-.25, 0, 0)).box((-6, -10, -6), (12, 11, 11), fur, decor=dict(front=['', '', '', '.rrk..krr.'.center(12, '.'), '.rRk..kRr.'.center(12, '.'), '.kk....kk.'.center(12, '.')]))
+    h.box((-3, -5, -9), (6, 5, 4), skin, decor=dict(front=['.pkkp.', 'pkPPkp', '.pPPp.'])).part('jaw', (0, 0, -3), (.1, 0, 0)).box((-3.5, 0, -5), (7, 2, 7), fur, decor=dict(top=['.ppppp.'] * 6))
+    for x in (-2.6, 1.6): h.box((x, 0, -8.4), (1, 4, 1), tooth, share='fang')
+    for s in (-1, 1):
+        h.part(side('ear', s), (4 * s, -8, 0), (-.1, -.25 * s, .3 * s)).box((-4, -13, -1), (8, 14, 2), fur, share='ear', mirror=s > 0, decor=dict(front=['..PPPP..'] + ['.PppppP.'] * 5 + ['.PpPPpP.'] * 5 + ['..PPPP..'])).box((-2, -17, -1), (4, 5, 2), fur, share='eartip', mirror=s > 0)
+        w = b.part(side('wing', s), (6 * s, -6, 1), (0, .15 * s, -.3 * s)).box((0 if s > 0 else -16, -1.5, -1.5), (16, 3, 3), bone, share='arm', mirror=s > 0).box((0 if s > 0 else -16, 0, -.5), (16, 17, 1), skin, share='web', mirror=s > 0)
+        w2 = w.part(side('wingtip', s), (15 * s, 0, 0), (0, -.1 * s, .35 * s)).box((0 if s > 0 else -20, -1, -1), (20, 2, 2), bone, share='finger', mirror=s > 0).box((0 if s > 0 else -18, 0, -.5), (18, 19, 1), mat('2a1218 451e28 66303c 8a4854', contrast=.5, tear=7), share='web2', mirror=s > 0)
+        for i in range(2): w2.box((6 + 7 * i if s > 0 else -7 - 7 * i, 0, -1), (1, 17 - i * 4, 2), bone, share=f'rib{i}')
+        w2.box((-1, -5, -1), (2, 5, 2), tooth, share='thumb')
+        l = b.part(side('leg', s), (3 * s, 8, 1), (-.3, 0, 0)).box((-1.5, 0, -1.5), (3, 6, 3), fur, share='thigh', mirror=s > 0)
+        l.part(side('foot', s), (0, 6, 0)).box((-1, 0, -1), (2, 4, 2), bone, share='shank').box((-2, 4, -3), (1, 2, 4), tooth, share='toe').box((1, 4, -3), (1, 2, 4), tooth, share='toe')
+    return m
+
+def mooshroom(skin=''):
+    red = not skin
+    m = Model('mooshroom', dict(k='140e0c', w='f4ecdc', y='ffb05a*' if red else 'ffe27a*', Y='c85a1a*', p='b07a72', W='fffaf0', s='f8f0e0'))
+    hide = mat('5a0c0c 8a1614 b02420 cc3c34 e06054' if red else '3a2818 5a3e26 7a5636 987048 b48c60', 'fur', contrast=.5)
+    pale = mat('b0a090 cec2b2 e8e0d2 fbf7ee', 'fur', contrast=.45)
+    cap = mat('8a1010 b81c18 e03428 f86a58' if red else '6a4a2c 8e683e b48a58 d0a878', 'slime', contrast=.45)
+    stem = mat('b8ac98 d6ccb8 efe8d8 fffaf0', contrast=.4)
+    gill = mat('d0a090 e8c4b4 f8e4d8', contrast=.5)
+    horn = mat('8a7a5c b4a482 d8caa8 f2e8cc', contrast=.45)
+    hoof = mat('1a1614 2c2622 423a34', contrast=.4)
+    myc = mat('6a5a6a 8a7a8c a89aaa c8bcc8', 'fur', contrast=.7, tear=4)
+    dots = lambda w, h: draw(w, h, ('s', lambda x, y: (x * 3 + y * 5) % 11 < 2 and (x + y) % 2 == 0)) if red else None
+    def shroom(at, name, pos, r, w, hh, rot=(0, 0, 0)):
+        q = at.part(name, pos, rot).box((-1.5 if w < 9 else -2.5, -hh, -1.5 if w < 9 else -2.5), (3 if w < 9 else 5, hh + 1, 3 if w < 9 else 5), stem, share=f'stem{w}')
+        q.box((-w / 2, -hh - w // 3, -w / 2), (w, w // 3, w), cap, share=f'cap{w}', decor=red and dict(top=dots(w, w), front=dots(w, w // 3), left=dots(w, w // 3), right=dots(w, w // 3), back=dots(w, w // 3)) or None).box((-w / 2 + 1, -hh, -w / 2 + 1), (w - 2, 1, w - 2), gill, share=f'gill{w}')
+        q.box((-w / 2 + 2, -hh - w // 3 - 2, -w / 2 + 2), (w - 4, 2, w - 4), cap, share=f'captop{w}')
+        return q
+    t = m.root.part('trunk', (0, -26, 2))
+    be = t.part('belly').box((-11, -11, -8), (22, 21, 22), hide, decor=dict(left=['', '', '', '....WWWW..........', '...WWWWWW....WWW..', '...WWWWW....WWWWW.', '....WWW......WWW..'], right=['', '', '', '..WWW.......WWWW..', '.WWWWW.....WWWWWW.', '..WWW.......WWWW..'])).box((-9, 8, -7), (18, 4, 20), pale)
+    be.part('rump', (0, 0, 13)).box((-10.5, -10, 0), (21, 20, 9), hide)
+    ch = be.part('chest', (0, -1, -7)).box((-12, -12, -9), (24, 23, 12), hide).box((-9, 8, -10), (18, 6, 10), myc)
+    be.box((-9, -12, -12), (18, 2, 30), myc)
+    shroom(be, 'cap0', (3, -11, 9), 0, 16, 10, (.08, 0, .12)); shroom(be, 'cap1', (-6, -11, 2), 0, 11, 7, (-.1, 0, -.25)); shroom(ch, 'cap2', (4, -12, -2), 0, 9, 6, (-.2, 0, .2)); shroom(be, 'cap3', (-7, -10, 15), 0, 8, 5, (.2, 0, -.3))
+    n = ch.part('neck', (0, -4, -8), (.1, 0, 0)).box((-7, -8, -7), (14, 16, 10), hide)
+    e = ['kkkk', 'kyYk', 'kkkk']
+    h = n.part('head', (0, -3, -6), (.1, 0, 0)).box((-7, -8, -11), (14, 14, 12), hide, decor=dict(front=eye_face(14, 14, ((1, 4, e), (9, 4, [r[::-1] for r in e])), ((5, 0, ['WWWW', 'WWWW', '.WW.', '.WW.', '.WW.']),))))
+    h.box((-5, 0, -16), (10, 6, 6), pale, decor=dict(front=['', '.kk....kk.', '.kk....kk.'])).part('jaw', (0, 5, -5), (.04, 0, 0)).box((-4, 0, -10), (8, 3, 11), pale, decor=dict(top=['.pppppp.'] * 10))
+    shroom(h, 'cap4', (0, -7, -4), 0, 10, 4, (-.1, 0, .05))
+    for s in (-1, 1):
+        o = h.part(side('horn', s), (6.5 * s, -6, -4), (0, 0, -.2 * s)).box((0 if s > 0 else -8, -2, -2), (8, 4, 4), horn, share='horn', mirror=s > 0)
+        o.box((5 if s > 0 else -8, -9, -1.5), (3, 8, 3), horn, share='horn2', mirror=s > 0)
+        h.part(side('ear', s), (7 * s, -3, -1), (0, 0, .35 * s)).box((0 if s > 0 else -7, -1.5, -1.5), (7, 4, 3), hide, share='ear', mirror=s > 0)
+        for k, z in (('fore', -11), ('hind', 17)):
+            l = t.part(side(k, s), (7.5 * s, 3, z)).box((-4.5, -5, -4.5), (9, 15, 9), hide, share='thigh' + k, mirror=s > 0)
+            l.part(side(k + 'shin', s), (0, 9, 0)).box((-3, 0, -3), (6, 11, 6), hide, share='shin', mirror=s > 0).box((-4, 10, -4.5), (8, 4, 8), hoof, share='hoof', mirror=s > 0)
+    q = be.part('tail1', (0, -7, 22), (.3, 0, 0)).box((-1, 0, -1), (2, 14, 2), hide)
+    shroom(q, 'cap5', (0, 15, 0), 0, 6, 2, (math.pi, 0, 0)).pivot
+    return m
+
+mooshroom.skins = ('', '_brown')
+
+def hairball():
+    m = Model('hairball', {}); m.root.pivot = (0, 0, 0)
+    f = mat('3a2e24 5a4838 7e6852 a48c70', 'fur', contrast=.9)
+    m.root.box((-3, -3, -3), (6, 6, 6), f).box((-4, -1, -2), (8, 3, 4), f).box((-2, -4, -1), (3, 8, 3), f)
+    return m
+
+def plume():
+    m = Model('plume', {}); m.root.pivot = (0, 0, 0)
+    m.root.box((-.5, -.5, -6), (1, 1, 12), mat('c8c0b0 f0ece0 ffffff')).box((-2.5, 0, -4), (5, 1, 4), mat('b01818 e03020 f86048', 'fur')).box((-2.5, 0, 0), (5, 1, 4), mat('14409a 2a6ad0 5aa0f0', 'fur')).box((-1.5, 0, 4), (3, 1, 3), mat('f0b830 ffe070', 'fur'))
+    return m
+
+def batling():
+    m = Model('batling', dict(r='ff4a3a*')); m.root.pivot = (0, 0, 0)
+    f, w = mat('1c1416 2e2024 463238 60464e', 'fur'), mat('451e28 66303c 8a4854')
+    m.root.box((-2, -2, -3), (4, 4, 6), f, decor=dict(front=['....', 'r..r'])).box((-2, -5, -2), (1, 3, 1), f).box((1, -5, -2), (1, 3, 1), f)
+    for s in (-1, 1): m.root.box((2 if s > 0 else -8, -1, -2), (6, 1, 4), w, share='w', mirror=s > 0)
+    return m
+
+def toadstool_bomb():
+    m = Model('toadstool_bomb', dict(s='f8f0e0')); m.root.pivot = (0, 0, 0)
+    c, st = mat('8a1010 b81c18 e03428 f86a58', 'slime', contrast=.45), mat('b8ac98 d6ccb8 efe8d8 fffaf0', contrast=.4)
+    d = ['..........', '.ss....ss.', '.ss....ss.', '..........']
+    m.root.box((-5, -4, -5), (10, 4, 10), c, decor=dict(front=d, back=d, left=d, right=d, top=['..........', '.ss....ss.', '.ss....ss.', '....ss....', '....ss....', '.ss....ss.', '.ss....ss.'])).box((-3, -6, -3), (6, 2, 6), c).box((-2, 0, -2), (4, 5, 4), st)
+    return m
+
+def toadstool():
+    m = Model('toadstool', dict(s='f8f0e0'))
+    c, st, g = mat('8a1010 b81c18 e03428 f86a58', 'slime', contrast=.45), mat('b8ac98 d6ccb8 efe8d8 fffaf0', contrast=.4), mat('d0a090 e8c4b4 f8e4d8', contrast=.5)
+    d = ['..............', '.ss....ss..ss.', '.ss....ss..ss.', '...ss.........']
+    m.root.box((-3, -16, -3), (6, 16, 6), st).box((-7, -20, -7), (14, 4, 14), c, decor=dict(front=d, back=d, left=d, right=d)).box((-5, -23, -5), (10, 3, 10), c).box((-6, -16, -6), (12, 1, 12), g).box((-5, -6, 2), (3, 6, 3), st).box((-6, -8, 1), (5, 2, 5), c)
+    return m
+
+MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider, polar_bear, goat, panda, fox, squid, glow_squid, dolphin, pufferfish, turtle, cod, salmon, tropical_fish, axolotl, tadpole, frog, horse, donkey, mule, skeleton_horse, zombie_horse, camel, llama, trader_llama, wandering_trader, cat, ocelot, parrot, bat, mooshroom]
+ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob, ice_boulder, bamboo_javelin, foxfire, ink_bomb, glow_orb, puffer_spine, thrown_scute, cod_dart, coral_thorn, bubble, jelly_glob, crate, rib, horse_head, sand_spit, llama_spit, dye_bomb, flask, hairball, plume, batling, toadstool_bomb, toadstool]

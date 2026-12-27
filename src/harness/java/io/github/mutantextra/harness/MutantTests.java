@@ -1,5 +1,10 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantMooshroom;
+import io.github.mutantextra.entity.MutantBat;
+import io.github.mutantextra.entity.MutantParrot;
+import io.github.mutantextra.entity.MutantOcelot;
+import io.github.mutantextra.entity.MutantCat;
 import io.github.mutantextra.entity.MutantWanderingTrader;
 import io.github.mutantextra.entity.MutantTraderLlama;
 import io.github.mutantextra.entity.MutantLlama;
@@ -2366,6 +2371,190 @@ public class MutantTests {
             need(h, p.hasEffect(MobEffects.INVISIBILITY) && husk.getTarget() == null, "still seen");
             h.succeedWhen(() -> need(h, !h.getEntities(EntityType.AREA_EFFECT_CLOUD, new BlockPos(10, 2, 10), 9).isEmpty(), "no puddle"));
         });
+        // ---- cat
+        attack("cat_claw", MutantExtra.CAT, MutantCat.CLAW, 2.6, d -> {}, d -> need(d.helper, d.prey.getHealth() < 988, "health " + d.prey.getHealth()));
+        attack("cat_pounce", MutantExtra.CAT, MutantCat.POUNCE, 9, d -> {}, d -> need(d.helper, d.hurt(), "landed elsewhere"));
+        attack("cat_hiss", MutantExtra.CAT, MutantCat.HISS, 5, d -> rooted(d.mutant), d -> need(d.helper, d.gap() > 7 && d.prey.hasEffect(MobEffects.WEAKNESS), "only " + d.gap()));
+        attack("cat_hairball", MutantExtra.CAT, MutantCat.HAIRBALL, 9, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "hairball missed"));
+        test("cat_has_lives_left", 200, h -> {
+            MutantCat m = h.spawn(MutantExtra.CAT.get(), new BlockPos(10, 2, 10));
+            var blow = h.getLevel().damageSources().playerAttack(h.makeMockPlayer());
+            for (int i = 0; i < 3; i++) {
+                int k = i;
+                h.runAtTickTime(4 + i * 60, () -> {
+                    need(h, m.lives() == 2 - k && m.isAlive(), "lives " + m.lives());
+                    m.invulnerableTime = 0;
+                    m.hurt(blow, 10000);
+                });
+                h.runAtTickTime(8 + i * 60, () -> need(h, k == 2 ? m.isDeadOrDying() : m.isAlive() && m.getHealth() == m.getMaxHealth() / 2 && m.attack() == MutantCat.RISE && poke(m) == 17.5F, "alive " + m.isAlive() + ", health " + m.getHealth() + ", attack " + m.attack()));
+            }
+            h.runAtTickTime(130, h::succeed);
+        });
+        test("cat_likes_fish", 60, h -> {
+            Duel<MutantCat> d = duel(h, MutantExtra.CAT.get(), 12);
+            rooted(d.mutant);
+            h.spawnItem(Items.COD, 12.5F, 2, 6);
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantCat.SNACK && poke(d.mutant) == 17.5F && h.getEntities(EntityType.ITEM, new BlockPos(12, 2, 6), 4).isEmpty(), "attack " + d.mutant.attack()));
+        });
+        test("cat_scares_creepers", 110, h -> {
+            MutantCat m = h.spawn(MutantExtra.CAT.get(), new BlockPos(10, 2, 10));
+            rooted(m);
+            Mob creeper = h.spawn(EntityType.CREEPER, new BlockPos(13, 2, 10));
+            Mob prey = sturdy(h, EntityType.VILLAGER, new Vec3(14, 2, 10));
+            creeper.setTarget(prey);
+            h.runAtTickTime(90, () -> { need(h, creeper.isAlive() && creeper.getTarget() == null && creeper.distanceTo(m) > 5 && m.getTarget() == null, "gap " + creeper.distanceTo(m)); h.succeed(); });
+        });
+        test("cat_coats", 20, h -> {
+            Set<String> seen = new java.util.HashSet<>();
+            for (int i = 0; i < 80; i++) seen.add(MutantExtra.CAT.get().create(h.getLevel()).skin());
+            need(h, seen.size() == 4, "only " + seen);
+            MutantCat m = MutantExtra.CAT.get().create(h.getLevel()), copy = MutantExtra.CAT.get().create(h.getLevel());
+            m.wear(3);
+            copy.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            need(h, copy.skin().equals("_calico") && copy.lives() == 2, "not saved");
+            h.succeed();
+        });
+        // ---- ocelot
+        attack("ocelot_bite", MutantExtra.OCELOT, MutantOcelot.BITE, 2.6, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("ocelot_slashes", MutantExtra.OCELOT, MutantOcelot.SLASHES, 8, d -> {}, d -> need(d.helper, d.prey.getHealth() < 984, "health " + d.prey.getHealth()));
+        attack("ocelot_stalk", MutantExtra.OCELOT, MutantOcelot.STALK, 10, d -> {}, d -> need(d.helper, d.prey.getHealth() < 980 && !d.mutant.isInvisible(), "health " + d.prey.getHealth()));
+        test("ocelot_rakes", 120, h -> {
+            Duel<MutantOcelot> d = duel(h, MutantExtra.OCELOT.get(), 2.6);
+            boolean[] held = {false};
+            d.mutant.queueAttack(MutantOcelot.RAKE);
+            h.succeedWhen(() -> {
+                held[0] |= d.prey.getVehicle() == d.mutant;
+                need(h, held[0] && d.prey.getVehicle() == null && d.prey.getHealth() < 975, "held " + held[0] + ", health " + d.prey.getHealth());
+            });
+        });
+        test("ocelot_is_found", 60, h -> {
+            Duel<MutantOcelot> d = duel(h, MutantExtra.OCELOT.get(), 13);
+            d.mutant.queueAttack(MutantOcelot.STALK);
+            h.runAtTickTime(16, () -> { need(h, d.mutant.isInvisible(), "still there"); poke(d.mutant); });
+            h.runAtTickTime(20, () -> { need(h, d.mutant.attack() == MutantOcelot.SPOOKED && !d.mutant.isInvisible() && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("ocelot_is_spooked_by_a_hard_blow", 40, h -> {
+            Duel<MutantOcelot> d = duel(h, MutantExtra.OCELOT.get(), 6);
+            h.runAtTickTime(3, () -> { poke(d.mutant); need(h, d.mutant.attack() != MutantOcelot.SPOOKED, "by nothing"); d.mutant.invulnerableTime = 0; d.mutant.hurt(h.getLevel().damageSources().indirectMagic(d.prey, d.prey), 16); });
+            h.runAtTickTime(24, () -> { need(h, d.mutant.attack() == MutantOcelot.SPOOKED && d.gap() > 8, "attack " + d.mutant.attack() + ", gap " + d.gap()); h.succeed(); });
+        });
+        // ---- parrot
+        attack("parrot_peck", MutantExtra.PARROT, MutantParrot.PECK, 8, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("parrot_plumes", MutantExtra.PARROT, MutantParrot.PLUMES, 9, d -> {}, d -> need(d.helper, d.hurt(), "plumes missed"));
+        for (int role = 0; role < 3; role++) {
+            int r = role;
+            attack("parrot_mimics_" + List.of("creeper", "skeleton", "warden").get(role), MutantExtra.PARROT, MutantParrot.MIMIC, role == 0 ? 4 : 9, d -> d.mutant.rehearse(r), d -> need(d.helper, d.hurt(), "missed"));
+        }
+        test("parrot_chokes_on_a_cookie", 60, h -> {
+            Duel<MutantParrot> d = duel(h, MutantExtra.PARROT.get(), 12);
+            h.spawnItem(Items.COOKIE, 12.5F, 2, 6);
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantParrot.CHOKE && d.mutant.getHealth() < 110 && d.mutant.onGround() && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack() + ", health " + d.mutant.getHealth()));
+        });
+        test("parrot_dances", 120, h -> {
+            Duel<MutantParrot> d = duel(h, MutantExtra.PARROT.get(), 12);
+            BlockPos at = new BlockPos(13, 2, 6);
+            h.setBlock(at, Blocks.JUKEBOX);
+            var box = (net.minecraft.world.level.block.entity.JukeboxBlockEntity) h.getBlockEntity(at);
+            box.setFirstItem(new ItemStack(Items.MUSIC_DISC_CAT));
+            boolean[] danced = {false};
+            h.runAtTickTime(50, () -> { danced[0] = d.mutant.attack() == MutantParrot.DANCE && poke(d.mutant) == 17.5F; box.removeItem(0, 1); });
+            h.runAtTickTime(60, () -> { need(h, danced[0] && d.mutant.attack() != MutantParrot.DANCE, "danced " + danced[0] + ", attack " + d.mutant.attack()); h.succeed(); });
+        });
+        // ---- bat
+        attack("bat_bite", MutantExtra.BAT, MutantBat.BITE, 8, d -> d.mutant.setHealth(60), d -> need(d.helper, d.hurt() && d.mutant.getHealth() >= 70, "health " + d.mutant.getHealth()));
+        attack("bat_screech", MutantExtra.BAT, MutantBat.SCREECH, 7, d -> {}, d -> need(d.helper, d.prey.getHealth() < 992 && d.prey.hasEffect(MobEffects.DARKNESS), "health " + d.prey.getHealth()));
+        attack("bat_swarm", MutantExtra.BAT, MutantBat.SWARM, 10, d -> {}, d -> need(d.helper, d.prey.getHealth() < 993, "health " + d.prey.getHealth()));
+        attack("bat_swoop", MutantExtra.BAT, MutantBat.SWOOP, 9, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        test("bat_finds_the_wall", 120, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(3, 2, 15, 18, 9, 15)) h.setBlock(p, Blocks.STONE);
+            Duel<MutantBat> d = duel(h, MutantExtra.BAT.get(), 9);
+            d.mutant.queueAttack(MutantBat.SWOOP);
+            h.runAtTickTime(16, () -> d.prey.teleportTo(d.prey.getX() + 7, d.prey.getY(), d.prey.getZ() - 8));
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantBat.STUNNED && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()));
+        });
+        test("bat_can_be_outshouted", 60, h -> {
+            Duel<MutantBat> d = duel(h, MutantExtra.BAT.get(), 12);
+            d.mutant.queueAttack(MutantBat.SCREECH);
+            h.runAtTickTime(8, () -> { poke(d.mutant); need(h, d.mutant.attack() == MutantBat.SCREECH, "attack " + d.mutant.attack()); poke(d.mutant); });
+            h.runAtTickTime(30, () -> { need(h, d.mutant.attack() == MutantBat.STUNNED && d.mutant.onGround() && !d.hurt(), "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        // ---- mooshroom
+        attack("mooshroom_gore", MutantExtra.MOOSHROOM, MutantMooshroom.GORE, 3, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("mooshroom_spores", MutantExtra.MOOSHROOM, MutantMooshroom.SPORES, 6, d -> { rooted(d.mutant); d.mutant.setBrown(false); }, d -> need(d.helper, d.prey.getHealth() < 992 && d.prey.hasEffect(MobEffects.POISON), "health " + d.prey.getHealth()));
+        attack("mooshroom_brown_spores", MutantExtra.MOOSHROOM, MutantMooshroom.SPORES, 6, d -> { rooted(d.mutant); d.mutant.setBrown(true); }, d -> need(d.helper, d.hurt() && !d.prey.hasEffect(MobEffects.POISON) && !d.prey.getActiveEffects().isEmpty(), "health " + d.prey.getHealth()));
+        attack("mooshroom_lob", MutantExtra.MOOSHROOM, MutantMooshroom.LOB, 11, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.CONFUSION), "missed"));
+        attack("mooshroom_ring", MutantExtra.MOOSHROOM, MutantMooshroom.RING, 5, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.getY() > d.mutant.getY() + 1, "not thrown"));
+        test("mooshroom_feasts_on_itself", 90, h -> {
+            Duel<MutantMooshroom> d = duel(h, MutantExtra.MOOSHROOM.get(), 12);
+            rooted(d.mutant);
+            d.mutant.setHealth(100);
+            h.succeedWhen(() -> need(h, d.mutant.getHealth() >= 140, "health " + d.mutant.getHealth()));
+        });
+        test("mooshroom_is_shorn", 40, h -> {
+            Duel<MutantMooshroom> d = duel(h, MutantExtra.MOOSHROOM.get(), 12);
+            rooted(d.mutant);
+            d.mutant.setHealth(100);
+            Player p = h.makeMockPlayer();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+            h.runAtTickTime(2, () -> p.interactOn(d.mutant, InteractionHand.MAIN_HAND));
+            h.runAtTickTime(6, () -> {
+                need(h, d.mutant.isBare() && d.mutant.attack() == MutantMooshroom.STUNNED && poke(d.mutant) == 17.5F && !d.mutant.isShearable(new ItemStack(Items.SHEARS), h.getLevel(), d.mutant.blockPosition()), "bare " + d.mutant.isBare() + ", attack " + d.mutant.attack());
+                need(h, h.getEntities(EntityType.ITEM, new BlockPos(10, 3, 5), 5).size() > 0, "no mushrooms");
+                MutantMooshroom copy = MutantExtra.MOOSHROOM.get().create(h.getLevel());
+                copy.load(d.mutant.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                need(h, copy.isBare(), "not saved");
+                h.succeed();
+            });
+        });
+        test("mooshroom_changes_color", 20, h -> {
+            MutantMooshroom m = h.spawn(MutantExtra.MOOSHROOM.get(), new BlockPos(10, 2, 10));
+            m.setBrown(false);
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(h.getLevel());
+            for (int i = 0; i < 3; i++) m.thunderHit(h.getLevel(), bolt);
+            need(h, m.skin().equals("_brown") && m.getHealth() == m.getMaxHealth(), "skin " + m.skin());
+            m.thunderHit(h.getLevel(), EntityType.LIGHTNING_BOLT.create(h.getLevel()));
+            need(h, m.skin().isEmpty(), "stays brown");
+            h.succeed();
+        });
+        test("village_cats_come_as_mutants", 20, h -> { // the way the game itself sends them, which is not the usual one
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            h.runAtTickTime(10, () -> {
+                int came = 0;
+                try {
+                    var spawn = net.minecraft.world.entity.npc.CatSpawner.class.getDeclaredMethod("spawnCat", BlockPos.class, net.minecraft.server.level.ServerLevel.class);
+                    spawn.setAccessible(true);
+                    for (int i = 0; i < 400; i++) {
+                        spawn.invoke(new net.minecraft.world.entity.npc.CatSpawner(), h.absolutePos(new BlockPos(10, 2, 10)), h.getLevel());
+                        List<Mob> there = h.getLevel().getEntitiesOfClass(Mob.class, new AABB(h.absolutePos(new BlockPos(10, 2, 10))).inflate(12));
+                        need(h, there.size() == 1, there.size() + " at once");
+                        if (there.get(0) instanceof MutantCat) came++;
+                        there.get(0).discard();
+                    }
+                } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+                need(h, came > 8 && came < 60, "came " + came);
+                h.succeed();
+            });
+        });
+        // ---- their trophies
+        relic("ninth_bell", MutantExtra.NINTH_BELL, false, 5, 8, w -> need(w.helper, w.lost() == 4 && w.prey.distanceTo(w.player) > 6 && w.prey.hasEffect(MobEffects.WEAKNESS), "lost " + w.lost()));
+        relic("stalkers_claw", MutantExtra.STALKERS_CLAW, false, 4, 4, w -> need(w.helper, w.lost() == 15, "lost " + w.lost()));
+        relic("mimic_crest", MutantExtra.MIMIC_CREST, false, 7, 12, w -> need(w.helper, w.lost() >= 4, "lost " + w.lost()));
+        relic("mimic_crest", MutantExtra.MIMIC_CREST, true, 4, 10, w -> need(w.helper, w.lost() == 11 && w.prey.distanceTo(w.player) > 5, "lost " + w.lost()));
+        relic("echo_wing", MutantExtra.ECHO_WING, false, 10, 45, w -> need(w.helper, w.lost() >= 4, "lost " + w.lost()));
+        relic("echo_wing", MutantExtra.ECHO_WING, true, 10, 3, w -> need(w.helper, w.prey.hasEffect(MobEffects.GLOWING) && w.prey.hasEffect(MobEffects.DARKNESS) && w.player.hasEffect(MobEffects.SLOW_FALLING), "not heard"));
+        relic("spore_staff", MutantExtra.SPORE_STAFF, false, 7, 14, w -> need(w.helper, w.lost() >= 9 && w.prey.getY() > w.player.getY() + 1, "at " + w.prey.getY()));
+        test("wild_trophies_work", 20, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+            Mob husk = h.spawn(EntityType.HUSK, new BlockPos(15, 2, 15));
+            p.setShiftKeyDown(true);
+            p.setHealth(5);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+            for (Item i : List.of(MutantExtra.SPORE_STAFF.get(), MutantExtra.NINTH_BELL.get(), MutantExtra.STALKERS_CLAW.get())) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i)); i.use(h.getLevel(), p, InteractionHand.MAIN_HAND); }
+            need(h, p.getHealth() == 13 && !p.hasEffect(MobEffects.POISON), "health " + p.getHealth());
+            need(h, p.hasEffect(MobEffects.DAMAGE_RESISTANCE) && p.hasEffect(MobEffects.REGENERATION) && p.hasEffect(MobEffects.NIGHT_VISION) && p.hasEffect(MobEffects.DAMAGE_BOOST) && husk.hasEffect(MobEffects.GLOWING), "no effect");
+            h.succeed();
+        });
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -2451,6 +2640,11 @@ public class MutantTests {
         kinds.put(MutantExtra.LLAMA, EntityType.LLAMA);
         kinds.put(MutantExtra.TRADER_LLAMA, EntityType.TRADER_LLAMA);
         kinds.put(MutantExtra.WANDERING_TRADER, EntityType.WANDERING_TRADER);
+        kinds.put(MutantExtra.CAT, EntityType.CAT);
+        kinds.put(MutantExtra.OCELOT, EntityType.OCELOT);
+        kinds.put(MutantExtra.PARROT, EntityType.PARROT);
+        kinds.put(MutantExtra.BAT, EntityType.BAT);
+        kinds.put(MutantExtra.MOOSHROOM, EntityType.MOOSHROOM);
         kinds.forEach((type, kin) -> {
             test(kin.toShortString() + "_keeps_the_peace", 160, h -> {
                 MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
@@ -2465,7 +2659,7 @@ public class MutantTests {
             test(kin.toShortString() + "_defends_the_herd", 200, h -> {
                 MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
                 Mob one = h.spawn(kin, new BlockPos(12, 2, 12)), foe = sturdy(h, EntityType.HUSK, new Vec3(14, 2, 12)), bystander = sturdy(h, EntityType.COW, new Vec3(12.5, 2, 13));
-                if (kin == EntityType.PUFFERFISH) one.setNoAi(true); // would sting the bystander itself
+                if (kin == EntityType.PUFFERFISH || kin == EntityType.BAT || kin == EntityType.PARROT) one.setNoAi(true); // would sting the bystander itself
                 one.hurt(h.getLevel().damageSources().mobAttack(foe), 1);
                 h.succeedWhen(() -> need(h, foe.getHealth() < 1000 && bystander.getHealth() == 1000 && one.getHealth() >= one.getMaxHealth() - 1, "foe " + foe.getHealth() + ", bystander " + bystander.getHealth() + ", one of the herd " + one.getHealth()));
             });
@@ -2485,7 +2679,7 @@ public class MutantTests {
                         need(h, mutants.size() == (one.isSpawnCancelled() ? 1 : 0), "one too many");
                         for (MutantAnimal m : mutants) {
                             came++;
-                            need(h, (!m.removeWhenFarAway(1e6) || m.requiresCustomPersistence()) != (swims || kin == EntityType.AXOLOTL), "vanishes: " + swims);
+                            need(h, (!m.removeWhenFarAway(1e6) || m.requiresCustomPersistence()) != (swims || kin == EntityType.AXOLOTL || kin == EntityType.BAT), "vanishes: " + swims);
                             m.discard();
                         }
                     }
@@ -2545,6 +2739,7 @@ public class MutantTests {
         mobs.put("cod", MutantExtra.COD); mobs.put("salmon", MutantExtra.SALMON); mobs.put("tropical_fish", MutantExtra.TROPICAL_FISH); mobs.put("axolotl", MutantExtra.AXOLOTL); mobs.put("tadpole", MutantExtra.TADPOLE); mobs.put("frog", MutantExtra.FROG);
         mobs.put("horse", MutantExtra.HORSE); mobs.put("donkey", MutantExtra.DONKEY); mobs.put("mule", MutantExtra.MULE); mobs.put("skeleton_horse", MutantExtra.SKELETON_HORSE); mobs.put("zombie_horse", MutantExtra.ZOMBIE_HORSE);
         mobs.put("camel", MutantExtra.CAMEL); mobs.put("llama", MutantExtra.LLAMA); mobs.put("trader_llama", MutantExtra.TRADER_LLAMA); mobs.put("wandering_trader", MutantExtra.WANDERING_TRADER);
+        mobs.put("cat", MutantExtra.CAT); mobs.put("ocelot", MutantExtra.OCELOT); mobs.put("parrot", MutantExtra.PARROT); mobs.put("bat", MutantExtra.BAT); mobs.put("mooshroom", MutantExtra.MOOSHROOM);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
@@ -2556,6 +2751,7 @@ public class MutantTests {
         trophies.put("cod", MutantExtra.SHOAL_CROWN); trophies.put("salmon", MutantExtra.CATARACT_HARPOON); trophies.put("tropical_fish", MutantExtra.CORAL_FAN); trophies.put("axolotl", MutantExtra.REGROWN_GILL); trophies.put("tadpole", MutantExtra.SPAWN_SAC); trophies.put("frog", MutantExtra.FROG_TONGUE);
         trophies.put("horse", MutantExtra.EIGHTFOLD_SHOE); trophies.put("donkey", MutantExtra.TRADERS_SADDLEBAG); trophies.put("mule", MutantExtra.QUARREL_BIT); trophies.put("skeleton_horse", MutantExtra.STORM_RIB); trophies.put("zombie_horse", MutantExtra.ROTTEN_SKULL);
         trophies.put("camel", MutantExtra.DUNE_WATERSKIN); trophies.put("llama", MutantExtra.SPIT_GLAND); trophies.put("trader_llama", MutantExtra.CARAVAN_LANCE); trophies.put("wandering_trader", MutantExtra.PEDDLERS_LANTERN);
+        trophies.put("cat", MutantExtra.NINTH_BELL); trophies.put("ocelot", MutantExtra.STALKERS_CLAW); trophies.put("parrot", MutantExtra.MIMIC_CREST); trophies.put("bat", MutantExtra.ECHO_WING); trophies.put("mooshroom", MutantExtra.SPORE_STAFF);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));

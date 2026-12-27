@@ -1,5 +1,9 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantMooshroom;
+import io.github.mutantextra.entity.MutantBat;
+import io.github.mutantextra.entity.MutantParrot;
+import io.github.mutantextra.entity.MutantCat;
 import io.github.mutantextra.entity.MutantCamel;
 import io.github.mutantextra.entity.MutantZombieHorse;
 import io.github.mutantextra.entity.MutantDonkey;
@@ -872,6 +876,87 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
             String side = s < 0 ? "_r" : "_l";
             m.part("spare" + side).xRot += Mth.sin(age * 0.06F + s) * 0.08F;
             m.part("sparefore" + side).zRot += Mth.sin(age * 0.09F + s) * 0.1F;
+        }
+    }
+
+    private static void prowl(MutantModel<?> m, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.7F);
+        float breath = Mth.sin(age * 0.09F);
+        m.part("neck").xRot += breath * 0.03F + 0.15F * amount;
+        m.part("chest").xRot += Mth.cos(swing * 0.7F) * 0.05F * amount;
+        ears(m, "ear", age);
+        m.part("whisker_r").zRot += Mth.sin(age * 0.31F) * 0.06F;
+        m.part("whisker_l").zRot -= Mth.sin(age * 0.31F) * 0.06F;
+    }
+
+    private static void curl(MutantModel<?> m, int tail, float amount, float age) {
+        float wave = age * 0.1F + tail * 1.9F;
+        m.part("tail" + tail).yRot += Mth.sin(wave) * 0.25F;
+        m.part("tail" + tail).xRot -= 0.5F * amount;
+        m.part("tailb" + tail).yRot += Mth.sin(wave - 0.8F) * 0.35F;
+        m.part("tailc" + tail).yRot += Mth.sin(wave - 1.6F) * 0.45F;
+    }
+
+    static void cat(MutantModel<?> m, MutantCat mob, float swing, float amount, float age) {
+        prowl(m, swing, amount, age);
+        curl(m, 0, amount, age);
+        curl(m, 1, amount, age);
+        m.part("bell").zRot += Mth.cos(swing * 0.7F) * 0.4F * amount;
+        for (int i = 0; i < 9; i++) { // three of them for every life
+            var life = m.part("life" + i);
+            life.visible = i < mob.lives() * 3 + 3;
+            float a = age * 0.05F + i * Mth.TWO_PI / 9;
+            life.x = Mth.sin(a) * 13;
+            life.z = Mth.cos(a) * 13 + 4;
+            life.y += Mth.sin(age * 0.12F + i) * 1.2F;
+        }
+    }
+
+    static void ocelot(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        prowl(m, swing, amount, age);
+        curl(m, 0, amount, age);
+        for (int i = 0; i < 5; i++) m.part("leaf" + i).zRot += Mth.sin(age * 0.08F + i) * 0.08F;
+    }
+
+    private static void flap(MutantModel<?> m, MutantMob mob, float amount, float age, float pace, boolean flying) {
+        if (flying) m.part("trunk").y += Mth.sin(age * pace) * 1.8F;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("wing" + side).zRot += (flying ? Mth.sin(age * pace) * 0.7F : 0.9F) * s;
+            m.part("wingtip" + side).zRot += (flying ? Mth.sin(age * pace - 0.9F) * 0.6F : 0.3F) * s;
+            m.part("leg" + side).xRot += flying ? 0.35F * amount + Mth.sin(age * 0.11F + s) * 0.07F : 0;
+        }
+        m.part("trunk").xRot += flying ? 0.3F * amount : 0;
+    }
+
+    static void parrot(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        boolean flying = mob.attack() != MutantParrot.CHOKE && !mob.isDeadOrDying();
+        flap(m, mob, amount, age, 0.6F, flying);
+        float excited = mob.isAggressive() ? 0.35F : 0;
+        for (int i = 0; i < 4; i++) m.part("crest" + i).xRot += Mth.sin(age * 0.1F + i * 0.5F) * 0.08F + excited;
+        m.part("tail1").xRot += Mth.sin(age * 0.3F) * 0.06F;
+        m.part("head").zRot += (int) age % 120 < 20 ? 0.35F : 0;
+    }
+
+    static void bat(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        flap(m, mob, amount, age, 0.75F, mob.attack() != MutantBat.STUNNED && !mob.isDeadOrDying());
+        ears(m, "ear", age);
+        m.part("ear_r").yRot += Mth.sin(age * 0.21F) * 0.2F;
+        m.part("ear_l").yRot += Mth.sin(age * 0.17F + 1) * 0.2F;
+    }
+
+    static void mooshroom(MutantModel<?> m, MutantMooshroom mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.55F);
+        float breath = Mth.sin(age * 0.06F);
+        m.part("neck").xRot += breath * 0.03F + 0.1F * amount;
+        m.part("jaw").zRot += Mth.sin(age * 0.15F) * 0.08F;
+        ears(m, "ear", age);
+        m.part("tail1").zRot += Mth.sin(age * 0.08F) * 0.25F;
+        for (int i = 0; i < 6; i++) {
+            var cap = m.part("cap" + i);
+            cap.visible = !mob.isBare();
+            cap.zRot += Mth.sin(age * 0.07F + i * 1.3F) * 0.05F + Mth.sin(swing * 0.55F + i) * 0.08F * amount;
+            pulse(cap, 1 + Mth.sin(age * 0.09F + i) * 0.025F);
         }
     }
 

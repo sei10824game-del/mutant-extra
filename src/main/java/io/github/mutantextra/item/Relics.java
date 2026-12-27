@@ -640,4 +640,98 @@ public final class Relics {
             return 500;
         });
     }
+
+    /** Mutant Cat. */
+    public static Item ninthBell() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            for (LivingEntity e : around(player, 8)) {
+                strike(player, e, 4);
+                MutantMob.push(e, e.position().subtract(player.position()), 1.2, 0.3);
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160), player);
+            }
+            puff(level, ParticleTypes.ANGRY_VILLAGER, player.position().add(0, 2, 0), 6, 0.5, 0);
+            MutantItems.play(level, player, SoundEvents.CAT_HISS, 0.7F);
+            return 100;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 2));
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 2));
+            puff(level, ParticleTypes.TOTEM_OF_UNDYING, player.position().add(0, 1, 0), 40, 0.4, 0.3);
+            MutantItems.play(level, player, SoundEvents.CAT_PURR, 0.8F);
+            return 900;
+        });
+    }
+
+    /** Mutant Ocelot. */
+    public static Item stalkersClaw() {
+        return new Relic(700, 9, 1.8, (level, player) -> {
+            dash(player, 1.3, 0.2);
+            for (LivingEntity e : ahead(player, 6)) for (int i = 0; i < 3; i++) {
+                e.invulnerableTime = 0;
+                strike(player, e, 5);
+            }
+            puff(level, ParticleTypes.SWEEP_ATTACK, player.position().add(heading(player).scale(2)).add(0, 1, 0), 6, 0.8, 0);
+            MutantItems.play(level, player, SoundEvents.OCELOT_AMBIENT, 0.7F);
+            return 60;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 24)) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300), player);
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 600));
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 300));
+            MutantItems.play(level, player, SoundEvents.OCELOT_AMBIENT, 1.2F);
+            return 600;
+        });
+    }
+
+    /** Mutant Parrot. */
+    public static Item mimicCrest() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            for (int i = -3; i <= 3; i++) {
+                Shard plume = new Shard(MutantExtra.PLUME.get(), level, player);
+                Vec3 d = player.getLookAngle().yRot(i * 0.1F);
+                plume.setPos(player.getEyePosition().add(0, -0.2, 0));
+                plume.shoot(d.x, d.y, d.z, 1.5F, 0.5F);
+                level.addFreshEntity(plume);
+            }
+            MutantItems.play(level, player, SoundEvents.PARROT_FLY, 1);
+            return 35;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 6)) if (strike(player, e, 11)) MutantMob.push(e, e.position().subtract(player.position()), 1.4, 0.5);
+            puff(level, ParticleTypes.EXPLOSION, player.position().add(0, 1, 0), 10, 1.8, 0);
+            MutantItems.play(level, player, SoundEvents.GENERIC_EXPLODE, 1.2F);
+            return 200;
+        });
+    }
+
+    /** Mutant Bat. */
+    public static Item echoWing() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            wisps(level, player, MutantExtra.BATLING.get(), 4, 0.7F);
+            MutantItems.play(level, player, SoundEvents.BAT_TAKEOFF, 1);
+            return 60;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 24)) {
+                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200), player);
+                e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160), player);
+            }
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400));
+            puff(level, ParticleTypes.SONIC_BOOM, player.position().add(0, 1.2, 0), 3, 0.6, 0);
+            MutantItems.play(level, player, SoundEvents.BAT_AMBIENT, 0.5F);
+            return 300;
+        });
+    }
+
+    /** Mutant Mooshroom. */
+    public static Item sporeStaff() {
+        return new Relic(600, 7, 1.4, (level, player) -> {
+            Spike.line(MutantExtra.TOADSTOOL.get(), level, player, player.position().add(heading(player).scale(1.5)), player.getYRot(), 11, 9);
+            MutantItems.play(level, player, SoundEvents.FUNGUS_BREAK, 0.7F);
+            return 60;
+        }, (level, player) -> {
+            List.copyOf(player.getActiveEffects()).stream().filter(e -> e.getEffect().getCategory() == MobEffectCategory.HARMFUL).forEach(e -> player.removeEffect(e.getEffect()));
+            player.heal(8);
+            player.getFoodData().eat(6, 0.6F);
+            puff(level, ParticleTypes.HEART, player.position().add(0, 1.6, 0), 5, 0.5, 0);
+            MutantItems.play(level, player, SoundEvents.MOOSHROOM_EAT, 0.8F);
+            return 600;
+        });
+    }
 }

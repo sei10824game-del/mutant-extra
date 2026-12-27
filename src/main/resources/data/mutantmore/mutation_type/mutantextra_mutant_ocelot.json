@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:ocelot",
+  "resultEntityType": "mutantextra:mutant_ocelot",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

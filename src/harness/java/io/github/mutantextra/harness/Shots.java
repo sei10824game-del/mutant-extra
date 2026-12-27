@@ -1,5 +1,8 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantMooshroom;
+import io.github.mutantextra.entity.MutantParrot;
+import io.github.mutantextra.entity.MutantCat;
 import io.github.mutantextra.entity.MutantLlama;
 import net.minecraft.world.item.Items;
 import io.github.mutantextra.entity.MutantHorse;
@@ -153,7 +156,7 @@ public class Shots {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y + (water ? 1 : 0), STAGE.z, 0, 0);
             level.addFreshEntity(current);
-            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(type == MutantExtra.HORSE.get() ? Items.GOLDEN_CARROT : Items.EMERALD)));
+            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(type == MutantExtra.HORSE.get() ? Items.GOLDEN_CARROT : type == MutantExtra.CAT.get() ? Items.COD : type == MutantExtra.PARROT.get() ? Items.COOKIE : Items.EMERALD)));
             current.setTarget(prey(level, distance));
             current.queueAttack(attack);
         });
@@ -589,6 +592,26 @@ public class Shots {
             level.addFreshEntity(one);
         });
         if (wants("coats")) { run(10, level -> {}); photo("llama_coats"); }
+        show("cat", MutantExtra.CAT.get(), false, "claw 2.6 5 8 19 30", "pounce 9 10 19 24", "hiss 5 10 14 22", "hairball 8 9 26 34", "treat 6 20 50", "rise 6 6 24 30");
+        show("ocelot", MutantExtra.OCELOT.get(), false, "bite 2.6 6 9", "slashes 8 6 11 28", "rake 2.6 7 14 22 40", "stalk 9 8 14 40", "spooked 5 8 20 50");
+        show("parrot", MutantExtra.PARROT.get(), false, "peck 8 8 14 20", "plumes 8 11 16 28", "mimic 6 8 24 37 42", "dance 6 1", "treat 6 10 40");
+        show("bat", MutantExtra.BAT.get(), false, "bite 8 8 14 20", "screech 7 12 16 27", "swarm 8 12 22 40", "swoop 9 10 18 26", "stunned 6 10 40");
+        show("mooshroom", MutantExtra.MOOSHROOM.get(), false, "gore 3 8 11 15", "spores 6 12 20 36", "lob 9 12 18 36", "ring 5 12 18 23 30", "feast 6 20 40", "stunned 6 24");
+        if (wants("skins")) {
+            run(6, level -> { clear(level); camera(level, 13, 3.4, 3, 1.4, 3); });
+            run(10, level -> {
+                for (int i = 0; i < 11; i++) {
+                    MutantMob one = (i < 4 ? MutantExtra.CAT : i < 9 ? MutantExtra.PARROT : MutantExtra.MOOSHROOM).get().create(level);
+                    if (one instanceof MutantCat cat) cat.wear(i);
+                    if (one instanceof MutantParrot parrot) parrot.wear(i - 4);
+                    if (one instanceof MutantMooshroom shroom) shroom.setBrown(i == 10);
+                    one.moveTo(STAGE.x - (i < 4 ? 0 : i < 9 ? 1 : 5), STAGE.y + (i > 3 && i < 9 ? 3 : 0), STAGE.z - 3 + (i < 4 ? i * 3.6 : i < 9 ? (i - 4) * 3.2 - 1 : (i - 9) * 7 + 1), -60, 0);
+                    one.setNoAi(true);
+                    level.addFreshEntity(one);
+                }
+            });
+            photo("wild_skins");
+        }
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -714,6 +737,13 @@ public class Shots {
             held(MutantExtra.SPIT_GLAND.get(), "gland");
             held(MutantExtra.CARAVAN_LANCE.get(), "lance");
             held(MutantExtra.PEDDLERS_LANTERN.get(), "lantern");
+        }
+        if (wants("items") || wants("items7")) {
+            held(MutantExtra.NINTH_BELL.get(), "bell");
+            held(MutantExtra.STALKERS_CLAW.get(), "claw2");
+            held(MutantExtra.MIMIC_CREST.get(), "crest");
+            held(MutantExtra.ECHO_WING.get(), "echo");
+            held(MutantExtra.SPORE_STAFF.get(), "spore");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

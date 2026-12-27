@@ -1,5 +1,10 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantMooshroom;
+import io.github.mutantextra.entity.MutantBat;
+import io.github.mutantextra.entity.MutantParrot;
+import io.github.mutantextra.entity.MutantOcelot;
+import io.github.mutantextra.entity.MutantCat;
 import io.github.mutantextra.entity.MutantWanderingTrader;
 import io.github.mutantextra.entity.MutantTraderLlama;
 import io.github.mutantextra.entity.MutantLlama;
@@ -178,6 +183,11 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantLlama>> LLAMA = mutant("mutant_llama", MutantLlama::new, 1.9F, 3, 0xD8BC84, 0x8AA04E);
     public static final RegistryObject<EntityType<MutantTraderLlama>> TRADER_LLAMA = mutant("mutant_trader_llama", MutantTraderLlama::new, 1.9F, 3, 0x2C52A8, 0xF4C640);
     public static final RegistryObject<EntityType<MutantWanderingTrader>> WANDERING_TRADER = mutant("mutant_wandering_trader", MutantWanderingTrader::new, 1.4F, 2.8F, 0x224080, 0xD49C28);
+    public static final RegistryObject<EntityType<MutantCat>> CAT = mutant("mutant_cat", MutantCat::new, 1.4F, 1.9F, 0xB09A78, 0x5AE0A0);
+    public static final RegistryObject<EntityType<MutantOcelot>> OCELOT = mutant("mutant_ocelot", MutantOcelot::new, 1.4F, 1.9F, 0xD8A040, 0x40280F);
+    public static final RegistryObject<EntityType<MutantParrot>> PARROT = mutant("mutant_parrot", MutantParrot::new, 1.3F, 2.1F, 0xE03020, 0x2A6AD0);
+    public static final RegistryObject<EntityType<MutantBat>> BAT = mutant("mutant_bat", MutantBat::new, 1.3F, 2.1F, 0x463238, 0x8A4854);
+    public static final RegistryObject<EntityType<MutantMooshroom>> MOOSHROOM = mutant("mutant_mooshroom", MutantMooshroom::new, 2, 2.7F, 0xB02420, 0xEFE8D8);
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -225,6 +235,11 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> LLAMA_SPIT = projectile("llama_spit", Shard::new, 0.4F, 0.4F);
     public static final RegistryObject<EntityType<Shard>> DYE_BOMB = projectile("dye_bomb", Shard::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<Shard>> FLASK = projectile("flask", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> HAIRBALL = projectile("hairball", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> PLUME = projectile("plume", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<Shard>> BATLING = projectile("batling", Shard::new, 0.5F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> TOADSTOOL_BOMB = projectile("toadstool_bomb", Shard::new, 0.7F, 0.7F);
+    public static final RegistryObject<EntityType<Spike>> TOADSTOOL = projectile("toadstool", Spike::new, 0.9F, 1.4F);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -281,6 +296,11 @@ public class MutantExtra {
     public static final RegistryObject<Item> SPIT_GLAND = ITEMS.register("spit_gland", Relics::spitGland);
     public static final RegistryObject<Item> CARAVAN_LANCE = ITEMS.register("caravan_lance", Relics::caravanLance);
     public static final RegistryObject<Item> PEDDLERS_LANTERN = ITEMS.register("peddlers_lantern", Relics::peddlersLantern);
+    public static final RegistryObject<Item> NINTH_BELL = ITEMS.register("ninth_bell", Relics::ninthBell);
+    public static final RegistryObject<Item> STALKERS_CLAW = ITEMS.register("stalkers_claw", Relics::stalkersClaw);
+    public static final RegistryObject<Item> MIMIC_CREST = ITEMS.register("mimic_crest", Relics::mimicCrest);
+    public static final RegistryObject<Item> ECHO_WING = ITEMS.register("echo_wing", Relics::echoWing);
+    public static final RegistryObject<Item> SPORE_STAFF = ITEMS.register("spore_staff", Relics::sporeStaff);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -307,6 +327,7 @@ public class MutantExtra {
         MinecraftForge.EVENT_BUS.addListener(MutantItems.SlimeCore::onFall);
         MinecraftForge.EVENT_BUS.addListener(MutantExtra::keepPreyInside);
         MinecraftForge.EVENT_BUS.addListener(Brood::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(MutantCat::onJoin);
         MinecraftForge.EVENT_BUS.addListener(Brood::onTick);
         MinecraftForge.EVENT_BUS.addListener(Brood::onTame);
         MinecraftForge.EVENT_BUS.addListener(MutantAnimal::onTarget);
@@ -380,6 +401,11 @@ public class MutantExtra {
         event.put(LLAMA.get(), MutantLlama.attributes().build());
         event.put(TRADER_LLAMA.get(), MutantTraderLlama.attributes().build());
         event.put(WANDERING_TRADER.get(), MutantWanderingTrader.attributes().build());
+        event.put(CAT.get(), MutantCat.attributes().build());
+        event.put(OCELOT.get(), MutantOcelot.attributes().build());
+        event.put(PARROT.get(), MutantParrot.attributes().build());
+        event.put(BAT.get(), MutantBat.attributes().build());
+        event.put(MOOSHROOM.get(), MutantMooshroom.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -441,13 +467,14 @@ public class MutantExtra {
     /** The place of one natural spawn, taken by a mutant once in {@code rarity} times. */
     private record Swap(Supplier<? extends EntityType<? extends MutantMob>> mutant, int rarity, Set<MobSpawnType> when) {}
 
-    private static final Set<MobSpawnType> WILD = Set.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION), BUILT = Set.of(MobSpawnType.STRUCTURE), ROAMING = Set.of(MobSpawnType.NATURAL, MobSpawnType.PATROL), RAID = Set.of(MobSpawnType.EVENT), VISIT = Set.of(MobSpawnType.EVENT);
+    private static final Set<MobSpawnType> WILD = Set.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION), BUILT = Set.of(MobSpawnType.STRUCTURE), ROAMING = Set.of(MobSpawnType.NATURAL, MobSpawnType.PATROL), RAID = Set.of(MobSpawnType.EVENT), HOMELY = Set.of(MobSpawnType.NATURAL, MobSpawnType.STRUCTURE), VISIT = Set.of(MobSpawnType.EVENT);
 
     /** Monuments only list guardians, with the lowest weight there is: a second entry would halve them. Mutant animals turn up among their herds, by day, which monster spawns cannot do; some are built into villages and mansions; pillagers come from outposts and patrols. */
     private static final Map<EntityType<?>, Swap> SWAPS = Map.ofEntries(entry(EntityType.GUARDIAN, new Swap(GUARDIAN, 40, WILD)), entry(EntityType.WOLF, new Swap(WOLF, 30, WILD)), entry(EntityType.CHICKEN, new Swap(CHICKEN, 75, WILD)),
             entry(EntityType.SHEEP, new Swap(SHEEP, 75, WILD)), entry(EntityType.COW, new Swap(COW, 75, WILD)), entry(EntityType.RABBIT, new Swap(RABBIT, 20, WILD)),
             entry(EntityType.VILLAGER, new Swap(VILLAGER, 40, BUILT)), entry(EntityType.IRON_GOLEM, new Swap(GOLEM, 8, BUILT)), entry(EntityType.EVOKER, new Swap(EVOKER, 4, BUILT)), entry(EntityType.VINDICATOR, new Swap(VINDICATOR, 10, BUILT)),
             entry(EntityType.POLAR_BEAR, new Swap(POLAR_BEAR, 20, WILD)), entry(EntityType.GOAT, new Swap(GOAT, 30, WILD)), entry(EntityType.PANDA, new Swap(PANDA, 12, WILD)), entry(EntityType.FOX, new Swap(FOX, 20, WILD)),
+            entry(EntityType.CAT, new Swap(CAT, 15, HOMELY)), entry(EntityType.OCELOT, new Swap(OCELOT, 25, WILD)), entry(EntityType.PARROT, new Swap(PARROT, 30, WILD)), entry(EntityType.BAT, new Swap(BAT, 80, WILD)), entry(EntityType.MOOSHROOM, new Swap(MOOSHROOM, 25, WILD)),
             entry(EntityType.CAMEL, new Swap(CAMEL, 3, BUILT)), entry(EntityType.LLAMA, new Swap(LLAMA, 20, WILD)), entry(EntityType.TRADER_LLAMA, new Swap(TRADER_LLAMA, 14, VISIT)), entry(EntityType.WANDERING_TRADER, new Swap(WANDERING_TRADER, 7, VISIT)),
             entry(EntityType.HORSE, new Swap(HORSE, 15, WILD)), entry(EntityType.DONKEY, new Swap(DONKEY, 12, WILD)),
             entry(EntityType.COD, new Swap(COD, 120, WILD)), entry(EntityType.SALMON, new Swap(SALMON, 100, WILD)), entry(EntityType.TROPICAL_FISH, new Swap(TROPICAL_FISH, 160, WILD)), entry(EntityType.AXOLOTL, new Swap(AXOLOTL, 20, WILD)), entry(EntityType.FROG, new Swap(FROG, 15, WILD)),

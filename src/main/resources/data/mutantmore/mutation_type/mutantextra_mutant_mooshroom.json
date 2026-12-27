@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:mooshroom",
+  "resultEntityType": "mutantextra:mutant_mooshroom",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}
