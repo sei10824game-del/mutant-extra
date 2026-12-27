@@ -1,5 +1,11 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantFrog;
+import io.github.mutantextra.entity.MutantTadpole;
+import io.github.mutantextra.entity.MutantAxolotl;
+import io.github.mutantextra.entity.MutantTropicalFish;
+import io.github.mutantextra.entity.MutantSalmon;
+import io.github.mutantextra.entity.MutantCod;
 import io.github.mutantextra.entity.MutantSwimmer;
 import io.github.mutantextra.entity.MutantTurtle;
 import io.github.mutantextra.entity.MutantPufferfish;
@@ -148,6 +154,12 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantDolphin>> DOLPHIN = mutant("mutant_dolphin", MutantDolphin::new, 1.9F, 1.5F, 0x567C98, 0xC04A4E);
     public static final RegistryObject<EntityType<MutantPufferfish>> PUFFERFISH = mutant("mutant_pufferfish", MutantPufferfish::new, 2.4F, 2.5F, 0xF0B42E, 0xF4E6B8);
     public static final RegistryObject<EntityType<MutantTurtle>> TURTLE = mutant("mutant_turtle", MutantTurtle::new, 2.7F, 1.9F, 0x447838, 0x9C944C);
+    public static final RegistryObject<EntityType<MutantCod>> COD = mutant("mutant_cod", MutantCod::new, 1.9F, 1.9F, 0x9C7E4E, 0xF0C040);
+    public static final RegistryObject<EntityType<MutantSalmon>> SALMON = mutant("mutant_salmon", MutantSalmon::new, 1.8F, 1.7F, 0xB03E36, 0x4E6C54);
+    public static final RegistryObject<EntityType<MutantTropicalFish>> TROPICAL_FISH = mutant("mutant_tropical_fish", MutantTropicalFish::new, 1.5F, 2.4F, 0xFF8A34, 0xF8F4EE);
+    public static final RegistryObject<EntityType<MutantAxolotl>> AXOLOTL = mutant("mutant_axolotl", MutantAxolotl::new, 2.2F, 1.5F, 0xF0A8C8, 0xA82A66);
+    public static final RegistryObject<EntityType<MutantTadpole>> TADPOLE = mutant("mutant_tadpole", MutantTadpole::new, 1.6F, 1.4F, 0x5A442A, 0xE8D096);
+    public static final RegistryObject<EntityType<MutantFrog>> FROG = mutant("mutant_frog", MutantFrog::new, 2.5F, 1.8F, 0xB2702E, 0xE2D8B6);
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -184,6 +196,10 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> GLOW_ORB = projectile("glow_orb", Shard::new, 0.4F, 0.4F);
     public static final RegistryObject<EntityType<Shard>> PUFFER_SPINE = projectile("puffer_spine", Shard::new, 0.3F, 0.3F);
     public static final RegistryObject<EntityType<Shard>> THROWN_SCUTE = projectile("thrown_scute", Shard::new, 0.5F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> COD_DART = projectile("cod_dart", Shard::new, 0.5F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> CORAL_THORN = projectile("coral_thorn", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> BUBBLE = projectile("bubble", Shard::new, 0.7F, 0.7F);
+    public static final RegistryObject<EntityType<Shard>> JELLY_GLOB = projectile("jelly_glob", Shard::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -225,6 +241,12 @@ public class MutantExtra {
     public static final RegistryObject<Item> SONAR_FIN = ITEMS.register("sonar_fin", Relics::sonarFin);
     public static final RegistryObject<Item> PUFFER_MACE = ITEMS.register("puffer_mace", Relics::pufferMace);
     public static final RegistryObject<Item> TIDEWORN_SHELL = ITEMS.register("tideworn_shell", Relics::tidewornShell);
+    public static final RegistryObject<Item> SHOAL_CROWN = ITEMS.register("shoal_crown", Relics::shoalCrown);
+    public static final RegistryObject<Item> CATARACT_HARPOON = ITEMS.register("cataract_harpoon", Relics::cataractHarpoon);
+    public static final RegistryObject<Item> CORAL_FAN = ITEMS.register("coral_fan", Relics::coralFan);
+    public static final RegistryObject<Item> REGROWN_GILL = ITEMS.register("regrown_gill", Relics::regrownGill);
+    public static final RegistryObject<Item> SPAWN_SAC = ITEMS.register("spawn_sac", Relics::spawnSac);
+    public static final RegistryObject<Item> FROG_TONGUE = ITEMS.register("frog_tongue", Relics::frogTongue);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -309,6 +331,12 @@ public class MutantExtra {
         event.put(DOLPHIN.get(), MutantDolphin.attributes().build());
         event.put(PUFFERFISH.get(), MutantPufferfish.attributes().build());
         event.put(TURTLE.get(), MutantTurtle.attributes().build());
+        event.put(COD.get(), MutantCod.attributes().build());
+        event.put(SALMON.get(), MutantSalmon.attributes().build());
+        event.put(TROPICAL_FISH.get(), MutantTropicalFish.attributes().build());
+        event.put(AXOLOTL.get(), MutantAxolotl.attributes().build());
+        event.put(TADPOLE.get(), MutantTadpole.attributes().build());
+        event.put(FROG.get(), MutantFrog.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -344,6 +372,8 @@ public class MutantExtra {
         event.register(BEE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // out in the sun, like its small sisters
                 (type, level, reason, pos, random) -> reason == MobSpawnType.SPAWNER || level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && !level.getLevel().isNight()
                         && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(TADPOLE.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> MutantMob.checkSpawn(level, pos, random, 20), SpawnPlacementRegisterEvent.Operation.REPLACE); // its kind only ever hatches
         event.register(DROWNED.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, reason, pos, random) -> level.getFluidState(pos.below()).is(FluidTags.WATER) && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
                         && Monster.isDarkEnoughToSpawn(level, pos, random) && MutantMob.checkSpawn(level, pos, random, 150), SpawnPlacementRegisterEvent.Operation.REPLACE);
@@ -370,6 +400,7 @@ public class MutantExtra {
             entry(EntityType.SHEEP, new Swap(SHEEP, 75, WILD)), entry(EntityType.COW, new Swap(COW, 75, WILD)), entry(EntityType.RABBIT, new Swap(RABBIT, 20, WILD)),
             entry(EntityType.VILLAGER, new Swap(VILLAGER, 40, BUILT)), entry(EntityType.IRON_GOLEM, new Swap(GOLEM, 8, BUILT)), entry(EntityType.EVOKER, new Swap(EVOKER, 4, BUILT)), entry(EntityType.VINDICATOR, new Swap(VINDICATOR, 10, BUILT)),
             entry(EntityType.POLAR_BEAR, new Swap(POLAR_BEAR, 20, WILD)), entry(EntityType.GOAT, new Swap(GOAT, 30, WILD)), entry(EntityType.PANDA, new Swap(PANDA, 12, WILD)), entry(EntityType.FOX, new Swap(FOX, 20, WILD)),
+            entry(EntityType.COD, new Swap(COD, 120, WILD)), entry(EntityType.SALMON, new Swap(SALMON, 100, WILD)), entry(EntityType.TROPICAL_FISH, new Swap(TROPICAL_FISH, 160, WILD)), entry(EntityType.AXOLOTL, new Swap(AXOLOTL, 20, WILD)), entry(EntityType.FROG, new Swap(FROG, 15, WILD)),
             entry(EntityType.SQUID, new Swap(SQUID, 60, WILD)), entry(EntityType.GLOW_SQUID, new Swap(GLOW_SQUID, 50, WILD)), entry(EntityType.DOLPHIN, new Swap(DOLPHIN, 40, WILD)), entry(EntityType.PUFFERFISH, new Swap(PUFFERFISH, 40, WILD)), entry(EntityType.TURTLE, new Swap(TURTLE, 20, WILD)),
             entry(EntityType.PIGLIN_BRUTE, new Swap(PIGLIN_BRUTE, 4, BUILT)), entry(EntityType.PILLAGER, new Swap(PILLAGER, 25, ROAMING)), entry(EntityType.RAVAGER, new Swap(RAVAGER, 5, RAID)));
 
@@ -391,7 +422,7 @@ public class MutantExtra {
                 x = Mth.clamp(x, (pos.getX() & ~15) + 1, (pos.getX() & ~15) + 14);
                 z = Mth.clamp(z, (pos.getZ() & ~15) + 1, (pos.getZ() & ~15) + 14);
             }
-            boolean swims = mutant instanceof MutantGuardian || mutant instanceof MutantSwimmer swimmer && !swimmer.walks(), indoors = swap.when == BUILT && !(mutant instanceof MutantAnimal);
+            boolean swims = mutant instanceof MutantGuardian || mutant instanceof MutantSwimmer && level.getFluidState(pos).is(FluidTags.WATER), indoors = swap.when == BUILT && !(mutant instanceof MutantAnimal);
             BlockPos at = new BlockPos(x, swims ? pos.getY() + random.nextInt(5) - 2 : indoors ? pos.getY() + (i < 24 ? 0 : random.nextInt(8) - 3) : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             for (int down = 0; indoors && down < 5 && level.getBlockState(at.below()).isAir(); down++) at = at.below(); // ruins have few level floors
             mutant.moveTo(at, event.getEntity().getYRot(), 0);

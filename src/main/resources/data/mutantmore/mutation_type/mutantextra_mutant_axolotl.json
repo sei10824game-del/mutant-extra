@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:axolotl",
+  "resultEntityType": "mutantextra:mutant_axolotl",
+  "screenShake": {
+    "amount": 0.05,
+    "duration": 26,
+    "range": 25
+  },
+  "requiredMods": [
+    "mutantextra"
+  ]
+}

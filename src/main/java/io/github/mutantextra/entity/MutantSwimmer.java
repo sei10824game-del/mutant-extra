@@ -1,5 +1,7 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.util.Mth;
+import java.util.Set;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.sounds.SoundEvent;
@@ -51,6 +53,12 @@ public abstract class MutantSwimmer extends MutantAnimal {
         if (target == null || !isInWater()) return;
         setDeltaMovement(target.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter()).normalize().scale(speed));
         hasImpulse = true;
+    }
+
+    @Override
+    protected void ram(Vec3 dir, double speed, Set<LivingEntity> rammed, float power, double lift, SoundEvent impact) {
+        super.ram(dir, speed, rammed, power, lift, impact);
+        if (isInWater() && getTarget() != null) setDeltaMovement(getDeltaMovement().add(0, Mth.clamp((getTarget().getY() - getY()) * 0.1, -0.3, 0.3), 0));
     }
 
     @Override

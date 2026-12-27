@@ -10,17 +10,22 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -329,6 +334,133 @@ public final class Relics {
             player.clearFire();
             MutantItems.play(level, player, SoundEvents.ARMOR_EQUIP_TURTLE, 0.6F);
             return 500;
+        });
+    }
+
+    /** Mutant Cod. */
+    public static Item shoalCrown() {
+        return new Relic(600, 7, 1.6, (level, player) -> {
+            wisps(level, player, MutantExtra.COD_DART.get(), 6, 0.75F);
+            MutantItems.play(level, player, SoundEvents.COD_FLOP, 0.7F);
+            return 60;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 3));
+            puff(level, ParticleTypes.BUBBLE_POP, player.position().add(0, 1, 0), 40, 1.2, 0.05);
+            MutantItems.play(level, player, SoundEvents.PLAYER_SWIM, 0.7F);
+            return 500;
+        });
+    }
+
+    /** Mutant Salmon. */
+    public static Item cataractHarpoon() {
+        return new Relic(700, 11, 1.2, (level, player) -> {
+            LivingEntity prey = inSight(player, 22);
+            Vec3 vent = prey == null ? player.position().add(heading(player).scale(6)) : prey.position();
+            for (LivingEntity e : around(player, 26)) if (e.distanceToSqr(vent) < 6.3 && strike(player, e, 8)) MutantMob.push(e, heading(player), 0.1, 1);
+            for (int i = 0; i < 10; i++) puff(level, ParticleTypes.SPLASH, vent.add(0, i * 0.5, 0), 12, 0.5, 0.2);
+            MutantItems.play(level, player, SoundEvents.GENERIC_SPLASH, 0.6F);
+            return 60;
+        }, (level, player) -> {
+            dash(player, 2.1, 0.3);
+            for (LivingEntity e : ahead(player, 8)) if (strike(player, e, 9)) MutantMob.push(e, heading(player), 0.6, 0.5);
+            puff(level, ParticleTypes.SPLASH, player.position().add(0, 1, 0), 60, 0.8, 0.3);
+            MutantItems.play(level, player, SoundEvents.TRIDENT_RIPTIDE_2, 0.9F);
+            return 70;
+        });
+    }
+
+    /** Mutant Tropical Fish. */
+    public static Item coralFan() {
+        return new Relic(600, 7, 2, (level, player) -> {
+            for (int i = -3; i <= 3; i++) {
+                Shard thorn = new Shard(MutantExtra.CORAL_THORN.get(), level, player);
+                thorn.setPos(player.getEyePosition().subtract(0, 0.2, 0));
+                Vec3 d = player.getLookAngle().yRot(i * 0.13F);
+                thorn.shoot(d.x, d.y, d.z, 1.4F, 0);
+                level.addFreshEntity(thorn);
+            }
+            MutantItems.play(level, player, SoundEvents.TRIDENT_THROW, 1.4F);
+            return 40;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 8)) {
+                strike(player, e, 3);
+                e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 1), player);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3), player);
+                puff(level, ParticleTypes.BUBBLE_POP, e.getBoundingBox().getCenter(), 16, 0.6, 0.02);
+            }
+            MutantItems.play(level, player, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.2F);
+            return 160;
+        });
+    }
+
+    /** Mutant Axolotl. */
+    public static Item regrownGill() {
+        return new Relic(400, 5, 1.6, (level, player) -> {
+            List<LivingEntity> friends = new ArrayList<>(level.getEntitiesOfClass(TamableAnimal.class, player.getBoundingBox().inflate(10), t -> player.getUUID().equals(t.getOwnerUUID())));
+            friends.add(player);
+            for (LivingEntity e : friends) {
+                for (MobEffectInstance bad : List.copyOf(e.getActiveEffects())) if (bad.getEffect().getCategory() == MobEffectCategory.HARMFUL) e.removeEffect(bad.getEffect());
+                e.heal(6);
+                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1), player);
+                puff(level, ParticleTypes.HEART, e.position().add(0, e.getBbHeight(), 0), 4, 0.4, 0);
+            }
+            MutantItems.play(level, player, SoundEvents.AXOLOTL_IDLE_WATER, 0.7F);
+            return 400;
+        }, (level, player) -> {
+            for (Mob hunter : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32), m -> m.getTarget() == player && m.canChangeDimensions())) hunter.setTarget(null);
+            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 100));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 3));
+            MutantItems.play(level, player, SoundEvents.AXOLOTL_DEATH, 0.8F);
+            return 900;
+        });
+    }
+
+    /** Mutant Tadpole. */
+    public static Item spawnSac() {
+        return new Relic(500, 5, 1.6, (level, player) -> {
+            LivingEntity prey = inSight(player, 20);
+            Vec3 to = prey == null ? player.position().add(heading(player).scale(9)) : prey.position(), side = heading(player).yRot(Mth.HALF_PI);
+            for (int i = -1; i <= 1; i++) Shard.lob(MutantExtra.JELLY_GLOB.get(), player, player.getEyePosition(), to.add(side.scale(i * 1.6)), 18);
+            MutantItems.play(level, player, SoundEvents.SLIME_JUMP, 0.9F);
+            return 50;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.JUMP, 1200, 2));
+            player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 1200));
+            MutantItems.play(level, player, SoundEvents.FROG_LONG_JUMP, 1.2F);
+            return 900;
+        });
+    }
+
+    /** Mutant Frog. */
+    public static Item frogTongue() {
+        return new Relic(600, 8, 1.8, (level, player) -> {
+            LivingEntity prey = inSight(player, 18);
+            Vec3 eye = player.getEyePosition(), end = prey == null ? eye.add(player.getLookAngle().scale(18)) : prey.getBoundingBox().getCenter();
+            var wall = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            boolean caught = wall.getType() != HitResult.Type.MISS;
+            if (caught) end = wall.getLocation();
+            for (double d = 1; d < end.distanceTo(eye); d += 0.5) puff(level, ParticleTypes.ITEM_SLIME, eye.add(end.subtract(eye).normalize().scale(d)), 1, 0.02, 0);
+            MutantItems.play(level, player, SoundEvents.FROG_TONGUE, 0.7F);
+            if (prey != null && !caught && strike(player, prey, 7)) {
+                Vec3 in = player.position().subtract(prey.position());
+                MutantMob.push(prey, in, Math.min(2.4, in.length() * 0.26), 0.35);
+            } else if (caught) {
+                Vec3 pull = end.subtract(eye);
+                player.setDeltaMovement(pull.normalize().scale(Math.min(2.2, 0.5 + pull.length() * 0.14)).add(0, 0.25, 0));
+                player.hurtMarked = true;
+                player.fallDistance = 0;
+                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40));
+            }
+            return 35;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 9)) if (strike(player, e, 5)) {
+                MutantMob.push(e, e.position().subtract(player.position()), 1.7, 0.45);
+                e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100), player);
+            }
+            puff(level, ParticleTypes.SONIC_BOOM, player.position().add(0, 1, 0), 1, 0, 0);
+            MutantItems.play(level, player, SoundEvents.FROG_AMBIENT, 0.4F);
+            return 120;
         });
     }
 }

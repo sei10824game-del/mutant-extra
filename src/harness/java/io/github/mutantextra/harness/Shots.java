@@ -1,5 +1,7 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantAxolotl;
+import io.github.mutantextra.entity.MutantFrog;
 import io.github.mutantextra.entity.MutantPufferfish;
 import io.github.mutantextra.entity.MutantTurtle;
 import io.github.mutantextra.entity.MutantVindicator;
@@ -551,6 +553,18 @@ public class Shots {
         show("turtle", MutantExtra.TURTLE.get(), false, "chomp 3.4 7 11", "spin 9 12 20 30", "jet 8 16 30", "scutes 11 14 20 28", "shell 5 20 61", "flipped 7 24");
         if (wants("pufferfish")) scene("pufferfish_stranded", MutantExtra.PUFFERFISH.get(), MutantPufferfish.FIZZLE, 6, false, 6, 44);
         if (wants("swimming")) scene("turtle_swimming", MutantExtra.TURTLE.get(), MutantTurtle.CHOMP, 9, true, 30, 40);
+        show("cod", MutantExtra.COD.get(), true, "bite 2.8 6 9", "school 9 14 24 36", "ram 9 13 20", "whirl 5 20 40", "stunned 7 24");
+        show("salmon", MutantExtra.SALMON.get(), true, "snap 2.8 7 10", "surge 8 12 18 42", "leap 8 12 24", "geyser 8 10 17", "beached 7 24");
+        show("tropical_fish", MutantExtra.TROPICAL_FISH.get(), true, "bite 2.6 5 8", "thorns 9 14 20 28", "slash 8 13 18", "bubbles 8 14 24 36", "molt 7 21 26 40");
+        show("axolotl", MutantExtra.AXOLOTL.get(), false, "bite 2.8 6 9", "roll 9 14 22", "tail 3 8 13", "mist 5 13 26", "dead 6 24 60 101");
+        show("tadpole", MutantExtra.TADPOLE.get(), true, "bite 2.3 4 7", "wriggle 8 14 22", "jelly 8 12 22 32", "grow 7 40 112 124", "stunned 7 24");
+        show("frog", MutantExtra.FROG.get(), false, "snap 2.8 6 9", "tongue 10 12 16 19 26", "swallow 7 1", "leap 10 13 22 40", "croak 6 16 27", "stuck 6 10 30");
+        if (wants("pond")) {
+            scene("frog_meal", MutantExtra.FROG.get(), MutantFrog.TONGUE, 6, false, 30, 45, 60, 85);
+            scene("axolotl_swimming", MutantExtra.AXOLOTL.get(), MutantAxolotl.ROLL, 9, true, 6, 20, 56);
+            scene("frog_swimming", MutantExtra.FROG.get(), MutantFrog.CROAK, 9, true, 16, 60, 70);
+            spawns("minecraft:swamp", true, MutantExtra.TADPOLE.get());
+        }
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -655,6 +669,14 @@ public class Shots {
             held(MutantExtra.SONAR_FIN.get(), "fin");
             held(MutantExtra.PUFFER_MACE.get(), "mace");
             held(MutantExtra.TIDEWORN_SHELL.get(), "shell");
+        }
+        if (wants("items") || wants("items4")) {
+            held(MutantExtra.SHOAL_CROWN.get(), "crown");
+            held(MutantExtra.CATARACT_HARPOON.get(), "harpoon");
+            held(MutantExtra.CORAL_FAN.get(), "fan");
+            held(MutantExtra.REGROWN_GILL.get(), "gill");
+            held(MutantExtra.SPAWN_SAC.get(), "sac2");
+            held(MutantExtra.FROG_TONGUE.get(), "tongue");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

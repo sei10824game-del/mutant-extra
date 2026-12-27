@@ -99,7 +99,6 @@ public class MutantSquid extends MutantSwimmer {
                 }
                 if (tick > 34) return;
                 ram(forward(), 1, rammed, 1.1F, 0.5, SoundEvents.SLIME_ATTACK);
-                if (target != null) setDeltaMovement(getDeltaMovement().add(0, Mth.clamp((target.getY() - getY()) * 0.1, -0.3, 0.3), 0));
                 particles(ParticleTypes.BUBBLE, position().add(0, 1.4, 0), 14, 0.7, 0.2);
                 if (tick == 12) sound(SoundEvents.TRIDENT_RIPTIDE_2, 3, 0.5F);
             }

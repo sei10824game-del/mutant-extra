@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantFrog;
+import io.github.mutantextra.entity.MutantCod;
 import io.github.mutantextra.entity.MutantPufferfish;
 import io.github.mutantextra.entity.MutantSwimmer;
 import io.github.mutantextra.entity.MutantFox;
@@ -642,6 +644,107 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("neck").yRot += Mth.sin(age * 0.025F) * 0.12F;
         m.part("jaw").xRot += Math.max(0, breath) * 0.1F;
         m.part("tail1").yRot += Mth.sin(age * 0.08F) * 0.2F;
+    }
+
+    /** Swims with its tail, from side to side. */
+    private static void fish(MutantModel<?> m, MutantSwimmer mob, float amount, float age) {
+        float pace = age * (0.25F + 0.35F * amount), reach = 0.15F + 0.3F * amount;
+        m.part("trunk").xRot += dive(mob);
+        m.part("trunk").y += Mth.sin(age * 0.08F);
+        m.part("belly").yRot += Mth.sin(pace + 0.8F) * reach * 0.25F;
+        m.part("head").yRot -= Mth.sin(pace) * reach * 0.35F;
+        m.part("tail1").yRot += Mth.sin(pace) * reach;
+        m.part("fluke").yRot += Mth.sin(pace - 1.4F) * reach * 1.4F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fin_r" : "fin_l").yRot += Mth.sin(age * 0.3F) * 0.25F * s;
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.12F)) * 0.15F;
+        if (mob.isStranded() && mob.isAlive()) m.part("trunk").zRot += 1.35F;
+    }
+
+    static void cod(MutantModel<?> m, MutantCod mob, float swing, float amount, float age) {
+        fish(m, mob, amount, age);
+        m.part("tail2").yRot += Mth.sin(age * (0.25F + 0.35F * amount) - 0.7F) * (0.15F + 0.3F * amount) * 1.2F;
+        boolean whirl = mob.attack() == MutantCod.WHIRL;
+        for (int i = 0; i < MutantCod.SUBJECTS; i++) {
+            m.part("fish" + i).visible = i < mob.school() && mob.isAlive();
+            m.part("fish" + i).yRot += age * (whirl ? 0.45F : 0.09F);
+            m.part("fish" + i).y += Mth.sin(age * 0.07F + i * 1.7F) * 2.5F;
+            if (whirl) m.part("fishb" + i).z *= 1.9F;
+            m.part("fisht" + i).yRot += Mth.sin(age * 0.6F + i) * 0.5F;
+        }
+    }
+
+    static void salmon(MutantModel<?> m, MutantSwimmer mob, float swing, float amount, float age) {
+        fish(m, mob, amount, age);
+        m.part("tail2").yRot += Mth.sin(age * (0.25F + 0.35F * amount) - 0.7F) * (0.15F + 0.3F * amount) * 1.2F;
+    }
+
+    static void tropicalFish(MutantModel<?> m, MutantSwimmer mob, float swing, float amount, float age) {
+        fish(m, mob, amount, age);
+        m.part("streamer").yRot += Mth.sin(age * 0.2F - 1) * 0.25F;
+        m.part("streamer2").yRot += Mth.sin(age * 0.2F - 1.6F) * 0.25F;
+        m.part("streamer").xRot -= 0.3F * amount;
+        m.part("streamer2").xRot += 0.3F * amount;
+    }
+
+    static void axolotl(MutantModel<?> m, MutantSwimmer mob, float swing, float amount, float age) {
+        float pace = age * (0.12F + 0.25F * amount), reach = 0.14F + 0.35F * amount;
+        if (mob.isInWater()) {
+            m.part("trunk").xRot += dive(mob);
+            m.part("trunk").y += Mth.sin(age * 0.08F);
+            for (int s = -1; s <= 1; s += 2) {
+                String side = s < 0 ? "_r" : "_l";
+                m.part("fore" + side).xRot += 0.9F + Mth.sin(age * 0.15F + s) * 0.2F;
+                m.part("hind" + side).xRot += 1.1F + Mth.sin(age * 0.15F - s) * 0.2F;
+            }
+        } else trot(m, swing, amount, 0.8F);
+        m.part("tail1").yRot += Mth.sin(pace) * reach;
+        m.part("tail2").yRot += Mth.sin(pace - 0.9F) * reach * 1.3F;
+        m.part("neck").yRot -= Mth.sin(pace) * reach * 0.25F;
+        for (int i = 0; i < 3; i++) for (int s = -1; s <= 1; s += 2) m.part("gill" + i + (s < 0 ? "_r" : "_l")).yRot += Mth.sin(age * 0.1F - i * 0.7F) * 0.16F * s;
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.06F)) * 0.08F;
+    }
+
+    static void tadpole(MutantModel<?> m, MutantSwimmer mob, float swing, float amount, float age) {
+        float pace = age * (0.3F + 0.5F * amount), reach = 0.2F + 0.35F * amount;
+        m.part("trunk").xRot += dive(mob);
+        m.part("trunk").y += Mth.sin(age * 0.1F);
+        m.part("ball").yRot -= Mth.sin(pace + 0.6F) * reach * 0.3F;
+        for (int i = 1; i < 4; i++) m.part("tail" + i).yRot += Mth.sin(pace - i * 0.8F) * reach;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("leg" + side).xRot += Mth.sin(age * 0.2F + s) * 0.25F;
+            m.part("gill" + side).yRot += Mth.sin(age * 0.25F) * 0.3F * s;
+        }
+        m.part("jaw").xRot += Math.max(0, Mth.sin(age * 0.2F)) * 0.2F;
+        if (mob.isStranded() && mob.isAlive()) m.part("trunk").zRot += 0.6F;
+    }
+
+    static void frog(MutantModel<?> m, MutantFrog mob, float swing, float amount, float age) {
+        if (mob.isInWater()) { // both legs at once
+            float kick = Mth.sin(age * (0.12F + 0.15F * amount));
+            m.part("trunk").xRot += dive(mob) + 0.15F;
+            for (int s = -1; s <= 1; s += 2) {
+                String side = s < 0 ? "_r" : "_l";
+                m.part("hind" + side).xRot += 0.8F + kick * 0.5F;
+                m.part("hind" + side).zRot -= 0.3F * s;
+                m.part("hindshin" + side).xRot -= 0.8F + kick * 0.7F;
+                m.part("foot" + side).xRot += 1.2F + kick * 0.3F;
+                m.part("fore" + side).xRot += 0.8F;
+            }
+        } else {
+            trot(m, swing, amount, 0.5F);
+            m.part("trunk").y -= Math.abs(Mth.sin(swing * 0.5F)) * 3 * amount;
+        }
+        float breath = Math.max(0, Mth.sin(age * 0.09F));
+        m.part("sac").yScale *= 0.8F + breath * 0.35F;
+        for (int s = -1; s <= 1; s += 2) if (mob.isAlive() && (int) age % 90 < 4) m.part(s < 0 ? "eye_r" : "eye_l").yScale *= 0.55F;
+        float reach = Mth.lerp(Mth.frac(age), mob.tongueO, mob.tongue) * 16; // it comes out of the mouth without end
+        m.part("tongue").visible = m.part("tip").visible = reach > 1;
+        m.part("tongue").zScale *= 1 + reach / 13;
+        m.part("tip").z -= reach;
+        m.part("tongue").xRot += 0.19F; // down to where the others have their middle
+        m.part("tip").y += reach * 0.19F;
+        m.part("jaw").xRot += Math.min(0.45F, reach * 0.03F);
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

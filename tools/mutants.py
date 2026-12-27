@@ -1514,5 +1514,172 @@ def thrown_scute():
     m.root.box((-5, -1, -3), (10, 2, 6), a).box((-3, -1, -5), (6, 2, 10), a, inflate=.05).box((-2, -2, -2), (4, 1, 4), a)
     return m
 
-MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider, polar_bear, goat, panda, fox, squid, glow_squid, dolphin, pufferfish, turtle]
-ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob, ice_boulder, bamboo_javelin, foxfire, ink_bomb, glow_orb, puffer_spine, thrown_scute]
+def cod():
+    m = Model('cod', dict(k='14100a', w='f4eedc', y='ffd84a*', g='c8981e', G='ffe07a', r='a83a34', b='2a4a5a'))
+    skin = mat('5a4428 7a6038 9c7e4e bca06a d8c48e', 'chitin', contrast=.55, spots='4a3620 6a5230')
+    pale = mat('a89a7a c6ba9a e0d6ba f4eedc', contrast=.4)
+    fin = mat('5a4428 7a6038 a08450 c4aa74', strips=True, contrast=.6)
+    gold = mat('8a5a10 c8901e f0c040 ffe88a', 'chitin', contrast=.6, glow=True)
+    barn = mat('7a766a 9e9a8c c2beb0 e2dfd4', contrast=.5)
+    t = m.root.part('trunk', (0, -17, 0))
+    be = t.part('belly').box((-7, -12, -8), (14, 22, 18), skin).box((-6, 8, -8), (12, 4, 18), pale)
+    be.part('dorsal', (0, -11, 0), (-.3, 0, 0)).box((-1, -10, -7), (2, 11, 16), fin)
+    be.box((-1, 11, -4), (2, 7, 9), fin)
+    for x, y, z in ((6, -6, 1), (-8, 2, 5), (6, 4, -4), (-8, -8, -3)): be.box((x, y, z), (2, 3, 3), barn, share='barn')
+    h = be.part('head', (0, 0, -8)).box((-6.5, -11, -12), (13, 13, 13), skin, decor=dict(left=['', '', '', '...kkkk', '..kyyyyk', '..kykkyk', '..kykkyk', '...kkkk', '', 'kkkkkkkk'], right=['', '', '', '......kkkk', '.....kyyyyk', '.....kykkyk', '.....kykkyk', '......kkkk', '', '.....kkkkkkkk']))
+    h.box((-5, -7, -16), (10, 8, 5), skin)
+    h.part('jaw', (0, 2, -4), (.12, 0, 0)).box((-5.5, 0, -11), (11, 5, 14), pale, decor=dict(top=['.rrrrrrrrr.'] * 12)).box((-1, 4, -10), (2, 6, 2), skin)
+    c = h.part('crown', (0, -11, -5)).box((-5, -2, -5), (10, 3, 10), gold)
+    for i, (x, z) in enumerate(((-5, -5), (3, -5), (-5, 3), (3, 3), (-1, -5), (-1, 3))): c.box((x, -6 if i < 4 else -7, z), (2, 5, 2), gold, share='tip')
+    for s in (-1, 1): be.part(side('fin', s), (6.5 * s, 3, -5), (0, -.5 * s, .2 * s)).box(((0 if s > 0 else -11), -4, -1), (11, 9, 2), fin, share='fin', mirror=s > 0)
+    a = be.part('tail1', (0, -1, 9)).box((-5, -8, 0), (10, 15, 11), skin)
+    b = a.part('tail2', (0, 0, 10)).box((-3, -5, 0), (6, 9, 8), skin)
+    b.part('fluke', (0, 0, 7)).box((-1, -12, 0), (2, 11, 12), fin).box((-1, 0, 0), (2, 11, 12), fin).box((-1, -2, 0), (2, 4, 7), fin)
+    for i in range(6): # the school that keeps circling round its king
+        f = t.part(f'fish{i}', (0, -9 + (i * 7) % 20, 0), (0, i * math.pi / 3, 0)).part(f'fishb{i}', (0, 0, -21), (0, 0, 0))
+        f.box((-4, -2, -1), (8, 4, 3), skin, share='small', decor=dict(front=['..k', '.k.'])).part(f'fisht{i}', (4, 0, .5)).box((0, -2, -.5), (4, 4, 1), fin, share='smallt')
+    return m
+
+def salmon():
+    m = Model('salmon', dict(k='160c0a', w='f2e8dc', y='ffcc3a*', r='7a1a1a', c='6ae0ff*'))
+    skin = mat('6a1c1c 8e2a28 b03e36 cc5a4a e08070', 'chitin', contrast=.55, spots='5a1416 7a2422')
+    head = mat('26342a 38503e 4e6c54 6c8c70 90ac90', 'chitin', contrast=.55, spots='1e2a22')
+    pale = mat('a88a7a c8ac9a e2ccba f4e6d8', contrast=.4)
+    fin = mat('3a1414 5e201e 84302a a8483c', strips=True, contrast=.6)
+    tooth = mat('c4b99d e4dcc4 f7f2e2', contrast=.3)
+    t = m.root.part('trunk', (0, -15, 0))
+    be = t.part('belly').box((-6, -10, -10), (12, 18, 20), skin).box((-5, 6, -10), (10, 4, 20), pale)
+    be.part('hump', (0, -8, -3), (.12, 0, 0)).box((-4, -6, -7), (8, 7, 13), skin)
+    be.part('dorsal', (0, -13, 0), (-.4, 0, 0)).box((-1, -9, -3), (2, 10, 10), fin)
+    be.box((-1, 9, 3), (2, 6, 7), fin)
+    h = be.part('head', (0, -1, -10)).box((-5, -8, -11), (10, 13, 12), head, decor=dict(left=['', '', '..kkkk', '.kyyyyk', '.kykkyk', '..kkkk', '', '', '', 'kkkkkkkkk'], right=['', '', '......kkkk', '.....kyyyyk', '.....kykkyk', '......kkkk', '', '', '', '...kkkkkkkkk']))
+    h.box((-3, -4, -19), (6, 6, 9), head).part('hook', (0, 1, -18), (.5, 0, 0)).box((-2, -1, -4), (4, 7, 4), head)
+    for x in (-2.8, 1.8): h.box((x, 1.6, -18), (1, 3, 9), tooth, share='teeth')
+    j = h.part('jaw', (0, 4, -6), (.2, 0, 0)).box((-3.5, 0, -11), (7, 4, 14), pale, decor=dict(top=['.rrrrr.'] * 13)).part('kype', (0, 1, -10), (-.6, 0, 0)).box((-2, -6, -3), (4, 8, 4), head)
+    for x in (-1.8, .8): j.box((x, -9, -2), (1, 4, 2), tooth, share='fang')
+    for s in (-1, 1):
+        be.part(side('fin', s), (5.5 * s, 4, -6), (0, -.5 * s, .35 * s)).box(((0 if s > 0 else -13), -1, -4), (13, 2, 8), fin, share='fin', mirror=s > 0)
+        for i, (y, z) in enumerate(((-5, -4), (0, 2), (-4, 6))): be.box((5.4 * s - .5, y, z), (1, 2, 6), mat('2a90c0 6ae0ff c0f6ff', 'slime', glow=True), share='line')
+    a = be.part('tail1', (0, -1, 9)).box((-4.5, -7, 0), (9, 14, 13), skin).part('tail2', (0, 0, 12)).box((-3, -5, 0), (6, 10, 11), skin)
+    a.part('fluke', (0, 0, 10)).box((-1, -13, 0), (2, 26, 6), fin).box((-1, -13, 6), (2, 9, 6), fin, share='fk').box((-1, 4, 6), (2, 9, 6), fin, share='fk')
+    return m
+
+def tropical_fish(skin=''):
+    base, band, frill = {'': ('b84a0e e0661a ff8a34 ffae5e', 'c8c0b4 e4ded4 f8f4ee ffffff', '8a2a0a c04a14 f07a30 ffa860'),
+        '_blue': ('10348a 1c50c0 2f74ea 62a0ff', '0c0e1e 181c34 282e50 3c4470', 'c89a10 f0c020 ffe04a fff08a'),
+        '_yellow': ('c09a0a e8c010 ffe030 fff07a', '3a1450 5a2478 7c3aa0 a45ac8', '5a2478 8a3ab0 b85ae0 dc90ff')}[skin]
+    m = Model('tropical_fish', dict(k='0c0a10', w='ffffff', c='8affff*', r='8a2a3a'))
+    a, b, f = mat(base, 'chitin', contrast=.4), mat(band, 'chitin', contrast=.35), mat(frill, strips=True, contrast=.6)
+    thorn = mat(frill, 'slime', contrast=.6, glow=True)
+    t = m.root.part('trunk', (0, -20, 0))
+    be = t.part('belly').box((-5, -15, -5), (10, 30, 6), a).box((-5.5, -16, 1), (11, 32, 6), b).box((-4.5, -14, 7), (9, 28, 6), a)
+    d = be.part('dorsal', (0, -14, 1), (-.25, 0, 0)).box((-1, -10, -5), (2, 11, 12), f)
+    d.part('streamer', (0, -9, 4), (-.7, 0, 0)).box((-1, -16, -1), (2, 17, 4), f)
+    e = be.part('anal', (0, 14, 1), (.25, 0, 0)).box((-1, 0, -5), (2, 11, 12), f)
+    e.part('streamer2', (0, 9, 4), (.7, 0, 0)).box((-1, 0, -1), (2, 13, 4), f)
+    for i, y in enumerate((-6, -9, -12)): be.box((-1.5, -22 + i, -5 + i * 4), (3, 6, 2), thorn, share='thorn')
+    h = be.part('head', (0, 0, -5)).box((-4.5, -11, -8), (9, 22, 9), a, decor=dict(left=['', '', '', '.kkkkk', '.kcccck', '.kckkck', '.kckkck', '.kcccck', '..kkkk'], right=['', '', '', '...kkkkk', '..kcccck', '..kckkck', '..kckkck', '..kcccck', '...kkkk'])).box((-5, -12, -2), (10, 24, 2), b)
+    h.box((-3, -3, -14), (6, 7, 7), a, decor=dict(front=['', '', '.wwww.', '.kkkk.']))
+    h.part('jaw', (0, 4, -7), (.15, 0, 0)).box((-2.5, 0, -6), (5, 3, 8), b)
+    for s in (-1, 1): be.part(side('fin', s), (5 * s, 2, 0), (0, -.6 * s, 0)).box(((0 if s > 0 else -11), -5, -1), (11, 11, 2), f, share='fin', mirror=s > 0)
+    q = be.part('tail1', (0, 0, 12)).box((-3, -7, 0), (6, 14, 6), b)
+    for s in (-1, 1): q.part(side('blade', s), (3 * s, 0, 2), (0, .5 * s, 0)).box((-.5 if s > 0 else -.5, -3, 0), (1, 6, 8), mat('9aa4b0 c8d2dc eef6ff', contrast=.4), share='blade')
+    q.part('fluke', (0, 0, 5)).box((-1, -12, 0), (2, 24, 9), f).box((-1, -15, 7), (2, 7, 9), f, share='fk').box((-1, 8, 7), (2, 7, 9), f, share='fk')
+    return m
+tropical_fish.skins = ('', '_blue', '_yellow')
+
+def axolotl():
+    m = Model('axolotl', dict(k='1a1018', w='ffffff', p='ff7ab0', P='c84a86', c='ffd0ec*', r='a83a6a'))
+    skin = mat('c06a92 dc8ab0 f0a8c8 fcc6dc ffe2ee', 'slime', contrast=.45, spots='d07aa0 b85a86')
+    pale = mat('e0b0c4 f0ccd8 fae2ea fff4f8', contrast=.35)
+    gill = mat('7a1a4a a82a66 d84a8a ff7ab4', 'fur', contrast=.7, tear=5)
+    glow = mat('6a1a42 942c62 b8447e', 'slime', contrast=.6, glow=True)
+    claw = mat('8a4a66 b06a88 d090a8', contrast=.4)
+    t = m.root.part('trunk', (0, -12, 0))
+    be = t.part('belly').box((-9, -6, -13), (18, 13, 28), skin).box((-8, 5, -13), (16, 4, 28), pale)
+    be.part('crest', (0, -6, 2)).box((-1, -5, -12), (2, 6, 26), gill)
+    n = be.part('neck', (0, 0, -12)).box((-8, -5, -4), (16, 11, 6), skin)
+    h = n.part('head', (0, 0, -3)).box((-12, -8, -16), (24, 12, 17), skin, decor=dict(front=['', '', '.kkk................kkk.', 'kkwkk..............kkwkk', 'kkkkk..............kkkkk', '.kkk................kkk.', '', '', '..ppp..............ppp..', '....kkkkkkkkkkkkkkkk....'], left=['', '.kkkk', '.kwwk', '.kkkk', '.kkkk'], right=['', '............kkkk.', '............kwwk.', '............kkkk.', '............kkkk.']))
+    h.part('jaw', (0, 4, -2), (.05, 0, 0)).box((-11, 0, -13), (22, 5, 15), pale, decor=dict(top=['.' + 'r' * 20 + '.'] * 14))
+    for s in (-1, 1):
+        for i, (y, z, r) in enumerate(((-6, 0, .75), (-1, 0, .15), (3, 0, -.45))):
+            g = h.part(side(f'gill{i}', s), (11 * s, y, z), (0, -.5 * s, -r * s)).box(((0 if s > 0 else -15), -2, -1), (15, 4, 2), glow, share='gillb', mirror=s > 0)
+            g.box(((3 if s > 0 else -15), -6, -.5), (12, 5, 1), gill, share='gillf', mirror=s > 0).box(((3 if s > 0 else -15), 1, -.5), (12, 5, 1), gill, share='gillf2', mirror=s > 0)
+        f = be.part(side('fore', s), (8 * s, 4, -8), (.2, 0, -.25 * s)).box((-3, -2, -3), (6, 10, 6), skin, share='fore', mirror=s > 0)
+        f = f.part(side('foreshin', s), (0, 7, 0), (-.2, 0, .25 * s)).box((-2.5, 0, -2.5), (5, 3, 5), skin, share='fsh').box((-4, 1, -8), (8, 2, 9), claw, share='paw')
+        g = be.part(side('hind', s), (8 * s, 4, 10), (-.2, 0, -.25 * s)).box((-3, -2, -3), (6, 10, 7), skin, share='hind', mirror=s > 0)
+        g.part(side('hindshin', s), (0, 7, 0), (.2, 0, .25 * s)).box((-2.5, 0, -2.5), (5, 3, 5), skin, share='fsh').box((-4, 1, -8), (8, 2, 9), claw, share='paw')
+    a = be.part('tail1', (0, -1, 14)).box((-4, -4, 0), (8, 9, 14), skin).box((-1, -10, 0), (2, 7, 14), gill)
+    a.part('tail2', (0, 0, 13)).box((-2, -3, 0), (4, 6, 14), skin).box((-1, -11, 0), (2, 9, 15), gill).box((-1, 2, 0), (2, 6, 15), gill)
+    return m
+
+def tadpole():
+    m = Model('tadpole', dict(k='0c0a08', w='f4ead2', y='ffc84a*', o='8a5a1a', g='6ab04a'))
+    skin = mat('2a2016 40301e 5a442a 76603c 927a50', 'slime', contrast=.6, spots='1e160e 6a5434')
+    web = mat('3a2c1c 564226 766038', 'slime', contrast=.6, alpha=225)
+    gut = mat('6a4a2a 9a7a44 c8a868 e8d096', 'slime', contrast=.5)
+    t = m.root.part('trunk', (0, -11, 0))
+    b = t.part('ball').box((-10, -10, -12), (20, 18, 20), skin, decor=dict(left=['', '', '', '..kkkkk', '.kkyyykk', '.kyykyyk', '.kykkkyk', '.kyykyyk', '.kkyyykk', '..kkkkk'], right=['', '', '', '.............kkkkk', '............kkyyykk', '............kyykyyk', '............kykkkyk', '............kyykyyk', '............kkyyykk', '.............kkkkk'])).box((-8, 4, -10), (16, 6, 16), gut).box((-7, -8, 7), (14, 14, 5), skin)
+    b.part('mouth', (0, 2, -12)).box((-5, -2, -2), (10, 4, 3), skin, decor=dict(front=['', '.kkkkkkkk.', 'kwkwkwkwkw'])).part('jaw', (0, 2, 0), (.1, 0, 0)).box((-4.5, 0, -2), (9, 3, 4), gut)
+    for s in (-1, 1): # the legs it is about to need
+        l = b.part(side('leg', s), (7 * s, 5, 7), (.6, 0, -.7 * s)).box((-1.5, 0, -1.5), (3, 7, 3), skin, share='leg').part(side('foot', s), (0, 6, 0), (-1, 0, 0)).box((-1, 0, -1), (2, 6, 2), skin, share='shin').box((-2, 5, -2), (4, 1, 4), web, share='toes')
+        b.part(side('gill', s), (9.5 * s, 1, 0), (0, -.4 * s, .3 * s)).box(((0 if s > 0 else -6), -3, 0), (6, 6, 1), web, share='gill', mirror=s > 0)
+    a = b.part('tail1', (0, -1, 11)).box((-3, -4, 0), (6, 8, 13), skin).box((-1, -9, 0), (2, 6, 13), web).box((-1, 3, 0), (2, 6, 13), web)
+    c = a.part('tail2', (0, 0, 12)).box((-2, -3, 0), (4, 6, 13), skin).box((-1, -9, 0), (2, 7, 13), web).box((-1, 2, 0), (2, 7, 13), web)
+    c.part('tail3', (0, 0, 12)).box((-1, -6, 0), (2, 12, 11), web)
+    return m
+
+def frog(skin=''):
+    hide, belly, spot = {'': ('6a3a14 8e521e b2702e d09048 e8b272', 'b0a07a cabc96 e2d8b6 f4eed6', '5a2e10 a86428'),
+        '_cold': ('24401c 365c28 4c7a38 689a4c 8cb86a', '8a9a72 a8b88e c6d4ae e0eccc', '1c3216 5e8c44'),
+        '_warm': ('86806c a8a28c c8c2ac e0dcca f4f2e6', '8a2a6a b04a8c d076ae eaa6cc', '9a7a90 b8b098')}[skin]
+    m = Model('frog', dict(k='100c08', w='ffffff', y='ffb02a*', Y='c86a10*', r='c84a5a', p='e87a8a'))
+    s0 = mat(hide, 'slime', contrast=.6, spots=spot)
+    s1 = mat(belly, contrast=.4)
+    sac = mat(belly, 'slime', contrast=.5)
+    tong = mat('9a2a3e c8485a e87080 ffa0a8', 'slime', contrast=.5)
+    t = m.root.part('trunk', (0, -13, 3))
+    be = t.part('belly', (0, 0, 0), (-.18, 0, 0)).box((-12, -8, -13), (24, 14, 26), s0).box((-11, 4, -13), (22, 5, 25), s1)
+    for i, (x, z) in enumerate(((-7, 6), (3, 2), (-2, 9), (6, 8), (-9, -2))): be.box((x, -9.5, z), (4, 2, 4), s0, share='wart')
+    h = be.part('head', (0, -4, -12), (.18, 0, 0)).box((-13, -7, -15), (26, 9, 17), s0)
+    eye = ['.yyyyyy.', 'yyyyyyyy', 'ykkkkkky', 'ykkkkkky', 'yyYYYYyy', '.yYYYYy.']
+    for s in (-1, 1): h.part(side('eye', s), (8 * s, -7, -5)).box((-4, -6, -4), (8, 7, 8), s0, share='eye', mirror=s > 0, decor=dict(front=eye, left=eye, right=eye))
+    h.part('jaw', (0, 2, 1), (.02, 0, 0)).box((-12.5, 0, -15), (25, 5, 16), s1, decor=dict(top=['.' + 'r' * 23 + '.'] * 15)).part('sac', (0, 4, -8)).box((-9, -1, -6), (18, 6, 12), sac)
+    h.part('tongue', (0, 1, 1)).box((-3, -1, -13), (6, 2, 14), tong)
+    h.part('tip', (0, 1, -10)).box((-4, -2, -4), (8, 3, 5), tong)
+    for s in (-1, 1):
+        f = be.part(side('fore', s), (11 * s, 2, -8), (.35, 0, -.3 * s)).box((-3, -2, -3), (6, 10, 6), s0, share='fore', mirror=s > 0)
+        f.part(side('foreshin', s), (0, 7, 0), (-.35, 0, .3 * s)).box((-2.5, 0, -2.5), (5, 5, 5), s0, share='fsh').box((-5, 4, -9), (10, 1, 11), s1, share='hand')
+        g = be.part(side('hind', s), (11 * s, 0, 9), (-.75, .35 * -s, 0)).box((-3.5, -3, -4), (8, 16, 9), s0, share='hind', mirror=s > 0)
+        g = g.part(side('hindshin', s), (0, 11, 2), (1.75, 0, 0)).box((-3, 0, -3), (6, 14, 6), s0, share='hsh')
+        g.part(side('foot', s), (0, 12, 0), (-.82, 0, 0)).box((-5, 0, -12), (10, 2, 14), s1, share='web')
+    return m
+frog.skins = ('', '_cold', '_warm')
+
+def cod_dart():
+    m = Model('cod_dart', dict(k='14100a', y='ffd84a')); m.root.pivot = (0, 0, 0)
+    a, b = mat('5a4428 7a6038 9c7e4e bca06a d8c48e', 'chitin', contrast=.55), mat('5a4428 7a6038 a08450 c4aa74', strips=True, contrast=.6)
+    m.root.box((-1.5, -2, -4), (3, 4, 9), a, decor=dict(left=['.kk', '.yk'], right=['......kk.', '......ky.'])).box((-.5, -3, 4), (1, 6, 4), b).box((-.5, -4, -1), (1, 2, 4), b)
+    return m
+
+def coral_thorn():
+    m = Model('coral_thorn', {}); m.root.pivot = (0, 0, 0)
+    a, b = mat('8a2a0a c04a14 f07a30 ffa860', contrast=.4), mat('ffa860 ffd8a8 fff4e0', 'slime', glow=True)
+    m.root.box((-1, -1, -3), (2, 2, 8), a).box((-.5, -.5, -7), (1, 1, 4), b).box((-2, -.5, 1), (4, 1, 2), a)
+    return m
+
+def bubble():
+    m = Model('bubble', {}); m.root.pivot = (0, 0, 0)
+    a = mat('6aa8e0 9accf4 c8e8ff f4fcff', 'slime', contrast=.7, alpha=130)
+    m.root.box((-5, -5, -5), (10, 10, 10), a).box((-3, -3, -6), (6, 6, 12), a).box((-6, -3, -3), (12, 6, 6), a).box((-3, -6, -3), (6, 12, 6), a)
+    return m
+
+def jelly_glob():
+    m = Model('jelly_glob', {}); m.root.pivot = (0, 0, 0)
+    a, b = mat('8aa08a a8bca4 c8d8c0 e6f0dc', 'slime', contrast=.5, alpha=170), mat('0c0a08 1e1a14 2e281e')
+    m.root.box((-1, -1, -2), (2, 2, 2), b).box((1, 0, 1), (2, 2, 2), b).box((-3, 1, 1), (2, 2, 2), b)
+    m.root.box((-4, -4, -4), (8, 8, 8), a).box((-3, -3, 3), (6, 6, 3), a)
+    return m
+
+MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider, polar_bear, goat, panda, fox, squid, glow_squid, dolphin, pufferfish, turtle, cod, salmon, tropical_fish, axolotl, tadpole, frog]
+ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob, ice_boulder, bamboo_javelin, foxfire, ink_bomb, glow_orb, puffer_spine, thrown_scute, cod_dart, coral_thorn, bubble, jelly_glob]

@@ -67,7 +67,7 @@ final class ClientSetup {
             entry("cow", Geometry::cow), entry("bee", Geometry::bee), entry("rabbit", Geometry::rabbit), entry("stinger", Geometry::stinger), entry("honey_glob", Geometry::honey_glob), entry("carrot", Geometry::carrot),
             entry("villager", Geometry::villager), entry("golem", Geometry::golem), entry("evoker", Geometry::evoker), entry("emerald", Geometry::emerald), entry("anvil", Geometry::anvil), entry("iron_fist", Geometry::iron_fist),
             entry("vindicator", Geometry::vindicator), entry("pillager", Geometry::pillager), entry("ravager", Geometry::ravager), entry("hatchet", Geometry::hatchet), entry("ballista_bolt", Geometry::ballista_bolt),
-            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball), entry("ice_boulder", Geometry::ice_boulder), entry("bamboo_javelin", Geometry::bamboo_javelin), entry("foxfire", Geometry::foxfire), entry("polar_bear", Geometry::polar_bear), entry("goat", Geometry::goat), entry("panda", Geometry::panda), entry("fox", Geometry::fox), entry("ink_bomb", Geometry::ink_bomb), entry("glow_orb", Geometry::glow_orb), entry("puffer_spine", Geometry::puffer_spine), entry("thrown_scute", Geometry::thrown_scute), entry("squid", Geometry::squid), entry("glow_squid", Geometry::glow_squid), entry("dolphin", Geometry::dolphin), entry("pufferfish", Geometry::pufferfish), entry("turtle", Geometry::turtle));
+            entry("quarrel", Geometry::quarrel), entry("rocket", Geometry::rocket), entry("boulder", Geometry::boulder), entry("zombified_piglin", Geometry::zombified_piglin), entry("piglin_brute", Geometry::piglin_brute), entry("zoglin", Geometry::zoglin), entry("strider", Geometry::strider), entry("blackstone_spike", Geometry::blackstone_spike), entry("lava_glob", Geometry::lava_glob), entry("flail_ball", Geometry::flail_ball), entry("ice_boulder", Geometry::ice_boulder), entry("bamboo_javelin", Geometry::bamboo_javelin), entry("foxfire", Geometry::foxfire), entry("polar_bear", Geometry::polar_bear), entry("goat", Geometry::goat), entry("panda", Geometry::panda), entry("fox", Geometry::fox), entry("ink_bomb", Geometry::ink_bomb), entry("glow_orb", Geometry::glow_orb), entry("puffer_spine", Geometry::puffer_spine), entry("thrown_scute", Geometry::thrown_scute), entry("squid", Geometry::squid), entry("glow_squid", Geometry::glow_squid), entry("dolphin", Geometry::dolphin), entry("pufferfish", Geometry::pufferfish), entry("turtle", Geometry::turtle), entry("cod_dart", Geometry::cod_dart), entry("coral_thorn", Geometry::coral_thorn), entry("bubble", Geometry::bubble), entry("jelly_glob", Geometry::jelly_glob), entry("cod", Geometry::cod), entry("salmon", Geometry::salmon), entry("tropical_fish", Geometry::tropical_fish), entry("axolotl", Geometry::axolotl), entry("tadpole", Geometry::tadpole), entry("frog", Geometry::frog));
 
     private static ModelLayerLocation layer(String name) { return new ModelLayerLocation(new ResourceLocation(MutantExtra.ID, name), "main"); }
 
@@ -171,6 +171,16 @@ final class ClientSetup {
         event.registerEntityRenderer(MutantExtra.DOLPHIN.get(), c -> new Mutant<>(c, "dolphin", RenderType::entityCutoutNoCull, MutantModel::dolphin, Anims.DOLPHIN, Anims.DOLPHIN_DEATH, 1.1F));
         event.registerEntityRenderer(MutantExtra.PUFFERFISH.get(), c -> new Mutant<>(c, "pufferfish", RenderType::entityCutoutNoCull, MutantModel::pufferfish, Anims.PUFFERFISH, Anims.PUFFERFISH_DEATH, 1));
         event.registerEntityRenderer(MutantExtra.TURTLE.get(), c -> new Mutant<>(c, "turtle", RenderType::entityCutoutNoCull, MutantModel::turtle, Anims.TURTLE, Anims.TURTLE_DEATH, 1.5F));
+        event.registerEntityRenderer(MutantExtra.COD_DART.get(), c -> new Simple<>(c, "cod_dart", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.CORAL_THORN.get(), c -> new Simple<>(c, "coral_thorn", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.BUBBLE.get(), c -> new Simple<>(c, "bubble", RenderType::entityCutoutNoCull, false, ClientSetup::tumble));
+        event.registerEntityRenderer(MutantExtra.JELLY_GLOB.get(), c -> new Simple<>(c, "jelly_glob", RenderType::entityCutoutNoCull, false, ClientSetup::alongFlight));
+        event.registerEntityRenderer(MutantExtra.COD.get(), c -> new Mutant<>(c, "cod", RenderType::entityCutoutNoCull, MutantModel::cod, Anims.COD, Anims.COD_DEATH, 1));
+        event.registerEntityRenderer(MutantExtra.SALMON.get(), c -> new Mutant<>(c, "salmon", RenderType::entityCutoutNoCull, MutantModel::salmon, Anims.SALMON, Anims.SALMON_DEATH, 1));
+        event.registerEntityRenderer(MutantExtra.TROPICAL_FISH.get(), c -> new Mutant<>(c, "tropical_fish", RenderType::entityCutoutNoCull, MutantModel::tropicalFish, Anims.TROPICAL_FISH, Anims.TROPICAL_FISH_DEATH, 0.8F));
+        event.registerEntityRenderer(MutantExtra.AXOLOTL.get(), c -> new Mutant<>(c, "axolotl", RenderType::entityCutoutNoCull, MutantModel::axolotl, Anims.AXOLOTL, Anims.AXOLOTL_DEATH, 1.1F));
+        event.registerEntityRenderer(MutantExtra.TADPOLE.get(), c -> new Mutant<>(c, "tadpole", RenderType::entityCutoutNoCull, MutantModel::tadpole, Anims.TADPOLE, Anims.TADPOLE_DEATH, 0.8F));
+        event.registerEntityRenderer(MutantExtra.FROG.get(), c -> new Mutant<>(c, "frog", RenderType::entityCutoutNoCull, MutantModel::frog, Anims.FROG, Anims.FROG_DEATH, 1.3F));
         event.registerEntityRenderer(MutantExtra.FANGS.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.MAW.get(), Bite::new);
         event.registerEntityRenderer(MutantExtra.THROWN_CLEAVER.get(), Cleaver::new);
@@ -211,19 +221,15 @@ final class ClientSetup {
     }
 
     private static class Mutant<T extends MutantMob> extends MobRenderer<T, MutantModel<T>> {
-        private final ResourceLocation texture;
+        private final String name;
 
         Mutant(EntityRendererProvider.Context context, String name, Function<ResourceLocation, RenderType> type, MutantModel.Gait<T> gait, AnimationDefinition[] attacks, AnimationDefinition death, float shadow) {
             super(context, new MutantModel<>(context.bakeLayer(layer(name)), type, gait, attacks, death), shadow);
-            texture = texture(name);
-            RenderType glow = RenderType.eyes(texture(name + "_glow"));
-            addLayer(new EyesLayer<>(this) {
-                @Override
-                public RenderType renderType() { return glow; }
-
+            this.name = name;
+            addLayer(new RenderLayer<>(this) {
                 @Override
                 public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount, float partial, float age, float yaw, float pitch) {
-                    if (mob.glows()) super.render(pose, buffers, light, mob, swing, amount, partial, age, yaw, pitch);
+                    if (mob.glows()) getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(texture(name + mob.skin() + "_glow"))), 0xF00000, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
                 }
             });
         }
@@ -241,7 +247,7 @@ final class ClientSetup {
         }
 
         @Override
-        public ResourceLocation getTextureLocation(T mob) { return texture; }
+        public ResourceLocation getTextureLocation(T mob) { return texture(name + mob.skin()); }
 
         @Override
         protected float getFlipDegrees(T mob) { return 0; } // deaths are animated instead of tipping over
