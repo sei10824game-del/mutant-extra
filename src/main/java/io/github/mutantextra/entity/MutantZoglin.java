@@ -119,10 +119,10 @@ public class MutantZoglin extends MutantMob {
 
     /** Eats what it kills. */
     @Override
-    public boolean killedEntity(ServerLevel level, LivingEntity victim) {
+    public void awardKillScore(Entity victim, int score, DamageSource source) { // also of those that rot away later
+        super.awardKillScore(victim, score, source);
         heal(12);
         particles(ParticleTypes.HEART, position().add(0, 2.6, 0), 4, 0.6, 0);
-        return super.killedEntity(level, victim);
     }
 
     @Override

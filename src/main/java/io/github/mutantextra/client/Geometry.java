@@ -1745,6 +1745,131 @@ final class Geometry {
         return LayerDefinition.create(mesh, 256, 128);
     }
 
+    public static LayerDefinition camel() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition p0 = mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
+        PartDefinition p1 = p0.addOrReplaceChild("trunk", CubeListBuilder.create(), PartPose.offset(0, -38, 1));
+        PartDefinition p2 = p1.addOrReplaceChild("belly", CubeListBuilder.create().texOffs(0, 0).addBox(-9, -8, -10, 18, 17, 24).texOffs(124, 41).addBox(-8, 8, -8, 16, 5, 20).texOffs(184, 69).addBox(-9.8F, -9, -1.5F, 20, 13, 5), PartPose.offset(0, 0, 0));
+        p2.addOrReplaceChild("rump", CubeListBuilder.create().texOffs(0, 41).addBox(-9.5F, -7, 0, 19, 17, 11), PartPose.offset(0, -1, 13));
+        PartDefinition p4 = p2.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(118, 0).addBox(-10, -9, -9, 20, 19, 12).texOffs(48, 91).addBox(-6, 8, -10, 12, 7, 9), PartPose.offset(0, 0, -9));
+        PartDefinition p5 = p1.addOrReplaceChild("fore_r", CubeListBuilder.create().texOffs(60, 41).addBox(-4, -3, -4, 8, 20, 8), PartPose.offset(-7, 4, -13));
+        p5.addOrReplaceChild("foreshin_r", CubeListBuilder.create().texOffs(80, 69).addBox(-2.5F, 0, -2.5F, 5, 16, 5).texOffs(166, 91).addBox(-3.5F, 14, -4, 7, 4, 7).texOffs(194, 91).addBox(-3, 10, -3, 6, 5, 6), PartPose.offset(0, 16, 0));
+        PartDefinition p7 = p1.addOrReplaceChild("fore_l", CubeListBuilder.create().texOffs(60, 41).mirror(true).addBox(-4, -3, -4, 8, 20, 8), PartPose.offset(7, 4, -13));
+        p7.addOrReplaceChild("foreshin_l", CubeListBuilder.create().texOffs(80, 69).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 16, 5).texOffs(166, 91).mirror(true).addBox(-3.5F, 14, -4, 7, 4, 7).texOffs(194, 91).mirror(true).addBox(-3, 10, -3, 6, 5, 6), PartPose.offset(0, 16, 0));
+        PartDefinition p9 = p1.addOrReplaceChild("hind_r", CubeListBuilder.create().texOffs(92, 41).addBox(-4, -3, -4, 8, 20, 8), PartPose.offset(-7, 4, 17));
+        p9.addOrReplaceChild("hindshin_r", CubeListBuilder.create().texOffs(80, 69).addBox(-2.5F, 0, -2.5F, 5, 16, 5).texOffs(166, 91).addBox(-3.5F, 14, -4, 7, 4, 7).texOffs(194, 91).addBox(-3, 10, -3, 6, 5, 6), PartPose.offset(0, 16, 0));
+        PartDefinition p11 = p1.addOrReplaceChild("hind_l", CubeListBuilder.create().texOffs(92, 41).mirror(true).addBox(-4, -3, -4, 8, 20, 8), PartPose.offset(7, 4, 17));
+        p11.addOrReplaceChild("hindshin_l", CubeListBuilder.create().texOffs(80, 69).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 16, 5).texOffs(166, 91).mirror(true).addBox(-3.5F, 14, -4, 7, 4, 7).texOffs(194, 91).mirror(true).addBox(-3, 10, -3, 6, 5, 6), PartPose.offset(0, 16, 0));
+        p2.addOrReplaceChild("hump0", CubeListBuilder.create().texOffs(0, 69).addBox(-6.5F, -9, -6, 13, 10, 12).texOffs(90, 91).addBox(-4.5F, -14, -4, 9, 6, 8).texOffs(44, 109).addBox(-7, -6, -3, 14, 2, 2).texOffs(76, 109).addBox(-7, -8, 1, 14, 3, 1).texOffs(50, 69).addBox(-1, -10, -6.5F, 2, 9, 13), PartPose.offset(0, -8, -5));
+        p2.addOrReplaceChild("hump1", CubeListBuilder.create().texOffs(0, 69).addBox(-6.5F, -9, -6, 13, 10, 12).texOffs(90, 91).addBox(-4.5F, -14, -4, 9, 6, 8).texOffs(44, 109).addBox(-7, -6, -3, 14, 2, 2).texOffs(76, 109).addBox(-7, -8, 1, 14, 3, 1).texOffs(50, 69).addBox(-1, -10, -6.5F, 2, 9, 13), PartPose.offset(0, -8, 9));
+        p2.addOrReplaceChild("tassel_r", CubeListBuilder.create().texOffs(218, 91).addBox(-0.5F, 0, -2.5F, 1, 6, 5), PartPose.offset(-9.8F, 3.5F, 1));
+        p2.addOrReplaceChild("tassel_l", CubeListBuilder.create().texOffs(218, 91).addBox(-0.5F, 0, -2.5F, 1, 6, 5), PartPose.offset(9.8F, 3.5F, 1));
+        PartDefinition p17 = p4.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(182, 0).addBox(-4.5F, -17, -5, 9, 20, 10).texOffs(100, 69).addBox(-3, -14, -9, 6, 14, 5), PartPose.offsetAndRotation(0, 1, -7, 1.2F, 0, 0));
+        PartDefinition p18 = p17.addOrReplaceChild("nape", CubeListBuilder.create().texOffs(84, 0).addBox(-4, -22, -4.5F, 8, 24, 9).texOffs(122, 69).addBox(-3, -20, -7, 6, 16, 3), PartPose.offsetAndRotation(0, -15, 1, -1.05F, 0, 0));
+        PartDefinition p19 = p18.addOrReplaceChild("head", CubeListBuilder.create().texOffs(196, 41).addBox(-5, -7, -9, 10, 10, 13).texOffs(0, 91).addBox(-4, -4, -18, 8, 8, 10).texOffs(0, 109).addBox(-4.5F, -9, -4, 9, 3, 8).texOffs(124, 91).addBox(-5.5F, -8, -6, 11, 12, 2), PartPose.offsetAndRotation(0, -21, 0, 0.05F, 0, 0));
+        p19.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(140, 69).addBox(-3.5F, 0, -14, 7, 4, 15), PartPose.offsetAndRotation(0, 3, -3, 0.08F, 0, 0));
+        p19.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(34, 109).addBox(-1.5F, -5, -1, 3, 6, 2), PartPose.offsetAndRotation(-4, -6, 2, -0.3F, 0, -0.8F));
+        p19.addOrReplaceChild("ear_l", CubeListBuilder.create().texOffs(34, 109).mirror(true).addBox(-1.5F, -5, -1, 3, 6, 2), PartPose.offsetAndRotation(4, -6, 2, -0.3F, 0, 0.8F));
+        PartDefinition p23 = p2.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(36, 91).addBox(-1.5F, 0, -1, 3, 14, 3), PartPose.offsetAndRotation(0, -4, 23, 0.3F, 0, 0));
+        p23.addOrReplaceChild("tail2", CubeListBuilder.create().texOffs(150, 91).addBox(-2, 0, -1.5F, 4, 8, 4), PartPose.offsetAndRotation(0, 13, 0, -0.1F, 0, 0));
+        return LayerDefinition.create(mesh, 256, 128);
+    }
+
+    public static LayerDefinition llama() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition p0 = mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
+        PartDefinition p1 = p0.addOrReplaceChild("trunk", CubeListBuilder.create(), PartPose.offset(0, -26, 1));
+        PartDefinition p2 = p1.addOrReplaceChild("belly", CubeListBuilder.create().texOffs(40, 0).addBox(-9, -10, -8, 18, 18, 21).texOffs(0, 42).addBox(-9.5F, 5, -7, 19, 6, 19).texOffs(76, 42).addBox(-10, 8, -6, 20, 6, 17), PartPose.offset(0, 0, 0));
+        p2.addOrReplaceChild("rump", CubeListBuilder.create().texOffs(180, 0).addBox(-10, -10, 0, 20, 19, 10), PartPose.offset(0, -1, 12));
+        PartDefinition p4 = p2.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(118, 0).addBox(-10, -11, -9, 20, 21, 11).texOffs(112, 67).addBox(-8, 8, -10, 16, 6, 9).texOffs(162, 67).addBox(-7, -10, -11, 14, 12, 3), PartPose.offset(0, -1, -7));
+        PartDefinition p5 = p1.addOrReplaceChild("fore_r", CubeListBuilder.create().texOffs(150, 42).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(-7, 4, -11));
+        p5.addOrReplaceChild("foreshin_r", CubeListBuilder.create().texOffs(196, 67).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(82, 89).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(110, 89).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p7 = p1.addOrReplaceChild("fore_l", CubeListBuilder.create().texOffs(150, 42).mirror(true).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(7, 4, -11));
+        p7.addOrReplaceChild("foreshin_l", CubeListBuilder.create().texOffs(196, 67).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(82, 89).mirror(true).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(110, 89).mirror(true).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p9 = p1.addOrReplaceChild("hind_r", CubeListBuilder.create().texOffs(184, 42).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(-7, 4, 16));
+        p9.addOrReplaceChild("hindshin_r", CubeListBuilder.create().texOffs(196, 67).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(82, 89).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(110, 89).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p11 = p1.addOrReplaceChild("hind_l", CubeListBuilder.create().texOffs(184, 42).mirror(true).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(7, 4, 16));
+        p11.addOrReplaceChild("hindshin_l", CubeListBuilder.create().texOffs(196, 67).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(82, 89).mirror(true).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(110, 89).mirror(true).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p13 = p4.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(0, 0).addBox(-5, -28, -5, 10, 32, 10), PartPose.offsetAndRotation(0, -6, -5, 0.12F, 0, 0));
+        p13.addOrReplaceChild("pouch", CubeListBuilder.create().texOffs(46, 67).addBox(-3.5F, -6, -4, 7, 13, 5), PartPose.offset(0, -12, -4.5F));
+        PartDefinition p15 = p13.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 67).addBox(-5.5F, -8, -7, 11, 10, 12).texOffs(0, 89).addBox(-6, -10, -5, 12, 4, 9).texOffs(42, 89).addBox(-3.5F, -3, -14, 7, 5, 8).texOffs(134, 89).addBox(-4.5F, -12, -7, 9, 5, 6), PartPose.offset(0, -27, 0));
+        p15.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(70, 67).addBox(-4, 0, -12, 8, 3, 13).texOffs(180, 89).addBox(-2, 2, -11.5F, 1, 5, 1), PartPose.offsetAndRotation(0, 2, -3, 0.06F, 0, 0));
+        p15.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(72, 89).addBox(-1.5F, -9, -1, 3, 10, 2).texOffs(184, 89).addBox(-0.5F, -10, -1, 3, 4, 2), PartPose.offsetAndRotation(-3.5F, -9, 0, 0, 0, -0.12F));
+        p15.addOrReplaceChild("ear_l", CubeListBuilder.create().texOffs(72, 89).mirror(true).addBox(-1.5F, -9, -1, 3, 10, 2).texOffs(184, 89).mirror(true).addBox(-2.5F, -10, -1, 3, 4, 2), PartPose.offsetAndRotation(3.5F, -9, 0, 0, 0, 0.12F));
+        PartDefinition p19 = p2.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(216, 67).addBox(-3, -2, -2, 6, 9, 5), PartPose.offsetAndRotation(0, -6, 21, 0.5F, 0, 0));
+        p19.addOrReplaceChild("tail2", CubeListBuilder.create().texOffs(164, 89).addBox(-2, 0, -1.5F, 4, 5, 4), PartPose.offset(0, 6, 0));
+        return LayerDefinition.create(mesh, 256, 128);
+    }
+
+    public static LayerDefinition trader_llama() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition p0 = mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
+        PartDefinition p1 = p0.addOrReplaceChild("trunk", CubeListBuilder.create(), PartPose.offset(0, -26, 1));
+        PartDefinition p2 = p1.addOrReplaceChild("belly", CubeListBuilder.create().texOffs(122, 0).addBox(-9, -10, -8, 18, 18, 21).texOffs(0, 74).addBox(-9.5F, 5, -7, 19, 6, 19).texOffs(44, 99).addBox(-6, -19, 5, 12, 8, 8).texOffs(180, 117).addBox(-7, -17, 6.5F, 14, 5, 5), PartPose.offset(0, 0, 0));
+        p2.addOrReplaceChild("rump", CubeListBuilder.create().texOffs(142, 42).addBox(-10, -10, 0, 20, 19, 10), PartPose.offset(0, -1, 12));
+        PartDefinition p4 = p2.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(0, 42).addBox(-10, -11, -9, 20, 21, 11).texOffs(64, 131).addBox(-10.5F, -5, -9.8F, 21, 4, 4), PartPose.offset(0, -1, -7));
+        PartDefinition p5 = p1.addOrReplaceChild("fore_r", CubeListBuilder.create().texOffs(116, 74).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(-7, 4, -11));
+        p5.addOrReplaceChild("foreshin_r", CubeListBuilder.create().texOffs(126, 99).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(128, 117).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(156, 117).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p7 = p1.addOrReplaceChild("fore_l", CubeListBuilder.create().texOffs(116, 74).mirror(true).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(7, 4, -11));
+        p7.addOrReplaceChild("foreshin_l", CubeListBuilder.create().texOffs(126, 99).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(128, 117).mirror(true).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(156, 117).mirror(true).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p9 = p1.addOrReplaceChild("hind_r", CubeListBuilder.create().texOffs(150, 74).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(-7, 4, 16));
+        p9.addOrReplaceChild("hindshin_r", CubeListBuilder.create().texOffs(126, 99).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(128, 117).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(156, 117).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p11 = p1.addOrReplaceChild("hind_l", CubeListBuilder.create().texOffs(150, 74).mirror(true).addBox(-4.5F, -3, -4, 9, 14, 8), PartPose.offset(7, 4, 16));
+        p11.addOrReplaceChild("hindshin_l", CubeListBuilder.create().texOffs(126, 99).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 10, 5).texOffs(128, 117).mirror(true).addBox(-3.5F, 8, -4, 7, 4, 7).texOffs(156, 117).mirror(true).addBox(-3, 4, -3, 6, 5, 6), PartPose.offset(0, 10, 0));
+        PartDefinition p13 = p4.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(0, 0).addBox(-5, -28, -5, 10, 32, 10).texOffs(194, 99).addBox(-5.5F, -20, -5.5F, 11, 3, 11), PartPose.offsetAndRotation(0, -6, -5, 0.12F, 0, 0));
+        p13.addOrReplaceChild("pouch", CubeListBuilder.create().texOffs(230, 74).addBox(-3.5F, -6, -4, 7, 13, 5), PartPose.offset(0, -12, -4.5F));
+        PartDefinition p15 = p13.addOrReplaceChild("head", CubeListBuilder.create().texOffs(184, 74).addBox(-5.5F, -8, -7, 11, 10, 12).texOffs(22, 117).addBox(-6, -10, -5, 12, 4, 9).texOffs(64, 117).addBox(-3.5F, -3, -14, 7, 5, 8).texOffs(146, 99).addBox(-6, -11, -7.5F, 12, 3, 12).texOffs(146, 131).addBox(-1.5F, -13, -8, 3, 4, 2), PartPose.offset(0, -27, 0));
+        p15.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(84, 99).addBox(-4, 0, -12, 8, 3, 13).texOffs(156, 131).addBox(-2, 2, -11.5F, 1, 5, 1), PartPose.offsetAndRotation(0, 2, -3, 0.06F, 0, 0));
+        p15.addOrReplaceChild("ear_r", CubeListBuilder.create().texOffs(94, 117).addBox(-1.5F, -9, -1, 3, 10, 2).texOffs(160, 131).addBox(-0.5F, -10, -1, 3, 4, 2), PartPose.offsetAndRotation(-3.5F, -9, 0, 0, 0, -0.12F));
+        p15.addOrReplaceChild("ear_l", CubeListBuilder.create().texOffs(94, 117).mirror(true).addBox(-1.5F, -9, -1, 3, 10, 2).texOffs(160, 131).mirror(true).addBox(-2.5F, -10, -1, 3, 4, 2), PartPose.offsetAndRotation(3.5F, -9, 0, 0, 0, 0.12F));
+        PartDefinition p19 = p2.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(0, 117).addBox(-3, -2, -2, 6, 9, 5), PartPose.offsetAndRotation(0, -6, 21, 0.5F, 0, 0));
+        p19.addOrReplaceChild("tail2", CubeListBuilder.create().texOffs(48, 131).addBox(-2, 0, -1.5F, 4, 5, 4), PartPose.offset(0, 6, 0));
+        p2.addOrReplaceChild("rug", CubeListBuilder.create().texOffs(62, 42).addBox(-10.5F, -1, -9, 21, 13, 19), PartPose.offset(0, -10.5F, 3));
+        p2.addOrReplaceChild("fringe_r", CubeListBuilder.create().texOffs(76, 74).addBox(-0.5F, 0, -9, 1, 5, 19), PartPose.offset(-10.6F, 1, 3));
+        p2.addOrReplaceChild("lance_r", CubeListBuilder.create().texOffs(40, 0).addBox(-1.5F, -1.5F, -30, 3, 3, 38).texOffs(114, 131).addBox(-2.5F, -2.5F, -31, 5, 5, 3).texOffs(218, 117).addBox(-1.5F, -1.5F, -38, 3, 3, 7).texOffs(170, 131).addBox(-0.5F, -0.5F, -42, 1, 1, 4).texOffs(24, 99).addBox(-1, 1, -26, 2, 9, 8), PartPose.offset(-13, -3, 6));
+        p2.addOrReplaceChild("bag_r", CubeListBuilder.create().texOffs(0, 99).addBox(-4, 0, -4, 4, 10, 8), PartPose.offset(-10.5F, -8, 10));
+        p2.addOrReplaceChild("fringe_l", CubeListBuilder.create().texOffs(76, 74).mirror(true).addBox(-0.5F, 0, -9, 1, 5, 19), PartPose.offset(10.6F, 1, 3));
+        p2.addOrReplaceChild("lance_l", CubeListBuilder.create().texOffs(40, 0).addBox(-1.5F, -1.5F, -30, 3, 3, 38).texOffs(114, 131).addBox(-2.5F, -2.5F, -31, 5, 5, 3).texOffs(218, 117).addBox(-1.5F, -1.5F, -38, 3, 3, 7).texOffs(170, 131).addBox(-0.5F, -0.5F, -42, 1, 1, 4).texOffs(24, 99).addBox(-1, 1, -26, 2, 9, 8), PartPose.offset(13, -3, 6));
+        p2.addOrReplaceChild("bag_l", CubeListBuilder.create().texOffs(0, 99).mirror(true).addBox(0, 0, -4, 4, 10, 8), PartPose.offset(10.5F, -8, 10));
+        p4.addOrReplaceChild("bell", CubeListBuilder.create().texOffs(104, 117).addBox(-3, 0, -3, 6, 6, 6).texOffs(0, 131).addBox(-4, 5, -4, 8, 2, 8), PartPose.offset(0, 0, -9.5F));
+        p13.addOrReplaceChild("lantern", CubeListBuilder.create().texOffs(130, 131).addBox(-0.5F, 0, 0, 1, 1, 7).texOffs(32, 131).addBox(-2, 1, 4, 4, 6, 4), PartPose.offset(0, -21, 6));
+        return LayerDefinition.create(mesh, 256, 256);
+    }
+
+    public static LayerDefinition wandering_trader() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition p0 = mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
+        PartDefinition p1 = p0.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(174, 34).addBox(-3.5F, -1, -3.5F, 7, 11, 7), PartPose.offsetAndRotation(-4.5F, -18, 1, -0.12F, 0, 0.05F));
+        p1.addOrReplaceChild("shin_r", CubeListBuilder.create().texOffs(176, 56).addBox(-3, 0, -3, 6, 9, 6).texOffs(220, 56).addBox(-3.5F, 4, -5, 7, 5, 9), PartPose.offsetAndRotation(0, 9, 0, 0.2F, 0, 0));
+        PartDefinition p3 = p0.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(174, 34).mirror(true).addBox(-3.5F, -1, -3.5F, 7, 11, 7), PartPose.offsetAndRotation(4.5F, -18, 1, -0.12F, 0, -0.05F));
+        p3.addOrReplaceChild("shin_l", CubeListBuilder.create().texOffs(176, 56).mirror(true).addBox(-3, 0, -3, 6, 9, 6).texOffs(220, 56).mirror(true).addBox(-3.5F, 4, -5, 7, 5, 9), PartPose.offsetAndRotation(0, 9, 0, 0.2F, 0, 0));
+        PartDefinition p5 = p0.addOrReplaceChild("belly", CubeListBuilder.create().texOffs(180, 0).addBox(-8, -11, -5.5F, 16, 14, 11).texOffs(56, 56).addBox(-8.5F, -2, -6, 17, 4, 12), PartPose.offsetAndRotation(0, -19, 1, 0.12F, 0, 0));
+        p5.addOrReplaceChild("skirt_f", CubeListBuilder.create().texOffs(0, 56).addBox(-8, 0, -1, 16, 15, 2), PartPose.offsetAndRotation(0, 1, -6, -0.1F, 0, 0));
+        p5.addOrReplaceChild("skirt_b", CubeListBuilder.create().texOffs(0, 56).addBox(-8, 0, -1, 16, 15, 2), PartPose.offsetAndRotation(0, 1, 6, 0.12F, 0, 0));
+        PartDefinition p8 = p5.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(60, 0).addBox(-11, -13, -6.5F, 22, 14, 13).texOffs(72, 34).addBox(-9, -15, -7.5F, 18, 5, 15), PartPose.offsetAndRotation(0, -10, 0, 0.2F, 0, 0));
+        p8.addOrReplaceChild("scarf", CubeListBuilder.create().texOffs(114, 56).addBox(-2.5F, 0, -1, 5, 15, 1), PartPose.offsetAndRotation(4, -11, -7.5F, -0.1F, 0, -0.1F));
+        PartDefinition p10 = p8.addOrReplaceChild("pack", CubeListBuilder.create().texOffs(0, 0).addBox(-10, -12, 0, 20, 24, 10).texOffs(36, 73).addBox(-14, -18, 1, 28, 6, 7).texOffs(194, 73).addBox(-10, -22, 2, 20, 5, 6).texOffs(36, 56).addBox(10, -4, 2, 4, 11, 6).texOffs(200, 56).addBox(-14, -2, 2, 4, 9, 6), PartPose.offsetAndRotation(0, -8, 6.5F, -0.1F, 0, 0));
+        PartDefinition p11 = p10.addOrReplaceChild("pole", CubeListBuilder.create().texOffs(234, 0).addBox(-1, -18, -1, 2, 20, 2).texOffs(106, 73).addBox(-1, -18, -11, 2, 2, 11), PartPose.offsetAndRotation(7, -18, 6, 0.5F, 0, 0));
+        p11.addOrReplaceChild("lamp", CubeListBuilder.create().texOffs(156, 87).addBox(-0.5F, 0, -0.5F, 1, 3, 1).texOffs(0, 73).addBox(-3, 3, -3, 6, 8, 6), PartPose.offsetAndRotation(0, -16, -10, -0.5F, 0, 0));
+        PartDefinition p13 = p8.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 34).addBox(-5, -11, -6, 10, 12, 10).texOffs(130, 0).addBox(-6.5F, -13, -5, 13, 14, 12, new CubeDeformation(0.2F)).texOffs(96, 87).addBox(-7, -13, -7, 14, 4, 4), PartPose.offsetAndRotation(0, -13, -2, -0.2F, 0, 0));
+        p13.addOrReplaceChild("peak", CubeListBuilder.create().texOffs(126, 56).addBox(-4, -3, 0, 8, 7, 9).texOffs(24, 87).addBox(-2, -1, 8, 4, 4, 6), PartPose.offsetAndRotation(0, -12, 5, -0.7F, 0, 0));
+        p13.addOrReplaceChild("nose", CubeListBuilder.create().texOffs(180, 73).addBox(-1.5F, -1, -4, 3, 8, 4), PartPose.offsetAndRotation(0, -4, -6, -0.12F, 0, 0));
+        p13.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(44, 87).addBox(-4, 0, -5.5F, 8, 2, 8), PartPose.offsetAndRotation(0, 1, 0, 0.05F, 0, 0));
+        PartDefinition p17 = p8.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(40, 34).addBox(-4.5F, -3, -4, 8, 14, 8), PartPose.offsetAndRotation(-11.5F, -9, -1, -0.3F, 0, 0.18F));
+        PartDefinition p18 = p17.addOrReplaceChild("forearm_r", CubeListBuilder.create().texOffs(202, 34).addBox(-2.5F, 0, -2.5F, 5, 13, 5).texOffs(138, 34).addBox(-4.5F, -2, -4.5F, 9, 10, 9), PartPose.offsetAndRotation(-0.3F, 10, 0, -0.8F, 0, 0));
+        p18.addOrReplaceChild("fist_r", CubeListBuilder.create().texOffs(0, 87).addBox(-3, -1, -3, 6, 5, 6), PartPose.offset(0, 13, 0));
+        PartDefinition p20 = p8.addOrReplaceChild("spare_r", CubeListBuilder.create().texOffs(160, 56).addBox(-2, 0, -2, 4, 12, 4), PartPose.offsetAndRotation(-9, -6, 6, -2.3F, 0, -0.55F));
+        PartDefinition p21 = p20.addOrReplaceChild("sparefore_r", CubeListBuilder.create().texOffs(24, 73).addBox(-1.5F, 0, -1.5F, 3, 11, 3).texOffs(76, 87).addBox(-2.5F, -1, -2.5F, 5, 5, 5), PartPose.offsetAndRotation(0, 11, 0, -0.7F, 0, -0.3F));
+        p21.addOrReplaceChild("flask_r", CubeListBuilder.create().texOffs(132, 87).addBox(-2, -1, -2, 4, 3, 4).texOffs(148, 87).addBox(-1, -5, -1, 2, 4, 2).texOffs(132, 73).addBox(-3, -12, -3, 6, 7, 6), PartPose.offsetAndRotation(0, 12, -1, 1.8F, 0, 0));
+        PartDefinition p23 = p8.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(40, 34).mirror(true).addBox(-3.5F, -3, -4, 8, 14, 8), PartPose.offsetAndRotation(11.5F, -9, -1, -0.3F, 0, -0.18F));
+        PartDefinition p24 = p23.addOrReplaceChild("forearm_l", CubeListBuilder.create().texOffs(202, 34).mirror(true).addBox(-2.5F, 0, -2.5F, 5, 13, 5).texOffs(138, 34).mirror(true).addBox(-4.5F, -2, -4.5F, 9, 10, 9), PartPose.offsetAndRotation(0.3F, 10, 0, -0.8F, 0, 0));
+        p24.addOrReplaceChild("fist_l", CubeListBuilder.create().texOffs(0, 87).mirror(true).addBox(-3, -1, -3, 6, 5, 6), PartPose.offset(0, 13, 0));
+        PartDefinition p26 = p8.addOrReplaceChild("spare_l", CubeListBuilder.create().texOffs(160, 56).mirror(true).addBox(-2, 0, -2, 4, 12, 4), PartPose.offsetAndRotation(9, -6, 6, -2.3F, 0, 0.55F));
+        PartDefinition p27 = p26.addOrReplaceChild("sparefore_l", CubeListBuilder.create().texOffs(24, 73).addBox(-1.5F, 0, -1.5F, 3, 11, 3).texOffs(76, 87).addBox(-2.5F, -1, -2.5F, 5, 5, 5), PartPose.offsetAndRotation(0, 11, 0, -0.7F, 0, 0.3F));
+        p27.addOrReplaceChild("flask_l", CubeListBuilder.create().texOffs(132, 87).addBox(-2, -1, -2, 4, 3, 4).texOffs(148, 87).addBox(-1, -5, -1, 2, 4, 2).texOffs(156, 73).addBox(-3, -12, -3, 6, 7, 6), PartPose.offsetAndRotation(0, 12, -1, 1.8F, 0, 0));
+        return LayerDefinition.create(mesh, 256, 128);
+    }
+
     public static LayerDefinition wave() {
         MeshDefinition mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create().texOffs(0, 0).addBox(-20, -14, 0, 40, 14, 9).texOffs(0, 23).addBox(-16, -22, -3, 32, 9, 9).texOffs(0, 41).addBox(-13, -26, -8, 26, 5, 9).texOffs(0, 55).addBox(-22, -3, 8, 44, 3, 8), PartPose.offset(0, 24, 0));
@@ -2011,5 +2136,29 @@ final class Geometry {
         MeshDefinition mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create().texOffs(0, 0).addBox(-5, -6, -10, 10, 11, 20).texOffs(34, 31).addBox(-4, -4, -16, 8, 8, 7).texOffs(60, 0).addBox(-3.5F, 5, -13, 7, 3, 18).texOffs(0, 31).addBox(-1.5F, -9, -4, 3, 4, 14).texOffs(64, 31).addBox(-3, -2, 9, 6, 5, 3), PartPose.offset(0, 0, 0));
         return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    public static LayerDefinition sand_spit() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -4, -4, 8, 8, 8).texOffs(32, 0).addBox(-2.5F, -2.5F, 3, 5, 5, 4), PartPose.offset(0, 0, 0));
+        return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    public static LayerDefinition llama_spit() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create().texOffs(0, 0).addBox(-2, -2, -4, 4, 4, 7).texOffs(22, 0).addBox(-1, -1, 3, 2, 2, 4).texOffs(34, 0).addBox(1, -3, -1, 2, 2, 2), PartPose.offset(0, 0, 0));
+        return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    public static LayerDefinition dye_bomb() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -4, -4, 4, 4, 8).texOffs(24, 0).addBox(0, -4, -4, 4, 4, 8).texOffs(0, 12).addBox(-4, 0, -4, 4, 4, 8).texOffs(24, 12).addBox(0, 0, -4, 4, 4, 8), PartPose.offset(0, 0, 0));
+        return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    public static LayerDefinition flask() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("body_root", CubeListBuilder.create().texOffs(0, 0).addBox(-3, -2, -3, 6, 6, 6).texOffs(24, 0).addBox(-1, -5, -1, 2, 3, 2).texOffs(32, 0).addBox(-1.5F, -7, -1.5F, 3, 2, 3), PartPose.offset(0, 0, 0));
+        return LayerDefinition.create(mesh, 64, 32);
     }
 }

@@ -1,5 +1,6 @@
 package io.github.mutantextra.item;
 
+import net.minecraft.world.level.block.Blocks;
 import io.github.mutantextra.MutantExtra;
 import io.github.mutantextra.entity.MutantDonkey;
 import io.github.mutantextra.entity.MutantMob;
@@ -493,9 +494,7 @@ public final class Relics {
     /** Mutant Donkey. */
     public static Item tradersSaddlebag() {
         return new Relic(500, 6, 1.2, (level, player) -> {
-            LivingEntity prey = inSight(player, 20);
-            Vec3 to = prey == null ? player.position().add(heading(player).scale(9)) : prey.position(), side = heading(player).yRot(Mth.HALF_PI);
-            for (int i = -1; i <= 1; i++) Shard.lob(MutantExtra.CRATE.get(), player, player.getEyePosition(), to.add(side.scale(i * 1.7)), 18);
+            lobThree(level, player, MutantExtra.CRATE.get());
             MutantItems.play(level, player, SoundEvents.DONKEY_CHEST, 0.7F);
             return 60;
         }, (level, player) -> {
@@ -559,6 +558,86 @@ public final class Relics {
             puff(level, ParticleTypes.ITEM_SLIME, player.position().add(0, 1, 0), 90, 3, 0.05);
             MutantItems.play(level, player, SoundEvents.PANDA_SNEEZE, 0.4F);
             return 200;
+        });
+    }
+
+    /** Three of them side by side, somewhere near whoever is in sight. */
+    private static void lobThree(ServerLevel level, Player player, EntityType<Shard> type) {
+        LivingEntity prey = inSight(player, 20);
+        Vec3 to = prey == null ? player.position().add(heading(player).scale(9)) : prey.position(), side = heading(player).yRot(Mth.HALF_PI);
+        for (int i = -1; i <= 1; i++) Shard.lob(type, player, player.getEyePosition(), to.add(side.scale(i * 1.7)), 18);
+    }
+
+    /** Mutant Camel. */
+    public static Item duneWaterskin() {
+        return new Relic(500, 6, 1.4, (level, player) -> {
+            for (LivingEntity e : around(player, 7)) if (strike(player, e, 6)) {
+                e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100), player);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1), player);
+            }
+            puff(level, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()), player.position().add(0, 1, 0), 200, 3, 0.3);
+            MutantItems.play(level, player, SoundEvents.SAND_BREAK, 0.5F);
+            return 120;
+        }, (level, player) -> {
+            player.heal(10);
+            player.clearFire();
+            player.getFoodData().eat(4, 0.6F);
+            MutantItems.play(level, player, SoundEvents.GENERIC_DRINK, 0.7F);
+            return 700;
+        });
+    }
+
+    /** Mutant Llama. */
+    public static Item spitGland() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            for (int i = -2; i <= 2; i++) {
+                Shard spit = new Shard(MutantExtra.LLAMA_SPIT.get(), level, player);
+                Vec3 d = player.getLookAngle().yRot(i * 0.09F);
+                spit.setPos(player.getEyePosition().add(0, -0.2, 0));
+                spit.shoot(d.x, d.y, d.z, 1.5F, 0.5F);
+                level.addFreshEntity(spit);
+            }
+            MutantItems.play(level, player, SoundEvents.LLAMA_SPIT, 0.8F);
+            return 25;
+        }, (level, player) -> {
+            io.github.mutantextra.entity.AcidGlob gob = new io.github.mutantextra.entity.AcidGlob(level, player);
+            gob.shootFromRotation(player, player.getXRot(), player.getYRot(), -8, 1.1F, 0.5F);
+            level.addFreshEntity(gob);
+            MutantItems.play(level, player, SoundEvents.LLAMA_SPIT, 0.5F);
+            return 100;
+        });
+    }
+
+    /** Mutant Trader Llama. */
+    public static Item caravanLance() {
+        return new Relic(700, 10, 1.2, (level, player) -> {
+            dash(player, 1.7, 0.15);
+            for (LivingEntity e : ahead(player, 8)) if (strike(player, e, 12)) MutantMob.push(e, heading(player), 0.9, 0.3);
+            MutantItems.play(level, player, SoundEvents.TRIDENT_RIPTIDE_1, 0.8F);
+            return 60;
+        }, (level, player) -> {
+            lobThree(level, player, MutantExtra.DYE_BOMB.get());
+            MutantItems.play(level, player, SoundEvents.DYE_USE, 0.8F);
+            return 100;
+        });
+    }
+
+    /** Mutant Wandering Trader. */
+    public static Item peddlersLantern() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            lobThree(level, player, MutantExtra.FLASK.get());
+            MutantItems.play(level, player, SoundEvents.SPLASH_POTION_THROW, 0.7F);
+            return 80;
+        }, (level, player) -> {
+            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 200));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
+            for (Mob e : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), e -> e.getTarget() == player)) {
+                e.setLastHurtByMob(null);
+                e.setTarget(null);
+            }
+            puff(level, ParticleTypes.POOF, player.position().add(0, 1, 0), 40, 0.5, 0.05);
+            MutantItems.play(level, player, SoundEvents.WANDERING_TRADER_DISAPPEARED, 1);
+            return 500;
         });
     }
 }

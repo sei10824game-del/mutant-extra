@@ -1,5 +1,6 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantLlama;
 import net.minecraft.world.item.Items;
 import io.github.mutantextra.entity.MutantHorse;
 import io.github.mutantextra.entity.MutantAxolotl;
@@ -152,7 +153,7 @@ public class Shots {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y + (water ? 1 : 0), STAGE.z, 0, 0);
             level.addFreshEntity(current);
-            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(Items.GOLDEN_CARROT)));
+            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(type == MutantExtra.HORSE.get() ? Items.GOLDEN_CARROT : Items.EMERALD)));
             current.setTarget(prey(level, distance));
             current.queueAttack(attack);
         });
@@ -574,6 +575,20 @@ public class Shots {
         show("mule", MutantExtra.MULE.get(), false, "bite 3 9 14 20", "whirl 5 14 24 34", "toss 2.8 8 13 22 28", "zigzag 10 8 20 34", "quarrel 7 12 22 40");
         show("skeleton_horse", MutantExtra.SKELETON_HORSE.get(), false, "stomp 3 12 18 24", "bolt 9 16 21 37", "ribs 9 12 16 28", "gallop 10 8 20", "riders 9 12 23 30", "stunned 7 24");
         show("zombie_horse", MutantExtra.ZOMBIE_HORSE.get(), false, "stomp 3 12 18 24", "gallop 10 8 20 40", "vomit 6 12 20 32", "head 9 9 15 24 50 80");
+        show("camel", MutantExtra.CAMEL.get(), false, "slam 3.4 10 16 20", "dash 9 10 17 24", "spit 9 15 21 30", "sandstorm 5 20 40 60", "drink 6 12 30 60", "winded 7 24");
+        show("llama", MutantExtra.LLAMA.get(), false, "butt 2.9 6 10 14", "spit 9 12 20 33", "gob 9 18 23 34 44", "caravan 9 14 24", "dry 6 12 40");
+        show("trader_llama", MutantExtra.TRADER_LLAMA.get(), false, "lance 10 10 20 34", "whirl 3.4 12 15 20", "dye 9 12 20 34 44", "bell 6 13 25", "panic 6 10 30");
+        show("wandering_trader", MutantExtra.WANDERING_TRADER.get(), false, "staff 2.6 6 10 20", "flasks 9 12 16 30 40", "vanish 9 10 20 42 48 54", "wares 9 12 20 36", "milk 6 12 40", "treat 6 10 40 50", "stunned 6 24");
+        if (wants("coats")) for (String coat : new String[]{"creamy", "white", "brown", "gray"}) run(6, level -> {
+            if (coat.equals("creamy")) { clear(level); camera(level, 9, 3.2, 3, 1.6, 3); }
+            MutantLlama one = MutantExtra.LLAMA.get().create(level);
+            int i = List.of("creamy", "white", "brown", "gray").indexOf(coat);
+            one.wear(i);
+            one.moveTo(STAGE.x, STAGE.y, STAGE.z - 3 + i * 3.4, 60, 0);
+            one.setNoAi(true);
+            level.addFreshEntity(one);
+        });
+        if (wants("coats")) { run(10, level -> {}); photo("llama_coats"); }
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -693,6 +708,12 @@ public class Shots {
             held(MutantExtra.QUARREL_BIT.get(), "bit");
             held(MutantExtra.STORM_RIB.get(), "rib");
             held(MutantExtra.ROTTEN_SKULL.get(), "skull");
+        }
+        if (wants("items") || wants("items6")) {
+            held(MutantExtra.DUNE_WATERSKIN.get(), "waterskin");
+            held(MutantExtra.SPIT_GLAND.get(), "gland");
+            held(MutantExtra.CARAVAN_LANCE.get(), "lance");
+            held(MutantExtra.PEDDLERS_LANTERN.get(), "lantern");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

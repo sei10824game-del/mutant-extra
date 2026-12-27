@@ -1,5 +1,9 @@
 package io.github.mutantextra.harness;
 
+import io.github.mutantextra.entity.MutantWanderingTrader;
+import io.github.mutantextra.entity.MutantTraderLlama;
+import io.github.mutantextra.entity.MutantLlama;
+import io.github.mutantextra.entity.MutantCamel;
 import net.minecraft.world.entity.LightningBolt;
 import io.github.mutantextra.entity.MutantZombieHorse;
 import io.github.mutantextra.entity.MutantSkeletonHorse;
@@ -96,8 +100,9 @@ public class MutantTests {
     private static final List<TestFunction> TESTS = new ArrayList<>();
 
     private static void test(String name, int ticks, Consumer<GameTestHelper> body) {
-        if (!name.matches(System.getProperty("mutantextra.tests", ".*"))) return;
-        TESTS.add(new TestFunction(name, "mutantextra." + name, "mutantextra:arena", ticks, 10, true, h -> { // 10 ticks for the chunks to settle
+        String[] wanted = System.getProperty("mutantextra.tests", ".*").split("@"); // "name@40" runs it 40 times over
+        if (!name.matches(wanted[0])) return;
+        for (int i = wanted.length > 1 ? Integer.parseInt(wanted[1]) : 1; i > 0; i--) TESTS.add(new TestFunction(name + (i > 1 ? i : ""), "mutantextra." + name, "mutantextra:arena", ticks, 10, true, h -> { // 10 ticks for the chunks to settle
             // mutants see further than one arena: every test runs alone in its batch, without the leftovers of the others
             for (Entity e : com.google.common.collect.Lists.newArrayList(h.getLevel().getAllEntities())) if (e != null && !(e instanceof Player)) e.discard();
             body.accept(h);
@@ -2214,6 +2219,153 @@ public class MutantTests {
             need(h, p.getInventory().items.stream().filter(i -> !i.isEmpty()).count() == 2, "nothing in there");
             h.succeed();
         });
+        // ---- camel
+        attack("camel_slam", MutantExtra.CAMEL, MutantCamel.SLAM, 3.4, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("camel_dash", MutantExtra.CAMEL, MutantCamel.DASH, 9, d -> {}, d -> need(d.helper, d.hurt() && d.mutant.attack() != MutantCamel.WINDED, "ran past"));
+        attack("camel_spit", MutantExtra.CAMEL, MutantCamel.SPIT, 10, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.BLINDNESS), "spit missed"));
+        attack("camel_sandstorm", MutantExtra.CAMEL, MutantCamel.SANDSTORM, 5, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 982 && d.prey.hasEffect(MobEffects.BLINDNESS), "health " + d.prey.getHealth()));
+        test("camel_runs_out_of_breath", 80, h -> {
+            Duel<MutantCamel> d = duel(h, MutantExtra.CAMEL.get(), 9);
+            d.mutant.queueAttack(MutantCamel.DASH);
+            h.runAtTickTime(16, () -> d.prey.teleportTo(d.prey.getX() + 7, d.prey.getY(), d.prey.getZ() - 6));
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantCamel.WINDED && poke(d.mutant) == 17.5F && !d.hurt(), "attack " + d.mutant.attack()));
+        });
+        test("camel_drinks", 100, h -> {
+            Duel<MutantCamel> d = duel(h, MutantExtra.CAMEL.get(), 12);
+            rooted(d.mutant);
+            d.mutant.setHealth(100);
+            h.runAtTickTime(85, () -> {
+                need(h, d.mutant.humps() == 1 && d.mutant.getHealth() >= 136, "health " + d.mutant.getHealth() + ", humps " + d.mutant.humps());
+                MutantCamel copy = MutantExtra.CAMEL.get().create(h.getLevel());
+                copy.load(d.mutant.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                need(h, copy.humps() == 1, "not saved");
+                h.succeed();
+            });
+        });
+        test("camel_springs_a_leak", 60, h -> {
+            Duel<MutantCamel> d = duel(h, MutantExtra.CAMEL.get(), 12);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantCamel.DRINK);
+            h.runAtTickTime(12, () -> { need(h, d.mutant.attack() == MutantCamel.DRINK, "attack " + d.mutant.attack()); poke(d.mutant); poke(d.mutant); });
+            h.runAtTickTime(16, () -> { need(h, d.mutant.humps() == 1 && d.mutant.attack() == MutantCamel.WINDED && poke(d.mutant) == 17.5F, "humps " + d.mutant.humps() + ", attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("camel_sandstorm_stops_arrows", 40, h -> {
+            Duel<MutantCamel> d = duel(h, MutantExtra.CAMEL.get(), 12);
+            rooted(d.mutant);
+            var arrow = EntityType.ARROW.create(h.getLevel());
+            d.mutant.queueAttack(MutantCamel.SANDSTORM);
+            h.runAtTickTime(20, () -> {
+                need(h, d.mutant.attack() == MutantCamel.SANDSTORM && !d.mutant.hurt(h.getLevel().damageSources().arrow(arrow, d.prey), 9), "arrows get through");
+                need(h, poke(d.mutant) == 10, "nothing does");
+                h.succeed();
+            });
+        });
+        // ---- llama
+        attack("llama_butt", MutantExtra.LLAMA, MutantLlama.BUTT, 2.9, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("llama_spit", MutantExtra.LLAMA, MutantLlama.SPIT, 10, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 992 && d.prey.hasEffect(MobEffects.WEAKNESS), "health " + d.prey.getHealth()));
+        attack("llama_gob", MutantExtra.LLAMA, MutantLlama.GOB, 10, d -> rooted(d.mutant), d -> need(d.helper, d.prey.hasEffect(MobEffects.POISON), "gob missed"));
+        attack("llama_caravan", MutantExtra.LLAMA, MutantLlama.CARAVAN, 9, d -> rooted(d.mutant), d -> need(d.helper, d.near(net.minecraft.world.entity.animal.horse.Llama.class).size() == 3, "nobody came"));
+        test("llama_runs_dry", 260, h -> {
+            Duel<MutantLlama> d = duel(h, MutantExtra.LLAMA.get(), 11);
+            rooted(d.mutant);
+            for (int i = 0; i < 3; i++) h.runAtTickTime(2 + i * 62, () -> { need(h, d.mutant.attack() != MutantLlama.DRY, "too soon"); d.mutant.queueAttack(MutantLlama.GOB); });
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantLlama.DRY && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()));
+        });
+        test("llama_coats", 20, h -> {
+            Set<String> seen = new java.util.HashSet<>();
+            for (int i = 0; i < 80; i++) seen.add(MutantExtra.LLAMA.get().create(h.getLevel()).skin());
+            need(h, seen.size() == 4, "only " + seen);
+            MutantLlama m = MutantExtra.LLAMA.get().create(h.getLevel()), copy = MutantExtra.LLAMA.get().create(h.getLevel());
+            m.wear(3);
+            copy.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+            need(h, copy.skin().equals("_gray"), "not saved");
+            h.succeed();
+        });
+        // ---- trader llama
+        attack("trader_llama_lance", MutantExtra.TRADER_LLAMA, MutantTraderLlama.LANCE, 10, d -> {}, d -> need(d.helper, d.hurt(), "ran past"));
+        attack("trader_llama_whirl", MutantExtra.TRADER_LLAMA, MutantTraderLlama.WHIRL, 3.4, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("trader_llama_dye", MutantExtra.TRADER_LLAMA, MutantTraderLlama.DYE, 10, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && (d.prey.isOnFire() || d.prey.hasEffect(MobEffects.POISON) || d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)), "dye missed"));
+        attack("trader_llama_bell", MutantExtra.TRADER_LLAMA, MutantTraderLlama.BELL, 6, d -> { rooted(d.mutant); d.mutant.setHealth(100); }, d -> need(d.helper, d.mutant.getHealth() >= 116 && d.mutant.hasEffect(MobEffects.DAMAGE_RESISTANCE) && d.prey.hasEffect(MobEffects.CONFUSION), "health " + d.mutant.getHealth()));
+        test("trader_llama_catches_fire", 120, h -> {
+            Duel<MutantTraderLlama> d = duel(h, MutantExtra.TRADER_LLAMA.get(), 12);
+            float before = d.mutant.getHealth();
+            d.mutant.hurt(h.getLevel().damageSources().mobAttack(d.prey), 10);
+            float thick = before - d.mutant.getHealth();
+            d.mutant.hurt(h.getLevel().damageSources().inFire(), 20);
+            h.runAtTickTime(6, () -> need(h, thick > 4 && thick < 7 && d.mutant.attack() == MutantTraderLlama.PANIC && poke(d.mutant) == 17.5F, "rug let through " + thick + ", attack " + d.mutant.attack()));
+            h.runAtTickTime(100, () -> { need(h, d.mutant.attack() != MutantTraderLlama.PANIC && !d.mutant.isOnFire(), "burns on"); h.succeed(); });
+        });
+        // ---- wandering trader
+        attack("wandering_trader_staff", MutantExtra.WANDERING_TRADER, MutantWanderingTrader.STAFF, 2.6, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("wandering_trader_flasks", MutantExtra.WANDERING_TRADER, MutantWanderingTrader.FLASKS, 9, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && !d.prey.getActiveEffects().isEmpty(), "flasks missed"));
+        attack("wandering_trader_vanish", MutantExtra.WANDERING_TRADER, MutantWanderingTrader.VANISH, 11, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && !d.mutant.isInvisible() && d.gap() < 6, "gap " + d.gap()));
+        attack("wandering_trader_wares", MutantExtra.WANDERING_TRADER, MutantWanderingTrader.WARES, 9, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 992, "health " + d.prey.getHealth()));
+        test("wandering_trader_is_found", 60, h -> {
+            Duel<MutantWanderingTrader> d = duel(h, MutantExtra.WANDERING_TRADER.get(), 11);
+            d.mutant.queueAttack(MutantWanderingTrader.VANISH);
+            h.runAtTickTime(28, () -> { need(h, d.mutant.isInvisible(), "still there"); poke(d.mutant); });
+            h.runAtTickTime(33, () -> { need(h, d.mutant.attack() == MutantWanderingTrader.STUNNED && !d.mutant.isInvisible() && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("wandering_trader_drinks_milk", 110, h -> {
+            Duel<MutantWanderingTrader> d = duel(h, MutantExtra.WANDERING_TRADER.get(), 12);
+            rooted(d.mutant);
+            d.mutant.setHealth(90);
+            d.mutant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 2000));
+            h.succeedWhen(() -> need(h, d.mutant.getHealth() >= 120 && !d.mutant.hasEffect(MobEffects.WEAKNESS), "health " + d.mutant.getHealth()));
+        });
+        test("wandering_trader_spills_the_milk", 50, h -> {
+            Duel<MutantWanderingTrader> d = duel(h, MutantExtra.WANDERING_TRADER.get(), 12);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantWanderingTrader.MILK);
+            h.runAtTickTime(16, () -> need(h, poke(d.mutant) == 17.5F && d.mutant.attack() == MutantWanderingTrader.MILK && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()));
+            h.runAtTickTime(20, () -> { need(h, d.mutant.attack() == MutantWanderingTrader.STUNNED, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("wandering_trader_makes_a_deal", 160, h -> {
+            Duel<MutantWanderingTrader> d = duel(h, MutantExtra.WANDERING_TRADER.get(), 12);
+            rooted(d.mutant);
+            h.spawnItem(Items.EMERALD, 12.5F, 2, 6);
+            h.succeedWhen(() -> {
+                var goods = h.getEntities(EntityType.ITEM, new BlockPos(10, 2, 8), 9);
+                need(h, d.mutant.getTarget() == null && goods.size() == 1 && !goods.get(0).getItem().is(Items.EMERALD), "goods " + goods.size());
+            });
+        });
+        test("traders_come_as_mutants", 60, h -> { // the way the game itself sends them
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            h.runAtTickTime(10, () -> {
+                int[] came = new int[2];
+                for (int k = 0; k < 2; k++) for (int i = 0; i < 400; i++) {
+                    (k == 0 ? EntityType.WANDERING_TRADER : EntityType.TRADER_LLAMA).spawn(h.getLevel(), h.absolutePos(new BlockPos(10, 2, 10)), MobSpawnType.EVENT);
+                    List<Mob> there = h.getLevel().getEntitiesOfClass(Mob.class, new AABB(h.absolutePos(new BlockPos(10, 2, 10))).inflate(12));
+                    need(h, there.size() == 1, there.size() + " at once");
+                    if (there.get(0) instanceof MutantMob) came[k]++;
+                    there.get(0).discard();
+                }
+                need(h, came[0] > 30 && came[0] < 90 && came[1] > 10 && came[1] < 55, java.util.Arrays.toString(came));
+                h.succeed();
+            });
+        });
+        // ---- their trophies
+        relic("dune_waterskin", MutantExtra.DUNE_WATERSKIN, false, 5, 4, w -> need(w.helper, w.lost() == 6 && w.prey.hasEffect(MobEffects.BLINDNESS), "lost " + w.lost()));
+        relic("spit_gland", MutantExtra.SPIT_GLAND, false, 7, 14, w -> need(w.helper, w.lost() >= 4 && w.prey.hasEffect(MobEffects.WEAKNESS), "lost " + w.lost()));
+        relic("caravan_lance", MutantExtra.CARAVAN_LANCE, false, 6, 4, w -> need(w.helper, w.lost() == 12, "lost " + w.lost()));
+        relic("caravan_lance", MutantExtra.CARAVAN_LANCE, true, 10, 26, w -> need(w.helper, w.lost() >= 5, "lost " + w.lost()));
+        relic("peddlers_lantern", MutantExtra.PEDDLERS_LANTERN, false, 10, 26, w -> need(w.helper, w.lost() >= 4 && !w.prey.getActiveEffects().isEmpty(), "lost " + w.lost()));
+        test("caravan_trophies_work", 40, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 6.5)));
+            p.setYRot(0);
+            p.setYHeadRot(0);
+            p.setXRot(15);
+            p.setShiftKeyDown(true);
+            Mob husk = h.spawn(EntityType.HUSK, new BlockPos(16, 2, 16));
+            husk.setTarget(p);
+            p.setHealth(5);
+            p.setSecondsOnFire(5);
+            for (Item i : List.of(MutantExtra.DUNE_WATERSKIN.get(), MutantExtra.PEDDLERS_LANTERN.get(), MutantExtra.SPIT_GLAND.get())) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i)); i.use(h.getLevel(), p, InteractionHand.MAIN_HAND); }
+            need(h, p.getHealth() == 15 && !p.isOnFire(), "health " + p.getHealth());
+            need(h, p.hasEffect(MobEffects.INVISIBILITY) && husk.getTarget() == null, "still seen");
+            h.succeedWhen(() -> need(h, !h.getEntities(EntityType.AREA_EFFECT_CLOUD, new BlockPos(10, 2, 10), 9).isEmpty(), "no puddle"));
+        });
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -2295,6 +2447,10 @@ public class MutantTests {
         kinds.put(MutantExtra.MULE, EntityType.MULE);
         kinds.put(MutantExtra.SKELETON_HORSE, EntityType.SKELETON_HORSE);
         kinds.put(MutantExtra.ZOMBIE_HORSE, EntityType.ZOMBIE_HORSE);
+        kinds.put(MutantExtra.CAMEL, EntityType.CAMEL);
+        kinds.put(MutantExtra.LLAMA, EntityType.LLAMA);
+        kinds.put(MutantExtra.TRADER_LLAMA, EntityType.TRADER_LLAMA);
+        kinds.put(MutantExtra.WANDERING_TRADER, EntityType.WANDERING_TRADER);
         kinds.forEach((type, kin) -> {
             test(kin.toShortString() + "_keeps_the_peace", 160, h -> {
                 MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
@@ -2313,13 +2469,13 @@ public class MutantTests {
                 one.hurt(h.getLevel().damageSources().mobAttack(foe), 1);
                 h.succeedWhen(() -> need(h, foe.getHealth() < 1000 && bystander.getHealth() == 1000 && one.getHealth() >= one.getMaxHealth() - 1, "foe " + foe.getHealth() + ", bystander " + bystander.getHealth() + ", one of the herd " + one.getHealth()));
             });
-            if (!Set.of(EntityType.BEE, EntityType.ZOMBIFIED_PIGLIN, EntityType.STRIDER, EntityType.TADPOLE, EntityType.MULE, EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE).contains(kin)) test(kin.toShortString() + "_joins_herds", 40, h -> {
+            if (!Set.of(EntityType.BEE, EntityType.ZOMBIFIED_PIGLIN, EntityType.STRIDER, EntityType.TADPOLE, EntityType.MULE, EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE, EntityType.TRADER_LLAMA, EntityType.WANDERING_TRADER).contains(kin)) test(kin.toShortString() + "_joins_herds", 40, h -> {
                 for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
                 boolean swims = type.get().create(h.getLevel()) instanceof MutantSwimmer s && !s.walks();
                 if (swims) flood(h);
                 h.runAtTickTime(10, () -> { // the chunks around may take a moment to accept entities
                     int came = 0;
-                    boolean settled = kin == EntityType.VILLAGER || kin == EntityType.IRON_GOLEM; // those are only built into villages
+                    boolean settled = kin == EntityType.VILLAGER || kin == EntityType.IRON_GOLEM || kin == EntityType.CAMEL; // those are only built into villages
                     for (int i = 0; i < 1200; i++) {
                         Mob one = kin.create(h.getLevel());
                         one.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
@@ -2333,7 +2489,7 @@ public class MutantTests {
                             m.discard();
                         }
                     }
-                    need(h, came > 0 && came < 200, "came " + came + " times in 1200");
+                    need(h, came > 0 && came < (kin == EntityType.CAMEL ? 450 : 200), "came " + came + " times in 1200");
                     h.succeed();
                 });
             });
@@ -2388,6 +2544,7 @@ public class MutantTests {
         mobs.put("squid", MutantExtra.SQUID); mobs.put("glow_squid", MutantExtra.GLOW_SQUID); mobs.put("dolphin", MutantExtra.DOLPHIN); mobs.put("pufferfish", MutantExtra.PUFFERFISH); mobs.put("turtle", MutantExtra.TURTLE);
         mobs.put("cod", MutantExtra.COD); mobs.put("salmon", MutantExtra.SALMON); mobs.put("tropical_fish", MutantExtra.TROPICAL_FISH); mobs.put("axolotl", MutantExtra.AXOLOTL); mobs.put("tadpole", MutantExtra.TADPOLE); mobs.put("frog", MutantExtra.FROG);
         mobs.put("horse", MutantExtra.HORSE); mobs.put("donkey", MutantExtra.DONKEY); mobs.put("mule", MutantExtra.MULE); mobs.put("skeleton_horse", MutantExtra.SKELETON_HORSE); mobs.put("zombie_horse", MutantExtra.ZOMBIE_HORSE);
+        mobs.put("camel", MutantExtra.CAMEL); mobs.put("llama", MutantExtra.LLAMA); mobs.put("trader_llama", MutantExtra.TRADER_LLAMA); mobs.put("wandering_trader", MutantExtra.WANDERING_TRADER);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
@@ -2398,6 +2555,7 @@ public class MutantTests {
         trophies.put("squid", MutantExtra.KRAKEN_INK); trophies.put("glow_squid", MutantExtra.ABYSS_LANTERN); trophies.put("dolphin", MutantExtra.SONAR_FIN); trophies.put("pufferfish", MutantExtra.PUFFER_MACE); trophies.put("turtle", MutantExtra.TIDEWORN_SHELL);
         trophies.put("cod", MutantExtra.SHOAL_CROWN); trophies.put("salmon", MutantExtra.CATARACT_HARPOON); trophies.put("tropical_fish", MutantExtra.CORAL_FAN); trophies.put("axolotl", MutantExtra.REGROWN_GILL); trophies.put("tadpole", MutantExtra.SPAWN_SAC); trophies.put("frog", MutantExtra.FROG_TONGUE);
         trophies.put("horse", MutantExtra.EIGHTFOLD_SHOE); trophies.put("donkey", MutantExtra.TRADERS_SADDLEBAG); trophies.put("mule", MutantExtra.QUARREL_BIT); trophies.put("skeleton_horse", MutantExtra.STORM_RIB); trophies.put("zombie_horse", MutantExtra.ROTTEN_SKULL);
+        trophies.put("camel", MutantExtra.DUNE_WATERSKIN); trophies.put("llama", MutantExtra.SPIT_GLAND); trophies.put("trader_llama", MutantExtra.CARAVAN_LANCE); trophies.put("wandering_trader", MutantExtra.PEDDLERS_LANTERN);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));

@@ -1,5 +1,6 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantCamel;
 import io.github.mutantextra.entity.MutantZombieHorse;
 import io.github.mutantextra.entity.MutantDonkey;
 import io.github.mutantextra.entity.MutantFrog;
@@ -811,6 +812,67 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         m.part("jaw").xRot += Mth.sin(age * 0.13F) * 0.08F;
         m.part("trunk").zRot += Mth.sin(swing * 0.3F) * 0.06F * amount;
         if (mob.isHeadless()) m.part("neck").yRot += Mth.sin(age * 0.4F) * 0.4F;
+    }
+
+    static void camel(MutantModel<?> m, MutantCamel mob, float swing, float amount, float age) {
+        float step = swing * 0.5F, breath = Mth.sin(age * 0.06F);
+        for (int i = 0; i < 4; i++) { // both legs of one side together
+            String leg = i < 2 ? "fore" : "hind", side = i % 2 == 0 ? "_r" : "_l";
+            float phase = step + (i % 2 == 0 ? 0 : Mth.PI) + (i < 2 ? 0 : 0.5F);
+            m.part(leg + side).xRot += Mth.cos(phase) * 0.55F * amount;
+            m.part(leg + "shin" + side).xRot += Math.max(0, Mth.sin(phase)) * (i < 2 ? -0.5F : 0.5F) * amount;
+        }
+        m.part("trunk").zRot += Mth.cos(step) * 0.05F * amount;
+        m.part("neck").xRot += breath * 0.03F + Mth.cos(step * 2) * 0.07F * amount;
+        m.part("nape").xRot -= breath * 0.03F + Mth.cos(step * 2) * 0.05F * amount;
+        m.part("jaw").zRot += Mth.sin(age * 0.16F) * 0.12F; // chews all day
+        ears(m, "ear", age);
+        m.part("tail1").zRot += Mth.sin(age * 0.08F) * 0.18F;
+        for (int i = 0; i < 2; i++) {
+            var hump = m.part("hump" + i);
+            hump.yScale = i < mob.humps() ? 1 + breath * 0.02F : 0.3F;
+            hump.xRot += Mth.sin(step * 2 + i) * 0.05F * amount;
+        }
+        m.part("tassel_r").xRot += Mth.sin(step) * 0.2F * amount;
+        m.part("tassel_l").xRot += Mth.sin(step) * 0.2F * amount;
+    }
+
+    static void llama(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.6F);
+        float breath = Mth.sin(age * 0.07F);
+        m.part("neck").xRot += breath * 0.02F + Mth.cos(swing * 0.6F) * 0.08F * amount + 0.12F * amount;
+        m.part("head").zRot += Mth.sin(age * 0.05F) * 0.05F;
+        m.part("jaw").zRot += Mth.sin(age * 0.2F) * 0.14F;
+        pulse(m.part("pouch"), 1 + Mth.sin(age * 0.12F) * 0.08F);
+        ears(m, "ear", age);
+        m.part("tail1").zRot += Mth.sin(age * 0.11F) * 0.2F;
+    }
+
+    static void traderLlama(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        llama(m, mob, swing, amount, age);
+        float step = Mth.cos(swing * 0.6F);
+        m.part("lance_r").xRot += step * 0.04F * amount - 0.05F;
+        m.part("lance_l").xRot -= step * 0.04F * amount + 0.05F;
+        m.part("bell").zRot += step * 0.4F * amount;
+        m.part("lantern").zRot += step * 0.2F * amount + Mth.sin(age * 0.06F) * 0.05F;
+        m.part("fringe_r").zRot += Math.abs(step) * 0.12F * amount;
+        m.part("fringe_l").zRot -= Math.abs(step) * 0.12F * amount;
+    }
+
+    static void trader(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.62F);
+        float step = Mth.cos(swing * 0.62F);
+        m.part("skirt_f").xRot -= Math.abs(step) * 0.5F * amount;
+        m.part("skirt_b").xRot += Math.abs(step) * 0.4F * amount;
+        m.part("lamp").xRot += Mth.sin(age * 0.07F) * 0.08F + step * 0.3F * amount;
+        m.part("lamp").zRot += Mth.sin(age * 0.05F) * 0.06F;
+        m.part("scarf").xRot -= 0.25F * amount + Mth.sin(age * 0.08F) * 0.04F;
+        m.part("nose").zRot += step * 0.1F * amount;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("spare" + side).xRot += Mth.sin(age * 0.06F + s) * 0.08F;
+            m.part("sparefore" + side).zRot += Mth.sin(age * 0.09F + s) * 0.1F;
+        }
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }
