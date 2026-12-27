@@ -156,7 +156,7 @@ public class Shots {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y + (water ? 1 : 0), STAGE.z, 0, 0);
             level.addFreshEntity(current);
-            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(type == MutantExtra.HORSE.get() ? Items.GOLDEN_CARROT : type == MutantExtra.CAT.get() ? Items.COD : type == MutantExtra.PARROT.get() ? Items.COOKIE : Items.EMERALD)));
+            if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(type == MutantExtra.HORSE.get() ? Items.GOLDEN_CARROT : type == MutantExtra.CAT.get() ? Items.COD : type == MutantExtra.ALLAY.get() ? Items.AMETHYST_SHARD : type == MutantExtra.SNIFFER.get() ? Items.TORCHFLOWER_SEEDS : type == MutantExtra.PARROT.get() ? Items.COOKIE : Items.EMERALD)));
             current.setTarget(prey(level, distance));
             current.queueAttack(attack);
         });
@@ -612,6 +612,10 @@ public class Shots {
             });
             photo("wild_skins");
         }
+        show("allay", MutantExtra.ALLAY.get(), false, "throw 9 9 14 22", "snatch 8 8 14 20", "gather 7 14 38 48", "song 9 14 24 40", "treat 6 10 40");
+        show("sniffer", MutantExtra.SNIFFER.get(), false, "butt 3.4 8 12 16", "clods 11 12 18 30", "sow 5 12 20 26 34", "sneeze 9 20 38 43 50", "flop 9 14 24 32", "treat 7 20 60");
+        show("cave_spider", MutantExtra.CAVE_SPIDER.get(), false, "bite 2.4 5 8", "flurry 6 6 11 16", "venom 9 10 14 24", "quills 5 12 18 30", "drop 7 7 20 40 58", "stunned 5 10 40");
+        show("vex", MutantExtra.VEX.get(), false, "slash 3 6 9 20 31", "lunge 9 8 14 34", "blades 9 12 20 36", "sink 8 14 20 34 40", "call 7 20 26", "stunned 5 10 40");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -744,6 +748,12 @@ public class Shots {
             held(MutantExtra.MIMIC_CREST.get(), "crest");
             held(MutantExtra.ECHO_WING.get(), "echo");
             held(MutantExtra.SPORE_STAFF.get(), "spore");
+        }
+        if (wants("items") || wants("items8")) {
+            held(MutantExtra.GATHERERS_CHIME.get(), "chime");
+            held(MutantExtra.PRIMEVAL_SEED.get(), "seed");
+            held(MutantExtra.VENOM_FANG.get(), "venomfang");
+            held(MutantExtra.VEXING_BLADE.get(), "vexblade");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

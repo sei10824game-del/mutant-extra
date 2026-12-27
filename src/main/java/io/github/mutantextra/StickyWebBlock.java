@@ -1,6 +1,6 @@
 package io.github.mutantextra;
 
-import io.github.mutantextra.entity.MutantSpider;
+import io.github.mutantextra.entity.MutantArachnid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -22,6 +22,6 @@ public class StickyWebBlock extends WebBlock {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!(entity instanceof Spider) && !(entity instanceof MutantSpider)) super.entityInside(state, level, pos, entity);
+        if (!(entity instanceof Spider) && !(entity instanceof MutantArachnid)) super.entityInside(state, level, pos, entity);
     }
 }

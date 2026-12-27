@@ -1,5 +1,13 @@
 package io.github.mutantextra.item;
 
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.StemBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import io.github.mutantextra.MutantExtra;
 import io.github.mutantextra.entity.MutantDonkey;
@@ -732,6 +740,85 @@ public final class Relics {
             puff(level, ParticleTypes.HEART, player.position().add(0, 1.6, 0), 5, 0.5, 0);
             MutantItems.play(level, player, SoundEvents.MOOSHROOM_EAT, 0.8F);
             return 600;
+        });
+    }
+
+    /** Mutant Allay. */
+    public static Item gatherersChime() {
+        return new Relic(500, 6, 1.6, (level, player) -> {
+            wisps(level, player, MutantExtra.REFRAIN.get(), 3, 0.7F);
+            MutantItems.play(level, player, SoundEvents.NOTE_BLOCK_CHIME.value(), 1);
+            return 45;
+        }, (level, player) -> {
+            for (Entity e : level.getEntities(player, player.getBoundingBox().inflate(20), e -> e instanceof ItemEntity || e instanceof ExperienceOrb)) e.setPos(player.position());
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 2));
+            puff(level, ParticleTypes.ENCHANT, player.position().add(0, 1.4, 0), 80, 2, 0.5);
+            MutantItems.play(level, player, SoundEvents.ALLAY_ITEM_TAKEN, 0.8F);
+            return 300;
+        });
+    }
+
+    /** Mutant Sniffer. */
+    public static Item primevalSeed() {
+        return new Relic(600, 7, 1.4, (level, player) -> {
+            Spike.line(MutantExtra.TORCHFLOWER.get(), level, player, player.position().add(heading(player).scale(1.5)), player.getYRot(), 11, 9);
+            MutantItems.play(level, player, SoundEvents.SNIFFER_DROP_SEED, 0.8F);
+            return 55;
+        }, (level, player) -> {
+            BlockPos.betweenClosedStream(player.blockPosition().offset(-5, -1, -5), player.blockPosition().offset(5, 2, 5)).forEach(p -> {
+                var state = level.getBlockState(p);
+                if ((state.getBlock() instanceof CropBlock || state.getBlock() instanceof StemBlock || state.getBlock() instanceof SaplingBlock) && state.getBlock() instanceof BonemealableBlock plant && plant.isValidBonemealTarget(level, p, state, false)) plant.performBonemeal(level, level.random, p.immutable(), state);
+            });
+            puff(level, ParticleTypes.HAPPY_VILLAGER, player.position().add(0, 0.5, 0), 80, 3, 0);
+            MutantItems.play(level, player, SoundEvents.BONE_MEAL_USE, 0.8F);
+            return 300;
+        });
+    }
+
+    /** Mutant Cave Spider. */
+    public static Item venomFang() {
+        return new Relic(600, 8, 1.8, (level, player) -> {
+            for (int i = -2; i <= 2; i++) {
+                Shard quill = new Shard(MutantExtra.VENOM_QUILL.get(), level, player);
+                Vec3 d = player.getLookAngle().yRot(i * 0.12F);
+                quill.setPos(player.getEyePosition().add(0, -0.2, 0));
+                quill.shoot(d.x, d.y, d.z, 1.5F, 0.5F);
+                level.addFreshEntity(quill);
+            }
+            MutantItems.play(level, player, SoundEvents.TRIDENT_THROW, 1.6F);
+            return 35;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 7)) {
+                strike(player, e, 4);
+                e.addEffect(new MobEffectInstance(MobEffects.POISON, 160, 2), player);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1), player);
+            }
+            player.removeEffect(MobEffects.POISON);
+            puff(level, ParticleTypes.ITEM_SLIME, player.position().add(0, 0.6, 0), 120, 3, 0.1);
+            MutantItems.play(level, player, SoundEvents.SPIDER_DEATH, 1.5F);
+            return 240;
+        });
+    }
+
+    /** Mutant Vex. */
+    public static Item vexingBlade() {
+        return new Relic(700, 9, 1.6, (level, player) -> {
+            wisps(level, player, MutantExtra.GHOST_BLADE.get(), 3, 0.8F);
+            MutantItems.play(level, player, SoundEvents.VEX_CHARGE, 0.8F);
+            return 55;
+        }, (level, player) -> {
+            Vec3 step = heading(player);
+            for (int i = 10; i > 1; i--) { // as far as there is room to stand
+                Vec3 at = player.position().add(step.scale(i));
+                if (!level.noCollision(player, player.getBoundingBox().move(step.scale(i)))) continue;
+                puff(level, ParticleTypes.SOUL, player.position().add(0, 1, 0), 20, 0.4, 0.05);
+                player.teleportTo(at.x, at.y, at.z);
+                player.resetFallDistance();
+                puff(level, ParticleTypes.SOUL, at.add(0, 1, 0), 20, 0.4, 0.05);
+                MutantItems.play(level, player, SoundEvents.VEX_AMBIENT, 0.6F);
+                return 100;
+            }
+            return 0;
         });
     }
 }

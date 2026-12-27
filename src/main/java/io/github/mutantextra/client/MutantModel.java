@@ -1,5 +1,7 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantVex;
+import io.github.mutantextra.entity.MutantAllay;
 import io.github.mutantextra.entity.MutantMooshroom;
 import io.github.mutantextra.entity.MutantBat;
 import io.github.mutantextra.entity.MutantParrot;
@@ -958,6 +960,80 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
             cap.zRot += Mth.sin(age * 0.07F + i * 1.3F) * 0.05F + Mth.sin(swing * 0.55F + i) * 0.08F * amount;
             pulse(cap, 1 + Mth.sin(age * 0.09F + i) * 0.025F);
         }
+    }
+
+    private static void beat(MutantModel<?> m, float age, float pace, float reach) {
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("wing" + side).yRot += Mth.sin(age * pace) * reach * s;
+            m.part("wingtip" + side).yRot += Mth.sin(age * pace - 0.8F) * reach * 0.7F * s;
+            m.part("arm" + side).xRot += Mth.sin(age * 0.09F + s) * 0.1F;
+        }
+        m.part("trunk").y += Mth.sin(age * 0.13F) * 1.6F;
+    }
+
+    static void allay(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        boolean flying = mob.attack() != MutantAllay.DANCE && !mob.isDeadOrDying();
+        if (flying) beat(m, age, 0.8F, 0.55F);
+        m.part("trunk").xRot += flying ? 0.35F * amount : 0;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "lowwing_r" : "lowwing_l").yRot += Mth.sin(age * 0.8F - 1.4F) * 0.4F * s;
+        m.part("veil").xRot += Mth.sin(age * 0.12F) * 0.08F + 0.4F * amount;
+        m.part("wisp").xRot += Mth.sin(age * 0.12F - 0.8F) * 0.2F + 0.3F * amount;
+        for (int i = 0; i < 3; i++) m.part("lock" + i).xRot += Mth.sin(age * 0.1F + i) * 0.07F;
+        pulse(m.part("heart"), 1 + Mth.sin(age * 0.16F) * 0.15F);
+        for (int i = 0; i < 4; i++) { // the collection
+            var loot = m.part("loot" + i);
+            float a = age * 0.045F + i * Mth.HALF_PI;
+            loot.x = Mth.sin(a) * 17;
+            loot.z = Mth.cos(a) * 17;
+            loot.y += Mth.sin(age * 0.1F + i * 1.7F) * 2;
+            loot.yRot = a * 1.6F;
+            loot.zRot = Mth.sin(age * 0.07F + i) * 0.3F;
+        }
+    }
+
+    static void sniffer(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        String[] legs = {"fore", "mid", "hind"};
+        for (int i = 0; i < 3; i++) for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            float phase = swing * 0.6F + i * 2.1F + (s > 0 ? Mth.PI : 0);
+            m.part(legs[i] + side).xRot += Mth.cos(phase) * 0.55F * amount;
+            m.part(legs[i] + "shin" + side).xRot += Math.max(0, Mth.sin(phase)) * 0.6F * amount;
+        }
+        float breath = Mth.sin(age * 0.05F);
+        m.part("trunk").y += Math.abs(Mth.sin(swing * 0.6F)) * -1.2F * amount;
+        m.part("belly").zRot += Mth.sin(swing * 0.6F) * 0.05F * amount;
+        m.part("neck").xRot += breath * 0.04F;
+        m.part("snout").xRot += Math.max(0, Mth.sin(age * 0.5F)) * ((int) age % 90 < 30 ? -0.14F : -0.03F); // always smelling something
+        m.part("tail1").yRot += Mth.sin(age * 0.09F) * 0.3F;
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "ear_r" : "ear_l").zRot += (Mth.sin(age * 0.08F) * 0.06F - Math.abs(Mth.sin(swing * 0.6F)) * 0.3F * amount) * s;
+        for (int i = 0; i < 3; i++) m.part("flower" + i).zRot += Mth.sin(age * 0.07F + i * 1.4F) * 0.08F;
+        for (int i = 0; i < 2; i++) m.part("pod" + i).zRot += Mth.sin(age * 0.06F + i * 2.1F) * 0.07F;
+    }
+
+    static void caveSpider(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        float breath = Mth.sin(age * 0.14F);
+        m.part("body").y += breath * 0.5F;
+        m.part("abdomen").xRot += breath * 0.05F;
+        crawl(m, 4, swing * 1.4F, amount);
+        for (int s = -1; s <= 1; s += 2) {
+            m.part(s < 0 ? "fang_r" : "fang_l").xRot += Mth.sin(age * 0.35F + s) * 0.1F;
+            m.part(s < 0 ? "palp_r" : "palp_l").xRot += Mth.sin(age * 0.5F + s) * 0.18F;
+        }
+        for (int i = 0; i < 5; i++) pulse(m.part("sac" + i), 1 + Mth.sin(age * 0.2F + i * 1.7F) * 0.09F);
+    }
+
+    static void vex(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        boolean flying = mob.attack() != MutantVex.STUNNED && !mob.isDeadOrDying();
+        if (flying) beat(m, age, 0.9F, 0.45F);
+        m.part("trunk").xRot += flying ? 0.4F * amount : 0;
+        m.part("tail0").xRot += Mth.sin(age * 0.15F) * 0.12F + 0.4F * amount;
+        m.part("tailb0").xRot += Mth.sin(age * 0.15F - 0.9F) * 0.2F + 0.3F * amount;
+        for (int s = -1; s <= 1; s += 2) {
+            m.part(s < 0 ? "rag_r" : "rag_l").xRot += Mth.sin(age * 0.17F + s) * 0.15F + 0.4F * amount;
+            m.part(s < 0 ? "ear_r" : "ear_l").yRot += Mth.sin(age * 0.11F + s) * 0.12F * s;
+        }
+        pulse(m.part("heart"), 1 + Mth.sin(age * 0.3F) * 0.2F);
     }
 
     private static void pulse(ModelPart part, float scale) { part.xScale = part.yScale = part.zScale = scale; }

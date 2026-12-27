@@ -1,5 +1,6 @@
 package io.github.mutantextra.entity;
 
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -27,6 +28,8 @@ public abstract class MutantFlier extends MutantAnimal {
         hasImpulse = true;
         return gapTo(target) < 0.8;
     }
+
+    protected boolean hearsMusic() { return BlockPos.betweenClosedStream(blockPosition().offset(-8, -8, -8), blockPosition().offset(8, 3, 8)).anyMatch(p -> level().getBlockEntity(p) instanceof JukeboxBlockEntity box && box.isRecordPlaying()); }
 
     @Override
     public void travel(Vec3 input) {

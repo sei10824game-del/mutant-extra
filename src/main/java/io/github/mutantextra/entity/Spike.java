@@ -70,17 +70,21 @@ public class Spike extends Projectile {
         MutantMob.push(e, e.position().subtract(position()), 0.25, 0.55);
         if (isMagma()) e.setSecondsOnFire(5);
         else if (isRift()) e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
+        else if (getType() == MutantExtra.TORCHFLOWER.get()) e.setSecondsOnFire(5);
+        else if (getType() == MutantExtra.PITCHER_PLANT.get()) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 4));
         else if (isToadstool()) {
             e.addEffect(new MobEffectInstance(MobEffects.POISON, 80));
             MutantMob.push(e, Vec3.ZERO, 0, 0.9); // springy
         } else if (!isStone()) chill(e, 100);
     }
 
-    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : isStone() ? SoundEvents.GILDED_BLACKSTONE_BREAK : isToadstool() ? SoundEvents.FUNGUS_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
+    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : isStone() ? SoundEvents.GILDED_BLACKSTONE_BREAK : isToadstool() ? SoundEvents.FUNGUS_BREAK : isPlant() ? SoundEvents.CROP_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
 
     private boolean isMagma() { return getType() == MutantExtra.MAGMA_SPIKE.get(); }
 
     private boolean isStone() { return getType() == MutantExtra.BLACKSTONE_SPIKE.get(); }
+
+    private boolean isPlant() { return getType() == MutantExtra.TORCHFLOWER.get() || getType() == MutantExtra.PITCHER_PLANT.get(); }
 
     private boolean isToadstool() { return getType() == MutantExtra.TOADSTOOL.get(); }
 
@@ -117,7 +121,7 @@ public class Spike extends Projectile {
         if (e.canFreeze()) e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() * 2, e.getTicksFrozen() + ticks));
     }
 
-    protected void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : isStone() ? Blocks.GILDED_BLACKSTONE : isToadstool() ? Blocks.RED_MUSHROOM_BLOCK : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
+    protected void shatter(ServerLevel level, int count) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (isMagma() ? Blocks.MAGMA_BLOCK : isRift() ? Blocks.AMETHYST_BLOCK : isStone() ? Blocks.GILDED_BLACKSTONE : isToadstool() ? Blocks.RED_MUSHROOM_BLOCK : isPlant() ? Blocks.ROOTED_DIRT : Blocks.PACKED_ICE).defaultBlockState()), getX(), getY() + 0.6, getZ(), count, 0.25, 0.5, 0.25, 0.1); }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {

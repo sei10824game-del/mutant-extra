@@ -1,5 +1,9 @@
 package io.github.mutantextra;
 
+import io.github.mutantextra.entity.MutantVex;
+import io.github.mutantextra.entity.MutantCaveSpider;
+import io.github.mutantextra.entity.MutantSniffer;
+import io.github.mutantextra.entity.MutantAllay;
 import io.github.mutantextra.entity.MutantMooshroom;
 import io.github.mutantextra.entity.MutantBat;
 import io.github.mutantextra.entity.MutantParrot;
@@ -188,6 +192,10 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantParrot>> PARROT = mutant("mutant_parrot", MutantParrot::new, 1.3F, 2.1F, 0xE03020, 0x2A6AD0);
     public static final RegistryObject<EntityType<MutantBat>> BAT = mutant("mutant_bat", MutantBat::new, 1.3F, 2.1F, 0x463238, 0x8A4854);
     public static final RegistryObject<EntityType<MutantMooshroom>> MOOSHROOM = mutant("mutant_mooshroom", MutantMooshroom::new, 2, 2.7F, 0xB02420, 0xEFE8D8);
+    public static final RegistryObject<EntityType<MutantAllay>> ALLAY = mutant("mutant_allay", MutantAllay::new, 1.3F, 2.3F, 0x5AC0F4, 0x2A62C4);
+    public static final RegistryObject<EntityType<MutantSniffer>> SNIFFER = mutant("mutant_sniffer", MutantSniffer::new, 2.7F, 2.6F, 0x8E3C26, 0x52883E);
+    public static final RegistryObject<EntityType<MutantCaveSpider>> CAVE_SPIDER = mutant("mutant_cave_spider", MutantCaveSpider::new, 1.5F, 1.3F, 0x14424A, 0x4AFFC8);
+    public static final RegistryObject<EntityType<MutantVex>> VEX = mutant("mutant_vex", MutantVex::new, 1.3F, 2.3F, 0x7690AC, 0xF03A28);
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -240,6 +248,14 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> BATLING = projectile("batling", Shard::new, 0.5F, 0.4F);
     public static final RegistryObject<EntityType<Shard>> TOADSTOOL_BOMB = projectile("toadstool_bomb", Shard::new, 0.7F, 0.7F);
     public static final RegistryObject<EntityType<Spike>> TOADSTOOL = projectile("toadstool", Spike::new, 0.9F, 1.4F);
+    public static final RegistryObject<EntityType<Shard>> TREASURE = projectile("treasure", Shard::new, 0.8F, 0.8F);
+    public static final RegistryObject<EntityType<Shard>> REFRAIN = projectile("refrain", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Shard>> CLOD = projectile("clod", Shard::new, 0.8F, 0.8F);
+    public static final RegistryObject<EntityType<Shard>> VENOM = projectile("venom", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> VENOM_QUILL = projectile("venom_quill", Shard::new, 0.35F, 0.35F);
+    public static final RegistryObject<EntityType<Shard>> GHOST_BLADE = projectile("ghost_blade", Shard::new, 0.5F, 0.5F);
+    public static final RegistryObject<EntityType<Spike>> TORCHFLOWER = projectile("torchflower", Spike::new, 0.9F, 1.8F);
+    public static final RegistryObject<EntityType<Spike>> PITCHER_PLANT = projectile("pitcher_plant", Spike::new, 0.9F, 1.7F);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -301,6 +317,10 @@ public class MutantExtra {
     public static final RegistryObject<Item> MIMIC_CREST = ITEMS.register("mimic_crest", Relics::mimicCrest);
     public static final RegistryObject<Item> ECHO_WING = ITEMS.register("echo_wing", Relics::echoWing);
     public static final RegistryObject<Item> SPORE_STAFF = ITEMS.register("spore_staff", Relics::sporeStaff);
+    public static final RegistryObject<Item> GATHERERS_CHIME = ITEMS.register("gatherers_chime", Relics::gatherersChime);
+    public static final RegistryObject<Item> PRIMEVAL_SEED = ITEMS.register("primeval_seed", Relics::primevalSeed);
+    public static final RegistryObject<Item> VENOM_FANG = ITEMS.register("venom_fang", Relics::venomFang);
+    public static final RegistryObject<Item> VEXING_BLADE = ITEMS.register("vexing_blade", Relics::vexingBlade);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -406,6 +426,10 @@ public class MutantExtra {
         event.put(PARROT.get(), MutantParrot.attributes().build());
         event.put(BAT.get(), MutantBat.attributes().build());
         event.put(MOOSHROOM.get(), MutantMooshroom.attributes().build());
+        event.put(ALLAY.get(), MutantAllay.attributes().build());
+        event.put(SNIFFER.get(), MutantSniffer.attributes().build());
+        event.put(CAVE_SPIDER.get(), MutantCaveSpider.attributes().build());
+        event.put(VEX.get(), MutantVex.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -442,6 +466,8 @@ public class MutantExtra {
                 (type, level, reason, pos, random) -> reason == MobSpawnType.SPAWNER || level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && !level.getLevel().isNight()
                         && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         ground(event, ZOMBIE_HORSE, 4);
+        event.register(SNIFFER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // nobody ever told it that they are extinct
+                (type, level, reason, pos, random) -> level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && MutantMob.checkSpawn(level, pos, random, 40), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(SKELETON_HORSE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // the storm brings it
                 (type, level, reason, pos, random) -> level.getLevel().isThundering() && level.canSeeSky(pos) && Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(MULE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // horses and donkeys meet out here
@@ -475,6 +501,7 @@ public class MutantExtra {
             entry(EntityType.VILLAGER, new Swap(VILLAGER, 40, BUILT)), entry(EntityType.IRON_GOLEM, new Swap(GOLEM, 8, BUILT)), entry(EntityType.EVOKER, new Swap(EVOKER, 4, BUILT)), entry(EntityType.VINDICATOR, new Swap(VINDICATOR, 10, BUILT)),
             entry(EntityType.POLAR_BEAR, new Swap(POLAR_BEAR, 20, WILD)), entry(EntityType.GOAT, new Swap(GOAT, 30, WILD)), entry(EntityType.PANDA, new Swap(PANDA, 12, WILD)), entry(EntityType.FOX, new Swap(FOX, 20, WILD)),
             entry(EntityType.CAT, new Swap(CAT, 15, HOMELY)), entry(EntityType.OCELOT, new Swap(OCELOT, 25, WILD)), entry(EntityType.PARROT, new Swap(PARROT, 30, WILD)), entry(EntityType.BAT, new Swap(BAT, 80, WILD)), entry(EntityType.MOOSHROOM, new Swap(MOOSHROOM, 25, WILD)),
+            entry(EntityType.ALLAY, new Swap(ALLAY, 5, BUILT)), entry(EntityType.CAVE_SPIDER, new Swap(CAVE_SPIDER, 40, Set.of(MobSpawnType.SPAWNER))), entry(EntityType.VEX, new Swap(VEX, 40, Set.of(MobSpawnType.MOB_SUMMONED))),
             entry(EntityType.CAMEL, new Swap(CAMEL, 3, BUILT)), entry(EntityType.LLAMA, new Swap(LLAMA, 20, WILD)), entry(EntityType.TRADER_LLAMA, new Swap(TRADER_LLAMA, 14, VISIT)), entry(EntityType.WANDERING_TRADER, new Swap(WANDERING_TRADER, 7, VISIT)),
             entry(EntityType.HORSE, new Swap(HORSE, 15, WILD)), entry(EntityType.DONKEY, new Swap(DONKEY, 12, WILD)),
             entry(EntityType.COD, new Swap(COD, 120, WILD)), entry(EntityType.SALMON, new Swap(SALMON, 100, WILD)), entry(EntityType.TROPICAL_FISH, new Swap(TROPICAL_FISH, 160, WILD)), entry(EntityType.AXOLOTL, new Swap(AXOLOTL, 20, WILD)), entry(EntityType.FROG, new Swap(FROG, 15, WILD)),
@@ -499,13 +526,13 @@ public class MutantExtra {
                 x = Mth.clamp(x, (pos.getX() & ~15) + 1, (pos.getX() & ~15) + 14);
                 z = Mth.clamp(z, (pos.getZ() & ~15) + 1, (pos.getZ() & ~15) + 14);
             }
-            boolean swims = mutant instanceof MutantGuardian || mutant instanceof MutantSwimmer && level.getFluidState(pos).is(FluidTags.WATER), indoors = swap.when == BUILT && !(mutant instanceof MutantAnimal);
+            boolean swims = mutant instanceof MutantGuardian || mutant instanceof MutantSwimmer && level.getFluidState(pos).is(FluidTags.WATER), covered = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) > pos.getY() + 1, indoors = !swims && (covered || swap.when == BUILT && !(mutant instanceof MutantAnimal));
             BlockPos at = new BlockPos(x, swims ? pos.getY() + random.nextInt(5) - 2 : indoors ? pos.getY() + (i < 24 ? 0 : random.nextInt(8) - 3) : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
             for (int down = 0; indoors && down < 5 && level.getBlockState(at.below()).isAir(); down++) at = at.below(); // ruins have few level floors
             mutant.moveTo(at, event.getEntity().getYRot(), 0);
             boolean fits = Math.abs(at.getY() - pos.getY()) < 9 && (swims ? level.getFluidState(at).is(FluidTags.WATER) : indoors ? level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP) : level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).is(BlockTags.RABBITS_SPAWNABLE_ON)); // grass, snow and sand
             if (!fits || !level.noCollision(mutant) || !mutant.checkSpawnObstruction(level)) continue;
-            if (indoors) mutant.setPersistenceRequired(); // waits for visitors like the others in the mansion
+            if (swap.when == BUILT) mutant.setPersistenceRequired(); // waits for visitors like the others in the mansion
             if (!raid) event.setSpawnCancelled(true); // a raid counts its members and would wait forever: there it comes on top
             ForgeEventFactory.onFinalizeSpawn(mutant, level, event.getDifficulty(), type, null, null);
             level.addFreshEntityWithPassengers(mutant);

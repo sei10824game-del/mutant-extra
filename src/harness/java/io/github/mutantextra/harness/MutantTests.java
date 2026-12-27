@@ -1,5 +1,10 @@
 package io.github.mutantextra.harness;
 
+import net.minecraft.world.entity.animal.allay.Allay;
+import io.github.mutantextra.entity.MutantVex;
+import io.github.mutantextra.entity.MutantCaveSpider;
+import io.github.mutantextra.entity.MutantSniffer;
+import io.github.mutantextra.entity.MutantAllay;
 import io.github.mutantextra.entity.MutantMooshroom;
 import io.github.mutantextra.entity.MutantBat;
 import io.github.mutantextra.entity.MutantParrot;
@@ -2555,6 +2560,154 @@ public class MutantTests {
             need(h, p.hasEffect(MobEffects.DAMAGE_RESISTANCE) && p.hasEffect(MobEffects.REGENERATION) && p.hasEffect(MobEffects.NIGHT_VISION) && p.hasEffect(MobEffects.DAMAGE_BOOST) && husk.hasEffect(MobEffects.GLOWING), "no effect");
             h.succeed();
         });
+        test("mutants_come_in_caves", 20, h -> { // not up on the surface above them
+            for (BlockPos p : BlockPos.betweenClosed(1, 9, 1, 19, 9, 19)) h.setBlock(p, Blocks.STONE);
+            h.runAtTickTime(10, () -> {
+                int bats = 0, spiders = 0;
+                for (int i = 0; i < 2400; i++) {
+                    boolean bat = i % 2 == 0;
+                    Mob one = (bat ? EntityType.BAT : EntityType.CAVE_SPIDER).create(h.getLevel());
+                    one.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+                    ForgeEventFactory.onFinalizeSpawn(one, h.getLevel(), h.getLevel().getCurrentDifficultyAt(one.blockPosition()), bat ? MobSpawnType.NATURAL : MobSpawnType.SPAWNER, null, null);
+                    for (MutantMob m : h.getLevel().getEntitiesOfClass(MutantMob.class, new AABB(h.absolutePos(BlockPos.ZERO)).expandTowards(20, 16, 20))) {
+                        need(h, m.getY() < h.absolutePos(new BlockPos(0, 8, 0)).getY(), "on the roof");
+                        if (m instanceof MutantBat) bats++;
+                        if (m instanceof MutantCaveSpider) spiders++;
+                        m.discard();
+                    }
+                }
+                need(h, bats > 3 && bats < 40 && spiders > 10 && spiders < 60, "came " + bats + ", " + spiders);
+                h.succeed();
+            });
+        });
+        // ---- allay
+        attack("allay_throw", MutantExtra.ALLAY, MutantAllay.THROW, 9, d -> {}, d -> need(d.helper, d.hurt(), "chests missed"));
+        attack("allay_gather", MutantExtra.ALLAY, MutantAllay.GATHER, 9, d -> {}, d -> need(d.helper, d.hurt(), "health " + d.prey.getHealth()));
+        attack("allay_song", MutantExtra.ALLAY, MutantAllay.SONG, 10, d -> {}, d -> need(d.helper, d.prey.getHealth() < 991, "health " + d.prey.getHealth()));
+        test("allay_snatches", 80, h -> {
+            Duel<MutantAllay> d = duel(h, MutantExtra.ALLAY.get(), 8);
+            d.prey.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+            d.mutant.queueAttack(MutantAllay.SNATCH);
+            h.succeedWhen(() -> need(h, d.hurt() && d.prey.getMainHandItem().isEmpty() && d.near(ItemEntity.class).stream().anyMatch(i -> i.getItem().is(Items.DIAMOND_SWORD)), "still holds " + d.prey.getMainHandItem()));
+        });
+        test("allay_dances_for_a_shard", 60, h -> {
+            Duel<MutantAllay> d = duel(h, MutantExtra.ALLAY.get(), 12);
+            h.spawnItem(Items.AMETHYST_SHARD, 12.5F, 2, 6);
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantAllay.DANCE && poke(d.mutant) == 17.5F && d.near(Allay.class).size() == 1 && d.near(ItemEntity.class).isEmpty(), "attack " + d.mutant.attack()));
+        });
+        // ---- sniffer
+        attack("sniffer_butt", MutantExtra.SNIFFER, MutantSniffer.BUTT, 3.4, d -> {}, d -> need(d.helper, d.hurt(), "missed"));
+        attack("sniffer_clods", MutantExtra.SNIFFER, MutantSniffer.CLODS, 12, d -> rooted(d.mutant), d -> need(d.helper, d.hurt(), "clods missed"));
+        attack("sniffer_sow", MutantExtra.SNIFFER, MutantSniffer.SOW, 5, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && (d.prey.isOnFire() || d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)), "nothing grew there"));
+        attack("sniffer_flop", MutantExtra.SNIFFER, MutantSniffer.FLOP, 9, d -> {}, d -> need(d.helper, d.hurt(), "landed elsewhere"));
+        test("sniffer_sneezes", 90, h -> {
+            Duel<MutantSniffer> d = duel(h, MutantExtra.SNIFFER.get(), 9);
+            rooted(d.mutant);
+            double[] closest = {d.gap()};
+            d.mutant.queueAttack(MutantSniffer.SNEEZE);
+            h.succeedWhen(() -> {
+                closest[0] = Math.min(closest[0], d.gap());
+                need(h, closest[0] < 5.5 && d.hurt() && d.gap() > closest[0] + 4, "from " + closest[0] + " to " + d.gap());
+            });
+        });
+        test("sniffer_digs_for_seeds", 260, h -> {
+            Duel<MutantSniffer> d = duel(h, MutantExtra.SNIFFER.get(), 13);
+            rooted(d.mutant);
+            h.spawnItem(Items.TORCHFLOWER_SEEDS, 11.5F, 2, 10.5F); // half way, so a leap to the prey does not take it out of reach
+            boolean[] soft = {false};
+            h.succeedWhen(() -> {
+                if (!soft[0] && d.mutant.attack() == MutantSniffer.DIG) soft[0] = poke(d.mutant) == 17.5F && d.near(ItemEntity.class).isEmpty();
+                need(h, soft[0] && d.near(ItemEntity.class).stream().anyMatch(i -> i.getItem().is(Items.TORCHFLOWER) || i.getItem().is(Items.PITCHER_PLANT)), "soft " + soft[0]);
+            });
+        });
+        // ---- cave spider
+        attack("cave_spider_bite", MutantExtra.CAVE_SPIDER, MutantCaveSpider.BITE, 2.4, d -> {}, d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.POISON), "missed"));
+        attack("cave_spider_flurry", MutantExtra.CAVE_SPIDER, MutantCaveSpider.FLURRY, 6, d -> {}, d -> need(d.helper, d.prey.getHealth() < 986 && d.prey.hasEffect(MobEffects.POISON) && d.prey.getEffect(MobEffects.POISON).getAmplifier() > 0, "health " + d.prey.getHealth()));
+        attack("cave_spider_venom", MutantExtra.CAVE_SPIDER, MutantCaveSpider.VENOM, 9, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.POISON), "missed"));
+        attack("cave_spider_quills", MutantExtra.CAVE_SPIDER, MutantCaveSpider.QUILLS, 3.5, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.POISON), "missed"));
+        attack("cave_spider_drop", MutantExtra.CAVE_SPIDER, MutantCaveSpider.DROP, 7, d -> {}, d -> need(d.helper, d.prey.getHealth() < 988, "health " + d.prey.getHealth()));
+        test("cave_spider_falls_off_its_thread", 60, h -> {
+            Duel<MutantCaveSpider> d = duel(h, MutantExtra.CAVE_SPIDER.get(), 8);
+            d.mutant.queueAttack(MutantCaveSpider.DROP);
+            h.runAtTickTime(28, () -> { need(h, d.mutant.getY() > d.prey.getY() + 3 && d.mutant.attack() == MutantCaveSpider.DROP, "height " + (d.mutant.getY() - d.prey.getY())); poke(d.mutant); });
+            h.runAtTickTime(50, () -> { need(h, d.mutant.attack() == MutantCaveSpider.STUNNED && d.mutant.onGround() && poke(d.mutant) == 17.5F && !d.hurt(), "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("cave_spider_venom_builds_up", 10, h -> {
+            Mob cow = sturdy(h, EntityType.COW, new Vec3(10, 2, 10));
+            var m = h.spawn(MutantExtra.CAVE_SPIDER.get(), new BlockPos(5, 2, 5));
+            for (int i = 0; i < 6; i++) {
+                Shard dart = new Shard(MutantExtra.VENOM.get(), h.getLevel(), m);
+                dart.setPos(cow.getX() - 1.5, cow.getY() + 0.7, cow.getZ());
+                dart.shoot(1, 0, 0, 1.5F, 0);
+                h.getLevel().addFreshEntity(dart);
+                cow.invulnerableTime = 0;
+                for (int t = 0; t < 4 && dart.isAlive(); t++) dart.tick();
+            }
+            need(h, cow.hasEffect(MobEffects.POISON) && cow.getEffect(MobEffects.POISON).getAmplifier() == 3, "effects " + cow.getActiveEffects());
+            m.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 100));
+            need(h, !m.hasEffect(MobEffects.POISON), "poisoned itself");
+            h.succeed();
+        });
+        // ---- vex
+        attack("vex_slash", MutantExtra.VEX, MutantVex.SLASH, 3, d -> {}, d -> need(d.helper, d.prey.getHealth() < 978, "health " + d.prey.getHealth()));
+        attack("vex_blades", MutantExtra.VEX, MutantVex.BLADES, 10, d -> {}, d -> need(d.helper, d.prey.getHealth() < 988, "health " + d.prey.getHealth()));
+        attack("vex_sink", MutantExtra.VEX, MutantVex.SINK, 9, d -> {}, d -> need(d.helper, d.hurt() && d.prey.getY() > d.helper.absolutePos(new BlockPos(0, 2, 0)).getY() + 0.5, "health " + d.prey.getHealth()));
+        test("vex_goes_through_walls", 60, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 10, 19, 9, 11)) h.setBlock(p, Blocks.OBSIDIAN);
+            Duel<MutantVex> d = duel(h, MutantExtra.VEX.get(), 10);
+            d.mutant.queueAttack(MutantVex.LUNGE);
+            h.succeedWhen(() -> need(h, d.hurt() && d.mutant.getHealth() == d.mutant.getMaxHealth(), "stuck at " + d.mutant.getZ()));
+        });
+        test("vex_calls_the_others", 60, h -> {
+            Duel<MutantVex> d = duel(h, MutantExtra.VEX.get(), 9);
+            d.mutant.queueAttack(MutantVex.CALL);
+            h.succeedWhen(() -> need(h, d.near(Vex.class).size() == 3 && d.near(Vex.class).stream().allMatch(v -> v.getTarget() == d.prey && d.mutant.isAlliedTo(v)), "only " + d.near(Vex.class).size()));
+        });
+        test("vex_bounces_off_a_shield", 60, h -> {
+            MutantVex m = h.spawn(MutantExtra.VEX.get(), new BlockPos(10, 2, 5));
+            m.setTarget(shieldBearer(h, new Vec3(10.5, 2, 13)));
+            m.queueAttack(MutantVex.LUNGE);
+            h.succeedWhen(() -> need(h, m.attack() == MutantVex.STUNNED && m.onGround() && poke(m) == 17.5F, "attack " + m.attack()));
+        });
+        test("odd_ones_come_as_mutants", 20, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            h.runAtTickTime(10, () -> {
+                int allays = swaps(h, EntityType.ALLAY, MutantExtra.ALLAY.get(), MobSpawnType.STRUCTURE, 200, true), spiders = swaps(h, EntityType.CAVE_SPIDER, MutantExtra.CAVE_SPIDER.get(), MobSpawnType.SPAWNER, 800, true), vexes = swaps(h, EntityType.VEX, MutantExtra.VEX.get(), MobSpawnType.MOB_SUMMONED, 800, true);
+                need(h, allays > 15 && allays < 75 && spiders > 4 && spiders < 45 && vexes > 4 && vexes < 45, "came " + allays + ", " + spiders + ", " + vexes);
+                need(h, swaps(h, EntityType.VEX, MutantExtra.VEX.get(), MobSpawnType.COMMAND, 100, true) == 0, "came by command");
+                h.succeed();
+            });
+        });
+        // ---- their trophies
+        relic("gatherers_chime", MutantExtra.GATHERERS_CHIME, false, 10, 45, w -> need(w.helper, w.lost() >= 4, "lost " + w.lost()));
+        relic("primeval_seed", MutantExtra.PRIMEVAL_SEED, false, 7, 14, w -> need(w.helper, w.lost() >= 9 && w.prey.isOnFire(), "lost " + w.lost()));
+        relic("venom_fang", MutantExtra.VENOM_FANG, false, 7, 12, w -> need(w.helper, w.lost() >= 4 && w.prey.hasEffect(MobEffects.POISON), "lost " + w.lost()));
+        relic("venom_fang", MutantExtra.VENOM_FANG, true, 5, 3, w -> need(w.helper, w.lost() >= 4 && w.prey.hasEffect(MobEffects.POISON) && w.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "lost " + w.lost()));
+        relic("vexing_blade", MutantExtra.VEXING_BLADE, false, 10, 45, w -> need(w.helper, w.lost() >= 5, "lost " + w.lost()));
+        test("vexing_blade_steps_through_walls", 20, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 8, 19, 9, 10)) h.setBlock(p, Blocks.OBSIDIAN);
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 6.5)));
+            p.setYRot(0);
+            p.setShiftKeyDown(true);
+            ItemStack blade = new ItemStack(MutantExtra.VEXING_BLADE.get());
+            p.setItemInHand(InteractionHand.MAIN_HAND, blade);
+            blade.getItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            need(h, p.getZ() > h.absoluteVec(new Vec3(0, 0, 11)).z && h.getLevel().noCollision(p), "at " + (p.getZ() - h.absoluteVec(Vec3.ZERO).z));
+            h.succeed();
+        });
+        test("gatherers_chime_and_primeval_seed_help", 20, h -> {
+            Player p = h.makeMockPlayer();
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+            p.setShiftKeyDown(true);
+            ItemEntity far = h.spawnItem(Items.DIAMOND, 17.5F, 2, 17.5F);
+            h.setBlock(new BlockPos(11, 1, 10), Blocks.FARMLAND);
+            h.setBlock(new BlockPos(11, 2, 10), Blocks.WHEAT);
+            for (Item i : List.of(MutantExtra.GATHERERS_CHIME.get(), MutantExtra.PRIMEVAL_SEED.get())) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i)); i.use(h.getLevel(), p, InteractionHand.MAIN_HAND); }
+            need(h, far.distanceTo(p) < 1 && p.hasEffect(MobEffects.REGENERATION), "gap " + far.distanceTo(p));
+            need(h, h.getBlockState(new BlockPos(11, 2, 10)).getValue(net.minecraft.world.level.block.CropBlock.AGE) > 0, "did not grow");
+            h.succeed();
+        });
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -2645,6 +2798,8 @@ public class MutantTests {
         kinds.put(MutantExtra.PARROT, EntityType.PARROT);
         kinds.put(MutantExtra.BAT, EntityType.BAT);
         kinds.put(MutantExtra.MOOSHROOM, EntityType.MOOSHROOM);
+        kinds.put(MutantExtra.ALLAY, EntityType.ALLAY);
+        kinds.put(MutantExtra.SNIFFER, EntityType.SNIFFER);
         kinds.forEach((type, kin) -> {
             test(kin.toShortString() + "_keeps_the_peace", 160, h -> {
                 MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
@@ -2659,11 +2814,11 @@ public class MutantTests {
             test(kin.toShortString() + "_defends_the_herd", 200, h -> {
                 MutantAnimal m = h.spawn(type.get(), new BlockPos(6, 2, 6));
                 Mob one = h.spawn(kin, new BlockPos(12, 2, 12)), foe = sturdy(h, EntityType.HUSK, new Vec3(14, 2, 12)), bystander = sturdy(h, EntityType.COW, new Vec3(12.5, 2, 13));
-                if (kin == EntityType.PUFFERFISH || kin == EntityType.BAT || kin == EntityType.PARROT) one.setNoAi(true); // would sting the bystander itself
+                if (kin == EntityType.PUFFERFISH || kin == EntityType.BAT || kin == EntityType.PARROT || kin == EntityType.ALLAY) one.setNoAi(true); // would sting the bystander itself
                 one.hurt(h.getLevel().damageSources().mobAttack(foe), 1);
                 h.succeedWhen(() -> need(h, foe.getHealth() < 1000 && bystander.getHealth() == 1000 && one.getHealth() >= one.getMaxHealth() - 1, "foe " + foe.getHealth() + ", bystander " + bystander.getHealth() + ", one of the herd " + one.getHealth()));
             });
-            if (!Set.of(EntityType.BEE, EntityType.ZOMBIFIED_PIGLIN, EntityType.STRIDER, EntityType.TADPOLE, EntityType.MULE, EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE, EntityType.TRADER_LLAMA, EntityType.WANDERING_TRADER).contains(kin)) test(kin.toShortString() + "_joins_herds", 40, h -> {
+            if (!Set.of(EntityType.ALLAY, EntityType.SNIFFER, EntityType.BEE, EntityType.ZOMBIFIED_PIGLIN, EntityType.STRIDER, EntityType.TADPOLE, EntityType.MULE, EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE, EntityType.TRADER_LLAMA, EntityType.WANDERING_TRADER).contains(kin)) test(kin.toShortString() + "_joins_herds", 40, h -> {
                 for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
                 boolean swims = type.get().create(h.getLevel()) instanceof MutantSwimmer s && !s.walks();
                 if (swims) flood(h);
@@ -2740,6 +2895,7 @@ public class MutantTests {
         mobs.put("horse", MutantExtra.HORSE); mobs.put("donkey", MutantExtra.DONKEY); mobs.put("mule", MutantExtra.MULE); mobs.put("skeleton_horse", MutantExtra.SKELETON_HORSE); mobs.put("zombie_horse", MutantExtra.ZOMBIE_HORSE);
         mobs.put("camel", MutantExtra.CAMEL); mobs.put("llama", MutantExtra.LLAMA); mobs.put("trader_llama", MutantExtra.TRADER_LLAMA); mobs.put("wandering_trader", MutantExtra.WANDERING_TRADER);
         mobs.put("cat", MutantExtra.CAT); mobs.put("ocelot", MutantExtra.OCELOT); mobs.put("parrot", MutantExtra.PARROT); mobs.put("bat", MutantExtra.BAT); mobs.put("mooshroom", MutantExtra.MOOSHROOM);
+        mobs.put("allay", MutantExtra.ALLAY); mobs.put("sniffer", MutantExtra.SNIFFER); mobs.put("cave_spider", MutantExtra.CAVE_SPIDER); mobs.put("vex", MutantExtra.VEX);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
@@ -2752,6 +2908,7 @@ public class MutantTests {
         trophies.put("horse", MutantExtra.EIGHTFOLD_SHOE); trophies.put("donkey", MutantExtra.TRADERS_SADDLEBAG); trophies.put("mule", MutantExtra.QUARREL_BIT); trophies.put("skeleton_horse", MutantExtra.STORM_RIB); trophies.put("zombie_horse", MutantExtra.ROTTEN_SKULL);
         trophies.put("camel", MutantExtra.DUNE_WATERSKIN); trophies.put("llama", MutantExtra.SPIT_GLAND); trophies.put("trader_llama", MutantExtra.CARAVAN_LANCE); trophies.put("wandering_trader", MutantExtra.PEDDLERS_LANTERN);
         trophies.put("cat", MutantExtra.NINTH_BELL); trophies.put("ocelot", MutantExtra.STALKERS_CLAW); trophies.put("parrot", MutantExtra.MIMIC_CREST); trophies.put("bat", MutantExtra.ECHO_WING); trophies.put("mooshroom", MutantExtra.SPORE_STAFF);
+        trophies.put("allay", MutantExtra.GATHERERS_CHIME); trophies.put("sniffer", MutantExtra.PRIMEVAL_SEED); trophies.put("cave_spider", MutantExtra.VENOM_FANG); trophies.put("vex", MutantExtra.VEXING_BLADE);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));

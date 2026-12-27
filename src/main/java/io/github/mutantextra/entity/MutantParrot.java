@@ -16,7 +16,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -59,8 +58,6 @@ public class MutantParrot extends MutantFlier {
     public String skin() { return SKINS[entityData.get(COAT)]; }
 
     public void rehearse(int role) { this.role = role; }
-
-    private boolean hearsMusic() { return BlockPos.betweenClosedStream(blockPosition().offset(-8, -8, -8), blockPosition().offset(8, 3, 8)).anyMatch(p -> level().getBlockEntity(p) instanceof JukeboxBlockEntity box && box.isRecordPlaying()); }
 
     @Override
     protected boolean canStart(int id, LivingEntity target) { return switch (id) { case DANCE -> hearsMusic(); case CHOKE -> nearbyItem(COOKIE, 10) != null; default -> true; }; }
