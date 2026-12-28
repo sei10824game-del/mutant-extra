@@ -1,5 +1,6 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantWither;
 import io.github.mutantextra.entity.MutantElderGuardian;
 import io.github.mutantextra.entity.MutantIllusioner;
 import io.github.mutantextra.entity.MutantVex;
@@ -1077,6 +1078,63 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
             plate.z = Mth.cos(a) * 38;
             plate.y += Mth.sin(age * 0.06F + i * 1.5F) * 5;
             plate.yRot = a;
+        }
+    }
+
+    static void warden(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        biped(m, swing, amount, age, 0.45F);
+        float rate = mob.isAggressive() ? 0.5F : 0.21F, beat = Math.max(0, Mth.sin(age * rate));
+        pulse(m.part("heart"), 1 + beat * beat * beat * 0.35F);
+        m.part("ribs_r").yRot += beat * 0.08F;
+        m.part("ribs_l").yRot -= beat * 0.08F;
+        for (int i = 0; i < 4; i++) m.part("petal" + i).xScale = m.part("petal" + i).zScale = 1 + Mth.sin(age * 0.1F + i) * 0.1F;
+        float twitch = Mth.sin(age * 0.6F) * Math.max(0, Mth.sin(age * 0.11F)) * 0.16F; // always listening
+        m.part("tendril_r").zRot += twitch;
+        m.part("tendril_l").zRot -= twitch;
+        m.part("whisker_r").zRot -= twitch;
+        m.part("whisker_l").zRot += twitch;
+        m.part("head").zRot += Mth.cos(swing * 0.45F) * 0.06F * amount;
+    }
+
+    static void wither(MutantModel<?> m, MutantWither mob, float swing, float amount, float age) {
+        m.part("body_root").y += Mth.sin(age * 0.08F) * 2;
+        m.part("chest").xRot += amount * 0.25F + Mth.sin(age * 0.08F) * 0.03F;
+        for (int i = 0; i < 3; i++) m.part("tail" + i).xRot += Mth.sin(age * 0.09F - i * 0.7F) * 0.09F + amount * 0.12F;
+        m.part("tail0").zRot += Mth.sin(age * 0.05F) * 0.08F;
+        for (int i = 0; i < 4; i++) m.part("veil" + i).xRot += Mth.sin(age * 0.1F + i * 1.3F) * 0.08F + amount * 0.6F;
+        pulse(m.part("core"), (mob.isArmored() ? 1.2F : 1) + Mth.sin(age * (mob.isArmored() ? 0.5F : 0.15F)) * 0.12F);
+        for (int i = 0; i < 2; i++) { // every head minds its own business
+            String side = i == 0 ? "_r" : "_l";
+            m.part("head" + side).yRot += Mth.sin(age * 0.06F + i * 2.2F) * 0.25F;
+            m.part("head" + side).xRot += Mth.sin(age * 0.045F + i * 1.7F) * 0.12F;
+            m.part("jaw" + side).xRot += Math.max(0, Mth.sin(age * 0.09F + i * 3)) * 0.2F;
+            m.part("skull" + side).yRot += Mth.sin(age * 0.07F + i * 1.1F) * 0.3F;
+            m.part("arm" + side).xRot += Mth.sin(age * 0.07F + i * 1.5F) * 0.06F;
+            m.part("scythe" + side).xRot += Mth.sin(age * 0.07F + i * 1.5F - 0.6F) * 0.08F;
+        }
+    }
+
+    static void enderDragon(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        boolean aloft = !mob.onGround();
+        if (!aloft) trot(m, swing, amount, 0.28F);
+        float breath = Mth.sin(age * 0.06F), beat = Mth.sin(age * (aloft ? 0.35F : 0.06F));
+        for (int i = 0; i < 2; i++) {
+            String side = i == 0 ? "_r" : "_l";
+            float s = i == 0 ? 1 : -1;
+            m.part("wing" + side).zRot += s * (aloft ? -0.35F + beat * 0.65F : 0.75F + beat * 0.04F); // folded up while it walks
+            m.part("wingtip" + side).zRot += s * (aloft ? Mth.sin(age * 0.35F - 0.9F) * 0.5F : -2.1F);
+            m.part("wing" + side).yRot += aloft ? 0 : s * 0.5F;
+            if (aloft) {
+                m.part("fore" + side).xRot += 0.9F;
+                m.part("hind" + side).xRot += 0.9F;
+            }
+        }
+        m.part("neck").xRot += breath * 0.04F;
+        m.part("neck2").xRot -= breath * 0.03F;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.08F;
+        for (int i = 0; i < 6; i++) {
+            m.part("tail" + i).yRot += Mth.sin(age * 0.07F - i * 0.55F) * 0.1F + Mth.sin(swing * 0.28F - i * 0.5F) * 0.06F * amount;
+            m.part("tail" + i).xRot += Mth.sin(age * 0.05F - i * 0.4F) * 0.03F;
         }
     }
 

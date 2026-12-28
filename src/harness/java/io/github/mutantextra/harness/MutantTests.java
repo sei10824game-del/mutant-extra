@@ -1,5 +1,10 @@
 package io.github.mutantextra.harness;
 
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.monster.WitherSkeleton;
+import io.github.mutantextra.entity.MutantEnderDragon;
+import io.github.mutantextra.entity.MutantWither;
+import io.github.mutantextra.entity.MutantWarden;
 import net.minecraft.world.entity.monster.Zombie;
 import io.github.mutantextra.entity.MutantElderGuardian;
 import io.github.mutantextra.entity.MutantGiant;
@@ -2840,6 +2845,182 @@ public class MutantTests {
         relic("colossus_knuckle", MutantExtra.COLOSSUS_KNUCKLE, true, 10, 32, w -> need(w.helper, w.lost() >= 14, "lost " + w.lost()));
         relic("elders_prism", MutantExtra.ELDERS_PRISM, false, 11, 50, w -> need(w.helper, w.lost() >= 6, "lost " + w.lost()));
         relic("elders_prism", MutantExtra.ELDERS_PRISM, true, 9, 3, w -> need(w.helper, w.lost() == 8 && w.prey.hasEffect(MobEffects.DIG_SLOWDOWN), "lost " + w.lost()));
+        // ---- warden
+        attack("warden_claw", MutantExtra.WARDEN, MutantWarden.CLAW, 3, d -> rooted(d.mutant), d -> need(d.helper, d.hurt(), "claws missed"));
+        attack("warden_slam", MutantExtra.WARDEN, MutantWarden.SLAM, 9, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.DARKNESS), "spikes missed"));
+        attack("warden_rings", MutantExtra.WARDEN, MutantWarden.RINGS, 8, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 975, "health " + d.prey.getHealth()));
+        attack("warden_souls", MutantExtra.WARDEN, MutantWarden.SOULS, 12, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() < 987, "health " + d.prey.getHealth()));
+        attack("warden_burrows", MutantExtra.WARDEN, MutantWarden.BURROW, 11, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.gap() < 5, "gap " + d.gap()));
+        test("warden_booms_through_walls", 60, h -> {
+            for (int y = 2; y < 8; y++) for (int x = 6; x < 15; x++) h.setBlock(new BlockPos(x, y, 11), Blocks.STONE);
+            Duel<MutantWarden> d = duel(h, MutantExtra.WARDEN.get(), 9);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantWarden.SONIC);
+            h.succeedWhen(() -> need(h, d.prey.getHealth() < 985, "health " + d.prey.getHealth()));
+        });
+        test("warden_chokes_on_its_boom", 80, h -> {
+            Duel<MutantWarden> d = duel(h, MutantExtra.WARDEN.get(), 9);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantWarden.SONIC);
+            var shot = h.getLevel().damageSources().magic();
+            h.runAtTickTime(8, () -> { d.mutant.invulnerableTime = 0; d.mutant.hurt(shot, 14); });
+            h.runAtTickTime(12, () -> { need(h, d.mutant.attack() == MutantWarden.SONIC, "too early"); d.mutant.invulnerableTime = 0; d.mutant.hurt(shot, 14); });
+            h.runAtTickTime(16, () -> need(h, d.mutant.attack() == MutantWarden.DEAFENED && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()));
+            h.runAtTickTime(60, () -> { need(h, d.prey.getHealth() == 1000, "it boomed"); h.succeed(); });
+        });
+        test("warden_rings_pass_under_jumpers", 90, h -> {
+            Duel<MutantWarden> d = duel(h, MutantExtra.WARDEN.get(), 8);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantWarden.RINGS);
+            h.onEachTick(() -> d.prey.setOnGround(false));
+            h.runAtTickTime(80, () -> { need(h, d.prey.getHealth() == 1000, "health " + d.prey.getHealth()); h.succeed(); });
+        });
+        test("warden_hears_and_forgets", 420, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.STONE);
+            MutantWarden m = h.spawn(MutantExtra.WARDEN.get(), new BlockPos(3, 2, 3));
+            rooted(m);
+            Mob cow = sturdy(h, EntityType.COW, new Vec3(17, 2, 17));
+            cow.setInvulnerable(true); // every hit would be heard as well
+            h.runAtTickTime(20, () -> {
+                need(h, m.getTarget() == null, "sees");
+                h.getLevel().gameEvent(cow, net.minecraft.world.level.gameevent.GameEvent.STEP, cow.position());
+                need(h, m.getTarget() == cow, "did not hear it");
+            });
+            h.runAtTickTime(100, () -> need(h, m.getTarget() == cow, "forgets too soon"));
+            boolean[] sniffed = {false};
+            h.succeedWhen(() -> { sniffed[0] |= m.attack() == MutantWarden.SNIFF; need(h, h.getTick() > 300 && sniffed[0] && m.getTarget() == null, "sniffed " + sniffed[0] + ", target " + m.getTarget()); });
+        });
+        test("warden_smells_whoever_is_near", 80, h -> {
+            MutantWarden m = h.spawn(MutantExtra.WARDEN.get(), new BlockPos(6, 2, 6));
+            rooted(m);
+            Mob cow = sturdy(h, EntityType.COW, new Vec3(13, 2, 6));
+            m.queueAttack(MutantWarden.SNIFF);
+            h.runAtTickTime(30, () -> need(h, m.getTarget() == null, "too early"));
+            h.succeedWhen(() -> need(h, m.getTarget() == cow, "no nose"));
+        });
+        test("warden_follows_a_snowball", 200, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.STONE);
+            MutantWarden m = h.spawn(MutantExtra.WARDEN.get(), new BlockPos(4, 2, 4));
+            h.runAtTickTime(10, () -> {
+                var ball = new net.minecraft.world.entity.projectile.Snowball(h.getLevel(), h.absoluteVec(Vec3.ZERO).x + 15, h.absoluteVec(Vec3.ZERO).y + 5, h.absoluteVec(Vec3.ZERO).z + 15);
+                h.getLevel().addFreshEntity(ball);
+            });
+            h.succeedWhen(() -> need(h, m.position().distanceTo(h.absoluteVec(new Vec3(15, 2, 15))) < 4, "did not come: " + m.position().subtract(h.absoluteVec(Vec3.ZERO)) + ", way " + m.getNavigation().getTargetPos()));
+        });
+        test("warden_hates_bells", 60, h -> {
+            h.setBlock(new BlockPos(16, 2, 16), Blocks.BELL);
+            MutantWarden m = h.spawn(MutantExtra.WARDEN.get(), new BlockPos(5, 2, 5));
+            rooted(m);
+            Runnable ring = () -> ((net.minecraft.world.level.block.BellBlock) Blocks.BELL).attemptToRing(h.getLevel(), h.absolutePos(new BlockPos(16, 2, 16)), net.minecraft.core.Direction.NORTH);
+            h.runAtTickTime(10, ring);
+            Runnable again = ring::run; // the helper keeps one time per object
+            h.runAtTickTime(14, () -> { need(h, m.attack() == MutantWarden.DEAFENED && poke(m) == 17.5F, "attack " + m.attack()); m.queueAttack(MutantWarden.SNIFF); });
+            h.runAtTickTime(20, again);
+            h.runAtTickTime(26, () -> { need(h, m.attack() == MutantWarden.SNIFF, "gets used to nothing"); h.succeed(); });
+        });
+        test("wardens_come_as_mutants", 20, h -> h.runAtTickTime(10, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 9, 1, 19, 9, 19)) h.setBlock(p, Blocks.STONE); // they live in caves
+            int came = swaps(h, EntityType.WARDEN, MutantExtra.WARDEN.get(), MobSpawnType.TRIGGERED, 200, true);
+            need(h, came > 25 && came < 80, "came " + came);
+            came = 0;
+            for (int i = 0; i < 200; i++) { // exactly what a shrieker does
+                net.minecraft.util.SpawnUtil.trySpawnMob(EntityType.WARDEN, MobSpawnType.TRIGGERED, h.getLevel(), h.absolutePos(new BlockPos(10, 2, 10)), 20, 5, 6, net.minecraft.util.SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
+                List<MutantWarden> mutants = h.getEntities(MutantExtra.WARDEN.get(), new BlockPos(10, 2, 10), 16);
+                List<net.minecraft.world.entity.monster.warden.Warden> plain = h.getEntities(EntityType.WARDEN, new BlockPos(10, 2, 10), 16);
+                need(h, mutants.size() + plain.size() == 1, mutants.size() + " and " + plain.size());
+                came += mutants.size();
+                mutants.forEach(Entity::discard);
+                plain.forEach(Entity::discard);
+            }
+            need(h, came > 25 && came < 80, "shriekers: " + came);
+            h.succeed();
+        }));
+        relic("heart_of_the_deep", MutantExtra.HEART_OF_THE_DEEP, false, 14, 3, w -> need(w.helper, w.lost() == 14, "lost " + w.lost()));
+        relic("heart_of_the_deep", MutantExtra.HEART_OF_THE_DEEP, true, 8, 30, w -> need(w.helper, w.lost() >= 10 && w.prey.hasEffect(MobEffects.DARKNESS), "lost " + w.lost()));
+        // ---- wither
+        attack("wither_skulls", MutantExtra.WITHER, MutantWither.SKULLS, 12, d -> {}, d -> need(d.helper, d.prey.getHealth() < 985 && d.prey.getHealth() < 1000, "health " + d.prey.getHealth()));
+        attack("wither_reaps", MutantExtra.WITHER, MutantWither.REAP, 3, d -> d.mutant.setHealth(500), d -> need(d.helper, d.hurt() && d.mutant.getHealth() >= 512, "health " + d.mutant.getHealth()));
+        attack("wither_charge", MutantExtra.WITHER, MutantWither.CHARGE, 11, d -> {}, d -> need(d.helper, d.hurt(), "went past"));
+        attack("wither_graves", MutantExtra.WITHER, MutantWither.GRAVES, 10, d -> {}, d -> need(d.helper, d.hurt(), "ribs missed"));
+        attack("wither_calls", MutantExtra.WITHER, MutantWither.CALL, 9, d -> {}, d -> need(d.helper, d.near(WitherSkeleton.class).size() == 3, d.near(WitherSkeleton.class).size() + " came"));
+        test("wither_nova_costs_it", 120, h -> {
+            Duel<MutantWither> d = duel(h, MutantExtra.WITHER.get(), 7);
+            d.mutant.queueAttack(MutantWither.NOVA);
+            h.runAtTickTime(60, () -> need(h, !d.hurt(), "too early"));
+            h.runAtTickTime(76, () -> need(h, d.prey.getHealth() <= 975, "health " + d.prey.getHealth()));
+            h.runAtTickTime(90, () -> { need(h, d.mutant.attack() == MutantWither.SPENT && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("wither_shrugs_off_arrows", 10, h -> {
+            MutantWither m = h.spawn(MutantExtra.WITHER.get(), new BlockPos(10, 3, 10));
+            var arrow = h.getLevel().damageSources().arrow(EntityType.ARROW.create(h.getLevel()), null);
+            need(h, m.hurt(arrow, 5), "from the start");
+            m.setHealth(400);
+            m.invulnerableTime = 0;
+            need(h, !m.hurt(arrow, 5) && m.hurt(h.getLevel().damageSources().magic(), 5), "not armored");
+            need(h, !m.addEffect(new MobEffectInstance(MobEffects.POISON, 100)), "poisoned");
+            h.succeed();
+        });
+        test("wither_breaks_walls", 80, h -> {
+            for (int y = 2; y < 8; y++) for (int x = 6; x < 15; x++) h.setBlock(new BlockPos(x, y, 11), Blocks.OAK_PLANKS);
+            Duel<MutantWither> d = duel(h, MutantExtra.WITHER.get(), 12);
+            d.mutant.queueAttack(MutantWither.CHARGE);
+            h.succeedWhen(() -> need(h, d.hurt(), "stuck behind a fence"));
+        });
+        test("withers_come_as_mutants", 20, h -> h.runAtTickTime(10, () -> {
+            int came = 0;
+            for (int i = 0; i < 400; i++) {
+                var plain = EntityType.WITHER.create(h.getLevel());
+                plain.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+                if (i >= 100) plain.makeInvulnerable(); // as the soul sand does
+                h.getLevel().addFreshEntity(plain);
+                List<MutantWither> mutants = h.getEntities(MutantExtra.WITHER.get(), new BlockPos(10, 2, 10), 9);
+                need(h, mutants.size() == (plain.isAddedToWorld() ? 0 : 1) && (i >= 100 || mutants.isEmpty()), "one too many");
+                came += mutants.size();
+                mutants.forEach(Entity::discard);
+                plain.discard();
+            }
+            need(h, came > 25 && came < 85, "came " + came);
+            h.succeed();
+        }));
+        // ---- ender dragon
+        attack("ender_dragon_bite", MutantExtra.ENDER_DRAGON, MutantEnderDragon.BITE, 6, d -> rooted(d.mutant), d -> need(d.helper, d.hurt(), "snapped at nothing"));
+        attack("ender_dragon_tail", MutantExtra.ENDER_DRAGON, MutantEnderDragon.TAIL, 6, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.gap() > 8, "gap " + d.gap()));
+        attack("ender_dragon_breath", MutantExtra.ENDER_DRAGON, MutantEnderDragon.BREATH, 9, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() <= 982 && !d.near(AreaEffectCloud.class).isEmpty(), "health " + d.prey.getHealth()));
+        attack("ender_dragon_fire", MutantExtra.ENDER_DRAGON, MutantEnderDragon.FIRE, 12, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && !d.near(AreaEffectCloud.class).isEmpty(), "fire missed"));
+        attack("ender_dragon_dive", MutantExtra.ENDER_DRAGON, MutantEnderDragon.DIVE, 11, d -> {}, d -> need(d.helper, d.hurt(), "landed elsewhere"));
+        attack("ender_dragon_gust", MutantExtra.ENDER_DRAGON, MutantEnderDragon.GUST, 6, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.gap() > 9, "gap " + d.gap()));
+        test("ender_dragon_lands_again", 200, h -> {
+            Duel<MutantEnderDragon> d = duel(h, MutantExtra.ENDER_DRAGON.get(), 10);
+            double[] top = {0};
+            d.mutant.queueAttack(MutantEnderDragon.DIVE);
+            h.succeedWhen(() -> {
+                top[0] = Math.max(top[0], d.mutant.getY() - d.prey.getY());
+                need(h, h.getTick() > 90 && top[0] > 7 && d.mutant.onGround() && !d.mutant.isNoGravity(), "top " + top[0]);
+            });
+        });
+        test("ender_dragon_hangs_on_its_crystals", 160, h -> {
+            Duel<MutantEnderDragon> d = duel(h, MutantExtra.ENDER_DRAGON.get(), 8);
+            rooted(d.mutant);
+            d.mutant.setHealth(500);
+            d.mutant.queueAttack(MutantEnderDragon.CRYSTALS);
+            float[] health = {0};
+            h.runAtTickTime(75, () -> {
+                health[0] = d.mutant.getHealth();
+                need(h, d.mutant.crystals().size() == 3 && health[0] >= 530, d.mutant.crystals().size() + " crystals, health " + health[0]);
+                need(h, d.mutant.crystals().stream().noneMatch(Entity::shouldBeSaved), "would be saved");
+                var hit = h.getLevel().damageSources().generic();
+                d.mutant.crystals().get(0).hurt(hit, 1);
+                need(h, d.mutant.crystals().size() == 2 && d.mutant.getHealth() == health[0] - 40, "health " + d.mutant.getHealth());
+                d.mutant.crystals().forEach(c -> c.hurt(hit, 1));
+                need(h, d.mutant.getHealth() == health[0] - 120, "health " + d.mutant.getHealth());
+            });
+            h.runAtTickTime(80, () -> { need(h, d.mutant.attack() == MutantEnderDragon.STUNNED && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        // ---- their trophies
+        relic("soulreaper", MutantExtra.SOULREAPER, false, 11, 50, w -> need(w.helper, w.lost() >= 9, "lost " + w.lost()));
+        relic("soulreaper", MutantExtra.SOULREAPER, true, 4, 3, w -> need(w.helper, w.lost() >= 10, "lost " + w.lost()));
+        relic("wyrm_horn", MutantExtra.WYRM_HORN, false, 9, 3, w -> need(w.helper, w.lost() == 14, "lost " + w.lost()));
+        relic("wyrm_horn", MutantExtra.WYRM_HORN, true, 5, 8, w -> need(w.helper, w.lost() == 5 && w.prey.distanceTo(w.player) > 7, "lost " + w.lost() + ", " + w.prey.distanceTo(w.player)));
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -3029,6 +3210,8 @@ public class MutantTests {
         mobs.put("cat", MutantExtra.CAT); mobs.put("ocelot", MutantExtra.OCELOT); mobs.put("parrot", MutantExtra.PARROT); mobs.put("bat", MutantExtra.BAT); mobs.put("mooshroom", MutantExtra.MOOSHROOM);
         mobs.put("allay", MutantExtra.ALLAY); mobs.put("sniffer", MutantExtra.SNIFFER); mobs.put("cave_spider", MutantExtra.CAVE_SPIDER); mobs.put("vex", MutantExtra.VEX);
         mobs.put("illusioner", MutantExtra.ILLUSIONER); mobs.put("giant", MutantExtra.GIANT); mobs.put("elder_guardian", MutantExtra.ELDER_GUARDIAN);
+        mobs.put("warden", MutantExtra.WARDEN);
+        mobs.put("wither", MutantExtra.WITHER); mobs.put("ender_dragon", MutantExtra.ENDER_DRAGON);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
@@ -3043,6 +3226,8 @@ public class MutantTests {
         trophies.put("cat", MutantExtra.NINTH_BELL); trophies.put("ocelot", MutantExtra.STALKERS_CLAW); trophies.put("parrot", MutantExtra.MIMIC_CREST); trophies.put("bat", MutantExtra.ECHO_WING); trophies.put("mooshroom", MutantExtra.SPORE_STAFF);
         trophies.put("allay", MutantExtra.GATHERERS_CHIME); trophies.put("sniffer", MutantExtra.PRIMEVAL_SEED); trophies.put("cave_spider", MutantExtra.VENOM_FANG); trophies.put("vex", MutantExtra.VEXING_BLADE);
         trophies.put("illusioner", MutantExtra.MIRAGE_GLASS); trophies.put("giant", MutantExtra.COLOSSUS_KNUCKLE); trophies.put("elder_guardian", MutantExtra.ELDERS_PRISM);
+        trophies.put("warden", MutantExtra.HEART_OF_THE_DEEP);
+        trophies.put("wither", MutantExtra.SOULREAPER); trophies.put("ender_dragon", MutantExtra.WYRM_HORN);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));
@@ -3179,11 +3364,11 @@ public class MutantTests {
         // ---- data
         test("spawns_in_biomes", 20, h -> {
             var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-            Map.ofEntries(Map.entry(Biomes.PLAINS, List.of("spider", "witch", "bee")), Map.entry(Biomes.MEADOW, List.of("bee")), Map.entry(Biomes.OCEAN, List.of("drowned")), Map.entry(Biomes.RIVER, List.of("drowned")), Map.entry(Biomes.SWAMP, List.of("slime", "spider")), Map.entry(Biomes.NETHER_WASTES, List.of("piglin", "ghast", "magma_cube")), Map.entry(Biomes.SOUL_SAND_VALLEY, List.of("ghast")), Map.entry(Biomes.BASALT_DELTAS, List.of("ghast", "magma_cube")), Map.entry(Biomes.SNOWY_PLAINS, List.of("stray")), Map.entry(Biomes.ICE_SPIKES, List.of("stray")), Map.entry(Biomes.WINDSWEPT_HILLS, List.of("silverfish")), Map.entry(Biomes.STONY_PEAKS, List.of("silverfish")), Map.entry(Biomes.END_HIGHLANDS, List.of("endermite")), Map.entry(Biomes.DARK_FOREST, List.of("evoker", "vindicator", "spider"))).forEach((biome, names) -> {
+            Map.ofEntries(Map.entry(Biomes.PLAINS, List.of("spider", "witch", "bee", "giant")), Map.entry(Biomes.MEADOW, List.of("bee")), Map.entry(Biomes.OCEAN, List.of("drowned")), Map.entry(Biomes.RIVER, List.of("drowned")), Map.entry(Biomes.SWAMP, List.of("slime", "spider")), Map.entry(Biomes.NETHER_WASTES, List.of("piglin", "ghast", "magma_cube")), Map.entry(Biomes.SOUL_SAND_VALLEY, List.of("ghast")), Map.entry(Biomes.BASALT_DELTAS, List.of("ghast", "magma_cube")), Map.entry(Biomes.SNOWY_PLAINS, List.of("stray")), Map.entry(Biomes.ICE_SPIKES, List.of("stray")), Map.entry(Biomes.WINDSWEPT_HILLS, List.of("silverfish")), Map.entry(Biomes.STONY_PEAKS, List.of("silverfish")), Map.entry(Biomes.END_HIGHLANDS, List.of("endermite", "ender_dragon")), Map.entry(Biomes.OLD_GROWTH_PINE_TAIGA, List.of("sniffer")), Map.entry(Biomes.DARK_FOREST, List.of("evoker", "vindicator", "spider", "illusioner"))).forEach((biome, names) -> {
                 var spawns = biomes.getOrThrow(biome).getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
                 for (String n : names) need(h, spawns.stream().anyMatch(s -> s.type == mobs.get(n).get()), n + " missing in " + biome.location());
             });
-            need(h, biomes.getOrThrow(Biomes.THE_END).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream().noneMatch(m -> m.type == MutantExtra.ENDERMITE.get()), "the dragon fights alone");
+            need(h, biomes.getOrThrow(Biomes.THE_END).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream().noneMatch(m -> mobs.values().stream().anyMatch(t -> t.get() == m.type)), "the dragon fights alone");
             need(h, biomes.getOrThrow(Biomes.MUSHROOM_FIELDS).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream().noneMatch(s -> mobs.values().stream().anyMatch(t -> t.get() == s.type)), "mushroom fields must stay safe");
             h.succeed();
         });

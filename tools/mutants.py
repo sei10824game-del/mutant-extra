@@ -2432,5 +2432,153 @@ def prism():
     m.root.box((-2, -2, -6), (4, 4, 12), p).box((-1, -1, -11), (2, 2, 5), p).box((-1, -1, 6), (2, 2, 4), p).box((-3, -3, -2), (6, 6, 3), g)
     return m
 
-MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider, polar_bear, goat, panda, fox, squid, glow_squid, dolphin, pufferfish, turtle, cod, salmon, tropical_fish, axolotl, tadpole, frog, horse, donkey, mule, skeleton_horse, zombie_horse, camel, llama, trader_llama, wandering_trader, cat, ocelot, parrot, bat, mooshroom, allay, sniffer, cave_spider, vex, illusioner, giant, elder_guardian]
-ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob, ice_boulder, bamboo_javelin, foxfire, ink_bomb, glow_orb, puffer_spine, thrown_scute, cod_dart, coral_thorn, bubble, jelly_glob, crate, rib, horse_head, sand_spit, llama_spit, dye_bomb, flask, hairball, plume, batling, toadstool_bomb, toadstool, treasure, refrain, clod, venom, venom_quill, ghost_blade, torchflower, pitcher_plant, star_arrow, uprooted_tree, prism]
+def warden():
+    m = Model('warden', dict(k='050a0e', c='29dfeb*', C='0f8a96*', w='d8fffc*', t='d6cfa8', d='0a1a20'))
+    hide, dark = mat('0a1c24 0f2a34 163c46 1f5460', contrast=.6), mat('061016 0a1a22 0e2630', contrast=.5)
+    bone, rib = mat('7a7252 a49c74 ccc49a ece6c4', contrast=.4), mat('8a8260 b4ac84 d8d0a8', contrast=.4)
+    sculk = mat('04222a 07343e 0a5058 0f8a96', 'slime', contrast=.8, spots=None)
+    soul, vein = mat('0fa8b4 29dfeb 86f6f4 e8fffe', 'slime', glow=True, contrast=.5), mat('0a4a54 0f8a96 29dfeb', 'slime', glow=True, contrast=.6)
+    speck = lambda n, h, k: draw(n, h, ('c', lambda x, y: (x * 7 + y * 5 + k) % 37 == 0), ('C', lambda x, y: (x * 7 + y * 5 + k) % 37 in (2, 11)))
+    for s in (-1, 1):
+        l = m.root.part(side('leg', s), (6.5 * s, -17, 1), (-.12, 0, -.05 * s)).box((-4, -1, -4), (8, 10, 8), hide, share='thigh', mirror=s > 0)
+        q = l.part(side('shin', s), (0, 8, 0), (.24, 0, 0)).box((-3, 0, -3), (7, 7, 7), hide, share='shin', mirror=s > 0)
+        q.part(side('foot', s), (0, 6, 0), (-.12, 0, 0)).box((-4, 0, -7), (9, 3, 11), dark, share='foot', mirror=s > 0).box((-4, 1, -9), (2, 2, 3), bone, share='claw').box((0, 1, -9), (2, 2, 3), bone, share='claw').box((3, 1, -9), (2, 2, 3), bone, share='claw')
+    belly = m.root.part('belly', (0, -17, 1), (.22, 0, 0)).box((-8, -9, -5), (16, 11, 10), dark, decor=dict(front=speck(16, 11, 3), back=speck(16, 11, 9)))
+    chest = belly.part('chest', (0, -8, 0), (.2, 0, 0)).box((-14, -19, -4), (28, 20, 13), hide, decor=dict(back=speck(28, 20, 4), left=speck(13, 20, 1), right=speck(13, 20, 8)))
+    chest.box((-15, -21, -6), (30, 7, 17), sculk, decor=dict(front=speck(30, 7, 2), top=speck(30, 17, 6), back=speck(30, 7, 11))).box((-9, -14, -6), (18, 14, 2), mat('041014 06181e', contrast=.3))
+    heart = chest.part('heart', (0, -7, -5)).box((-4, -5, -3), (8, 9, 5), soul, decor=dict(front=draw(8, 9, ('w', oval(4, 4, 2, 2.4)), ('k', lambda x, y: y == 6 and x in (2, 5)))))
+    heart.box((-6, -3, -1), (2, 2, 2), vein).box((4, 0, -1), (2, 2, 2), vein).box((-1, -8, -1), (2, 3, 2), vein)
+    for s in (-1, 1):
+        r = chest.part(side('ribs', s), (11 * s, -7, -4), (0, 0, 0))
+        for i in range(4):
+            r.box((-9 if s > 0 else 0, -8 + i * 4, -5), (9, 2, 2), rib, share='rib', mirror=s > 0).box((-1 if s > 0 else -1, -8 + i * 4, -5), (2, 2, 6), rib, share='ribside', mirror=s > 0)
+            r.box((-10 if s > 0 else 8, -8 + i * 4, -6), (2, 2, 2), bone, share='ribtip')
+    for i, (x, y, L, rz) in enumerate(((-7, -18, 9, -.35), (0, -20, 13, 0), (7, -18, 9, .35), (-4, -10, 7, -.2), (4, -10, 7, .2))):
+        chest.part(f'spine{i}', (x, y, 9), (-.8, 0, rz)).box((-2, -L, -2), (4, L, 4), bone, share=f'spine{L}').box((-1, -L - 4, -1), (2, 4, 2), soul, share='spinetip')
+    b = chest.part('bloom', (0, -21, 5), (-.15, 0, 0)).box((-5, -5, -5), (10, 6, 10), sculk, decor=dict(front=speck(10, 6, 1), back=speck(10, 6, 5))).box((-3, -7, -3), (6, 2, 6), soul)
+    for i in range(4):
+        a = i * math.pi / 2; b.part(f'petal{i}', (round(math.sin(a) * 5, 2), -5, round(math.cos(a) * 5, 2)), (-.5 * round(math.cos(a)), 0, .5 * round(math.sin(a)))).box((-2, -5, -1 if i % 2 == 0 else -2), (4, 6, 2) if i % 2 == 0 else (2, 6, 4), bone, share=f'petal{i % 2}')
+    for s in (-1, 1): # a shrieker has grown on either shoulder
+        k = chest.part(side('shrieker', s), (14 * s, -20, 2), (0, 0, .35 * s)).box((-5, -5, -5), (10, 5, 10), sculk, share='shrA', decor=dict(front=speck(10, 5, 3))).box((-3, -6, -3), (6, 1, 6), soul, share='shrB')
+        for i in range(4): k.box(((-5, 3)[i % 2], -9, (-5, 3)[i // 2]), (2, 4, 2), bone, share='shrC')
+    head = chest.part('head', (0, -18, -8), (-.62, 0, 0)).box((-9, -12, -8), (18, 11, 12), hide, decor=dict(front=['', '..c............c..', '...C..........C...', '', '....kk......kk....', '...kkkk....kkkk...', '....kk..kk..kk....', '........kk........', '.kkkkkkkkkkkkkkkk.', 'ktkttkttkkttkttktk', '.t..t..t..t..t..t.']))
+    head.box((-9.5, -13, -8.5), (19, 4, 13), sculk, decor=dict(front=speck(19, 4, 7), top=speck(19, 13, 2)))
+    jaw = head.part('jaw', (0, -2, 1), (.18, 0, 0)).box((-8, 0, -9), (16, 5, 11), dark, decor=dict(top=draw(16, 11, ('C', oval(8, 6, 6, 4)), ('c', oval(8, 7, 3, 2)))))
+    for i in range(6): jaw.part(f'tooth{i}', (i * 2.8 - 7, 0, -8.5)).box((-.5, -3 - i % 2, -.5), (1, 4, 1), bone, share='tooth')
+    x = lambda a, w, s: a if s > 0 else -a - w
+    for s in (-1, 1):
+        for n, (y, L, rz) in enumerate(((-9, 14, -.25), (-4, 9, .2))):
+            e = head.part(side('tendril' if n == 0 else 'whisker', s), (9 * s, y, -2), (0, -.25 * s, rz * s)).box((x(0, L, s), -1, 0), (L, 3, 2), bone, share=f'ten{n}', mirror=s > 0)
+            for i in range(L // 4): e.box((x(3 + i * 4, 2, s), -5 + i % 2, 0), (2, 4, 2), vein, share='fringe').box((x(3 + i * 4, 2, s), 2, 0), (2, 3, 2), vein, share='fringed')
+        a = chest.part(side('arm', s), (15 * s, -14, 1), (-.2, 0, -.16 * s)).box((x(-2, 10, s), -4, -5), (10, 17, 10), hide, share='arm', mirror=s > 0, decor=dict(front=speck(10, 17, 5), back=speck(10, 17, 2)))
+        f = a.part(side('forearm', s), (3 * s, 12, 0), (-.4, 0, 0)).box((-6, 0, -6), (12, 15, 12), hide, share='fore', mirror=s > 0, decor=dict(front=speck(12, 15, 6), left=speck(12, 15, 12), right=speck(12, 15, 15)))
+        f.part(side('blade', s), (5 * s, 6, 3), (.5, 0, .35 * s)).box((-1, -9, -1), (2, 10, 3), bone, share='blade').box((-.5, -13, 0), (1, 4, 2), soul, share='bladet')
+        g = f.part(side('fist', s), (0, 15, 0)).box((-7, -2, -7), (14, 7, 14), dark, share='fist', mirror=s > 0)
+        for i in range(3): g.part(f'claw{i}' + ('_l' if s > 0 else '_r'), (i * 5 - 5, 4, -5), (-.3, 0, 0)).box((-1.5, 0, -1.5), (3, 5, 3), bone, share='nail').box((-.5, 5, -.5), (1, 2, 1), soul, share='nailt')
+    return m
+
+def sculk_spike():
+    m = Model('sculk_spike', {})
+    d, b, g = mat('04222a 07343e 0a5058 0f8a96', 'slime', contrast=.8), mat('7a7252 a49c74 ccc49a ece6c4', contrast=.4), mat('0fa8b4 29dfeb 86f6f4 e8fffe', 'slime', glow=True, contrast=.5)
+    m.root.box((-5, -6, -5), (10, 6, 10), d).box((-3, -16, -3), (6, 10, 6), d).box((-2, -25, -2), (4, 9, 4), b).box((-1, -31, -1), (2, 6, 2), g)
+    for i in range(4):
+        a = i * math.pi / 2; m.root.part(f'side{i}', (round(math.sin(a) * 4, 2), -4, round(math.cos(a) * 4, 2)), (-.6 * round(math.cos(a)), 0, .6 * round(math.sin(a)))).box((-1, -10, -1), (2, 10, 2), b, share='side').box((-.5, -13, -.5), (1, 3, 1), g, share='sidet')
+    return m
+
+def lost_soul():
+    m = Model('lost_soul', dict(k='052a30', w='ffffff*')); m.root.pivot = (0, 0, 0)
+    g, t = mat('0fa8b4 29dfeb 86f6f4 e8fffe', 'slime', glow=True, contrast=.5), mat('0a6a78 0fa8b4 29dfeb', 'slime', glow=True)
+    m.root.box((-4, -4, -5), (8, 8, 8), g, decor=dict(front=['', '.kk..kk.', '.kk..kk.', '', '...kk...', '..kkkk..', '..kkkk..'])).box((-3, -3, 3), (6, 6, 4), t).box((-2, -2, 7), (4, 4, 4), t).box((-1, -1, 11), (2, 2, 4), t)
+    return m
+
+def wither():
+    m = Model('wither', dict(k='08080a', w='f4faff*', b='7ab8ff*', B='2a5ac8*', t='b4b0a4', d='141418'))
+    dark, coal = mat('101014 1c1c22 2a2a32 3a3a44', contrast=.6), mat('08080c 121218 1e1e26', 'stone', contrast=.7)
+    bone, soul = mat('4a4844 6a6660 8e8a80 b4b0a4', contrast=.5), mat('2a5ac8 4a8af4 9accff f0f8ff', 'slime', glow=True, contrast=.5)
+    blade, rag = mat('2a2a30 4a4a54 74747e a8a8b2 dcdce4', 'metal', edge=.3), mat('0a0a10 16161e 24242e 30303c', 'cloth', contrast=.7, tear=6, strips=True)
+    x = lambda a, w, s: a if s > 0 else -a - w
+    chest = m.root.part('chest', (0, -48, 0), (.1, 0, 0)).box((-22, -4, -5), (44, 9, 10), dark).box((-14, -7, -6), (28, 6, 12), coal)
+    core = chest.part('core', (0, 13, 0)).box((-4, -5, -4), (8, 10, 8), soul)
+    chest.box((-3, 4, 1), (6, 22, 6), dark)
+    for s in (-1, 1):
+        r = chest.part(side('ribs', s), (3 * s, 0, 3))
+        for i in range(4): r.box((x(0, 13 - i * 2, s), 6 + i * 5, -1), (13 - i * 2, 3, 3), bone, share=f'rib{i}', mirror=s > 0).box((x(11 - i * 2, 3, s), 6 + i * 5, -11), (3, 3, 11), bone, share=f'ribs{i}', mirror=s > 0).box((x(6 - i, 6, s), 6 + i * 5, -12), (6, 3, 2), bone, share=f'ribf{i}', mirror=s > 0)
+    s0 = chest.part('tail0', (0, 26, 3), (.25, 0, 0)).box((-4, 0, -4), (8, 10, 8), dark).box((-6, 3, -2), (12, 3, 4), bone)
+    s1 = s0.part('tail1', (0, 10, 0), (.3, 0, 0)).box((-3, 0, -3), (6, 10, 6), dark).box((-5, 3, -2), (10, 3, 4), bone)
+    s2 = s1.part('tail2', (0, 10, 0), (.35, 0, 0)).box((-2, 0, -2), (4, 9, 4), dark)
+    s2.part('hook', (0, 8, 0), (-.5, 0, 0)).box((-1, 0, -3), (2, 5, 9), blade).box((-1, 2, -9), (2, 3, 7), blade).box((-1, 1, -13), (2, 2, 5), blade)
+    head = chest.part('head', (0, -6, -2), (-.1, 0, 0)).box((-10, -18, -10), (20, 18, 18), coal, decor=dict(front=['', '', '', '....................', '..kkkk........kkkk..', '..kwwwk......kwwwk..', '..kwwbwk....kwbwwk..', '...kwwwk....kwwwk...', '....kkk..kk..kkk....', '.........kk.........', '', '..kkkkkkkkkkkkkkkk..', '.ktkttkttkkttkttktk.', '.ktkttkttkkttkttktk.', '..kkkkkkkkkkkkkkkk..']))
+    head.part('jaw', (0, -2, 2), (.12, 0, 0)).box((-8, 0, -11), (16, 5, 14), coal, decor=dict(front=['t.tt.tt..tt.tt.t']))
+    for i in range(7):
+        a = (i - 3) * .52; head.part(f'crown{i}', (round(math.sin(a) * 9, 2), -17, round(-math.cos(a) * 7 + 1, 2)), (.3 * math.cos(a), 0, .35 * math.sin(a))).box((-2, -9 + abs(i - 3) * 2, -2), (4, 10 - abs(i - 3) * 2, 4), bone, share=f'crown{abs(i - 3)}').box((-1, -13 + abs(i - 3) * 2, -1), (2, 4, 2), soul, share='crowntip')
+    face = ['', '', '.kkk....kkk.', '.kwwk..kwwk.', '.kwbk..kbwk.', '..kk....kk..', '.....kk.....', '', '.kkkkkkkkkk.', '.tkttkkttkt.']
+    for s in (-1, 1):
+        n = chest.part(side('neck', s), (20 * s, -3, 0), (0, 0, .5 * s)).box((-4, -8, -4), (8, 9, 8), dark, share='neck', mirror=s > 0)
+        h = n.part(side('head', s), (0, -7, 0), (0, -.25 * s, -.4 * s)).box((-6, -12, -7), (12, 12, 13), coal, share='head2', decor=dict(front=face)).box((-5, -15, -2), (3, 4, 3), bone, share='horna').box((2, -15, -2), (3, 4, 3), bone, share='horna')
+        h.part(side('jaw', s), (0, -1, 1), (.1, 0, 0)).box((-5, 0, -7), (10, 3, 10), coal, share='jaw2')
+        q = chest.part(side('skull', s), (15 * s, 9, -4), (.1, -.3 * s, .12 * s)).box((-4, -4, -7), (8, 8, 8), coal, share='head3', decor=dict(front=['', '.kk..kk.', '.wb..bw.', '', '...kk...', '.kkkkkk.', '.tkttkt.'])).box((-1, -1, 0), (2, 2, 5), dark, share='link')
+        a = chest.part(side('arm', s), (22 * s, 1, 0), (-.5, 0, -.5 * s)).box((-3, -2, -3), (6, 18, 6), dark, share='arm', mirror=s > 0).box((-4, -3, -4), (8, 5, 8), bone, share='pad', mirror=s > 0)
+        f = a.part(side('forearm', s), (0, 16, 0), (-1.1, 0, .25 * s)).box((-2, 0, -2), (4, 18, 4), dark, share='fore', mirror=s > 0).box((-3, 12, -3), (6, 3, 6), bone, share='wrist', mirror=s > 0)
+        b = f.part(side('scythe', s), (0, 17, 0), (-.2, 0, 0)).box((-1, -2, -3), (2, 10, 6), blade, share='blA').box((-1, 6, -9), (2, 8, 9), blade, share='blB').box((-1, 11, -17), (2, 5, 9), blade, share='blC').box((-1, 13, -23), (2, 2, 7), blade, share='blD')
+    for i, x0 in enumerate((-17, -6, 6, 17)): chest.part(f'veil{i}', (x0, -3, 5), (.25, 0, 0)).box((-5, 0, 0), (11, 34 - abs(i * 2 - 3) * 4, 1), rag, share=f'veil{abs(i * 2 - 3)}')
+    return m
+
+def ender_dragon():
+    m = Model('ender_dragon', dict(k='0a080c', e='f0a0ff*', E='a030e0*', w='fff0ff*', t='d8d4dc', g='5a5860'))
+    scale, belly = mat('0c0a10 16141c 221f2a 322e3c', 'chitin', contrast=.7), mat('2a2832 3e3b48 565262 6e6a7a', 'chitin', contrast=.6)
+    grey, bone = mat('4a4852 66646e 86848e a8a6b0', contrast=.5), mat('8a8690 b4b0bc d8d4dc f4f0f8', contrast=.4)
+    gem, skin = mat('6a1ab0 a030e0 d878ff fce0ff', 'slime', glow=True, contrast=.6), mat('16131c 241f2e 342c42 4a3e5c', contrast=.7, cell=2)
+    x = lambda a, w, s: a if s > 0 else -a - w
+    trunk = m.root.part('trunk', (0, -34, 0)).box((-12, -11, -22), (24, 22, 24), scale).box((-10, -10, 2), (20, 19, 22), scale).box((-9, 9, -20), (18, 4, 40), belly).box((-14, -13, -18), (28, 8, 14), belly)
+    for i in range(5): trunk.part(f'plate{i}', (0, -10, -16 + i * 9), (-.35, 0, 0)).box((-1, -9 + abs(i - 1), -3), (2, 10 - abs(i - 1), 7), grey, share=f'plate{abs(i - 1)}')
+    for i, (px, py, pz, rz) in enumerate(((-8, -11, -10, -.5), (8, -11, -6, .5), (-7, -9, 8, -.6), (6, -9, 12, .4))): trunk.part(f'gem{i}', (px, py, pz), (-.3, 0, rz)).box((-2, -9 + i % 2 * 2, -2), (4, 11 - i % 2 * 2, 4), gem, share=f'gem{i % 2}').box((-1, -12 + i % 2 * 2, -1), (2, 3, 2), gem, share='gemt')
+    neck = trunk.part('neck', (0, -5, -20), (-.55, 0, 0)).box((-7, -7, -13), (14, 14, 15), scale).box((-1, -13, -10), (2, 7, 7), grey, share='nplate')
+    n2 = neck.part('neck2', (0, 0, -12), (.05, 0, 0)).box((-6, -6, -13), (12, 12, 14), scale).box((-1, -12, -10), (2, 7, 7), grey, share='nplate')
+    head = n2.part('head', (0, 0, -12), (.55, 0, 0)).box((-9, -9, -13), (18, 14, 15), scale, decor=dict(front=['', '', '', 'kkkk..........kkkk', 'kEeek........keeEk', 'kEewek......keweEk', '.kkkkk......kkkkk.'])).box((-6, -3, -29), (12, 8, 17), scale, decor=dict(front=['', '.gg......gg.', '.gk......kg.', '', '', '.t.t.tt.t.t.', '.t........t.']))
+    for i in range(4): head.box((-6 + i * 3 + (1 if i > 1 else 0), 5, -28), (2, 3, 2), bone, share='fang')
+    jaw = head.part('jaw', (0, 4, -8), (.12, 0, 0)).box((-6, 0, -20), (12, 4, 21), scale, decor=dict(top=draw(12, 21, ('E', oval(6, 12, 4, 7)), ('e', oval(6, 13, 2, 4)))))
+    for i in range(5):
+        for s in (-1, 1): jaw.box((x(4, 1, s), -2, -19 + i * 3), (1, 3, 1), bone, share='tooth')
+    for s in (-1, 1):
+        L = 16 if s > 0 else 9 # one of them broke off
+        h = head.part(side('horn', s), (6 * s, -8, -4), (-.9, .2 * s, .2 * s)).box((-2, -L + 2, -2), (4, L, 4), bone, share=f'horn{L}')
+        if s > 0: h.box((-1, -21, -1), (2, 7, 2), bone, share='hornt')
+        head.part(side('frill', s), (9 * s, -2, 0), (0, .5 * s, 0)).box((x(0, 9, s), -5, 0), (9, 11, 1), skin, share='frill', mirror=s > 0)
+        w = trunk.part(side('wing', s), (11 * s, -10, -12), (-.1, .15 * s, -.45 * s)).box((x(0, 38, s), -3, -3), (38, 6, 6), scale, share='wbone', mirror=s > 0).box((x(0, 38, s), 0, 3), (38, 1, 34), skin, share='wmem', mirror=s > 0)
+        w.part(side('spur', s), (37 * s, -2, 0), (-.5, 0, 0)).box((-1, -9, -1), (3, 10, 3), bone, share='spur')
+        t = w.part(side('wingtip', s), (37 * s, 0, 0), (0, .2 * s, .55 * s)).box((x(0, 40, s), -2, -2), (40, 4, 4), scale, share='tbone', mirror=s > 0).box((x(0, 38, s), 0, 2), (38, 1, 32), skin, share='tmem', mirror=s > 0)
+        for i in range(2): t.part(f'finger{i}' + side('', s), ((12 + i * 13) * s, 0, 2), (0, -.12 * s, 0)).box((-1, -1, 0), (2, 2, 32 - i * 5), grey, share=f'finger{i}')
+        for k, z, sz in (('fore', -14, 8), ('hind', 16, 10)):
+            l = trunk.part(side(k, s), (11 * s, 2, z), (.2 if k == 'fore' else -.3, 0, -.12 * s)).box((-sz / 2, -4, -sz / 2), (sz, 18, sz), scale, share=k, mirror=s > 0)
+            q = l.part(side(k + 'shin', s), (0, 13, 0), (-.5 if k == 'fore' else .6, 0, 0)).box((-3, 0, -3), (6, 15, 6), scale, share=k + 's', mirror=s > 0).box((-1, 2, 3), (2, 6, 3), grey, share='shinplate')
+            p = q.part(side(k + 'paw', s), (0, 14, 0), (.3 if k == 'fore' else -.3, 0, .1 * s)).box((-5, 0, -9), (10, 5, 12), scale, share='paw')
+            for i in range(3): p.box((-5 + i * 4, 1, -13), (2, 3, 5), bone, share='claw')
+    p = trunk
+    for i in range(6):
+        w = 14 - i * 2; p = p.part(f'tail{i}', (0, -2 if i == 0 else 0, 22 if i == 0 else 12), ((.12, .12, .05, -.05, -.12, -.1)[i], 0, 0)).box((-w / 2, -w / 2, 0), (w, w, 13), scale, share=f'tail{i}').box((-1, -w / 2 - 6 + i // 2, 3), (2, 7 - i // 2, 6), grey, share=f'tplate{i // 2}')
+    b = p.part('tailtip', (0, 0, 12)).box((-3, -3, 0), (6, 6, 8), gem).box((-2, -2, 8), (4, 4, 7), gem).box((-1, -1, 15), (2, 2, 6), gem)
+    for s in (-1, 1): b.part(side('barb', s), (2 * s, 0, 2), (0, -.6 * s, 0)).box((-1, -1, 0), (2, 2, 11), gem, share='barb')
+    return m
+
+def soul_skull():
+    m = Model('soul_skull', dict(k='08080a', w='f4faff*', b='7ab8ff*', t='b4b0a4')); m.root.pivot = (0, 0, 0)
+    c, g = mat('101014 1c1c22 2a2a32 3a3a44', 'stone', contrast=.7), mat('2a5ac8 4a8af4 9accff', 'slime', glow=True)
+    m.root.box((-4, -4, -4), (8, 8, 8), c, decor=dict(front=['', '.kk..kk.', '.wb..bw.', '.kk..kk.', '...kk...', '.kkkkkk.', '.tkttkt.'])).box((-3, -3, 4), (6, 6, 3), g).box((-2, -2, 7), (4, 4, 4), g).box((-1, -1, 11), (2, 2, 4), g)
+    return m
+
+def grave_rib():
+    m = Model('grave_rib', {})
+    b, d, g = mat('4a4844 6a6660 8e8a80 b4b0a4', contrast=.5), mat('08080c 121218 1e1e26', 'stone', contrast=.7), mat('2a5ac8 4a8af4 9accff f0f8ff', 'slime', glow=True, contrast=.5)
+    m.root.box((-5, -4, -5), (10, 4, 10), d).box((-3, -14, -3), (6, 11, 6), b)
+    q = m.root.part('mid', (0, -13, 0), (.25, 0, 0)).box((-2, -12, -2), (4, 13, 4), b); q.part('tip', (0, -11, 0), (.35, 0, 0)).box((-1, -9, -1), (2, 10, 2), b).box((-1, -12, -1), (2, 3, 2), g)
+    return m
+
+def dragon_fire():
+    m = Model('dragon_fire', {}); m.root.pivot = (0, 0, 0)
+    a, b = mat('6a1ab0 a030e0 d878ff fce0ff', 'slime', glow=True, contrast=.6), mat('4a1080 7a20c0 b050f0', 'slime', glow=True, contrast=.6)
+    m.root.box((-5, -5, -5), (10, 10, 10), a).box((-4, -4, 5), (8, 8, 5), b).box((-2, -2, 10), (4, 4, 5), b)
+    for i in range(4): m.root.part(f'lick{i}', (0, 0, 2), (0, 0, i * math.pi / 2)).box((-2, -8, -2), (4, 4, 8), b, share='lick')
+    return m
+
+MOBS = [spider, drowned, slime, witch, piglin, ghast, guardian, stray, silverfish, endermite, magma_cube, wolf, chicken, sheep, cow, bee, rabbit, villager, golem, evoker, vindicator, pillager, ravager, zombified_piglin, piglin_brute, zoglin, strider, polar_bear, goat, panda, fox, squid, glow_squid, dolphin, pufferfish, turtle, cod, salmon, tropical_fish, axolotl, tadpole, frog, horse, donkey, mule, skeleton_horse, zombie_horse, camel, llama, trader_llama, wandering_trader, cat, ocelot, parrot, bat, mooshroom, allay, sniffer, cave_spider, vex, illusioner, giant, elder_guardian, warden, wither, ender_dragon]
+ALL = MOBS + [wave, hex_bolt, spine, tear, ice_spike, scale, rift_orb, magma_bomb, magma_spike, rift_spike, egg, feather, wool_ball, stinger, honey_glob, carrot, emerald, anvil, iron_fist, hatchet, ballista_bolt, quarrel, rocket, boulder, flail_ball, blackstone_spike, lava_glob, ice_boulder, bamboo_javelin, foxfire, ink_bomb, glow_orb, puffer_spine, thrown_scute, cod_dart, coral_thorn, bubble, jelly_glob, crate, rib, horse_head, sand_spit, llama_spit, dye_bomb, flask, hairball, plume, batling, toadstool_bomb, toadstool, treasure, refrain, clod, venom, venom_quill, ghost_blade, torchflower, pitcher_plant, star_arrow, uprooted_tree, prism, sculk_spike, lost_soul, soul_skull, grave_rib, dragon_fire]

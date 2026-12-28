@@ -152,6 +152,8 @@ public class Shots {
             int w = elder ? 14 : 8;
             if (water) for (BlockPos p : BlockPos.betweenClosed(-w, -60, -5, w, elder ? -51 : -56, 14)) level.setBlock(p, (Math.abs(p.getX()) == w || p.getZ() == -5 || p.getZ() == 14 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
             if (elder) camera(level, 11, 6.5, distance / 2 + 2, 1.6, distance / 2 - 1);
+            else if (type == MutantExtra.ENDER_DRAGON.get()) camera(level, 13 + distance * 0.5, 5.5, distance / 2 + 1, 3, distance / 2 - 1);
+            else if (type == MutantExtra.WITHER.get()) camera(level, 8 + distance * 0.4, 3.4, distance / 2 + 1.5, 2.2, distance / 2);
             else if (type == MutantExtra.GIANT.get()) camera(level, 14 + distance * 0.5, 7, distance / 2 + 2, 4.4, distance / 2);
             else if (type == MutantExtra.GHAST.get()) camera(level, 13, 5, distance / 2 + 3, 4, distance / 2);
             else camera(level, water ? 6.4 : 4.5 + distance * 0.4, water ? 2.6 : 2.4, distance / 2 + (water ? 0 : 1.5), 1.4, distance / 2);
@@ -185,14 +187,14 @@ public class Shots {
         });
         for (int i = 0; i < 3; i++) {
             double[] v = views[i];
-            double far = Math.max(1, type.getWidth() / 2.3);
+            double far = Math.max(1, Math.max(type.getWidth() / 2.3, type.getHeight() / 3.4));
             run(12, level -> camera(level, v[0] * far, v[1] * far, v[2] * far, 1.35 * far, 0));
             photo(name + "_view" + i);
         }
     }
 
     private static void death(String name, EntityType<? extends MutantMob> type) {
-        run(3, level -> { clear(level); if (type == MutantExtra.GIANT.get()) camera(level, 17, 6.5, 3, 3.6, 0); else camera(level, type == MutantExtra.GHAST.get() ? 11 : 6.5, 2.6, 1.5, 1, 0); });
+        run(3, level -> { clear(level); if (type == MutantExtra.ENDER_DRAGON.get()) camera(level, 15, 6, 4, 1.6, 0); else if (type == MutantExtra.GIANT.get()) camera(level, 17, 6.5, 3, 3.6, 0); else camera(level, type == MutantExtra.GHAST.get() ? 11 : 6.5, 2.6, 1.5, 1, 0); });
         run(8, level -> {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
@@ -623,6 +625,9 @@ public class Shots {
         show("illusioner", MutantExtra.ILLUSIONER.get(), false, "slash 2.4 6 10 15", "volley 9 8 13 26", "rain 9 12 30 44", "dazzle 8 12 22 28", "mirror 6 10 16 22 34", "stunned 6 24");
         show("elder_guardian", MutantExtra.ELDER_GUARDIAN.get(), true, "beam 11 24 40", "prisms 11 20 40", "ram 9 8 15", "judgement 9 18 26", "maelstrom 9 24 54", "stun 8 24", "call 9 26");
         show("giant", MutantExtra.GIANT.get(), false, "stomp 4 10 17", "smash 8 18 27 32", "grab 4.5 14 24 50 63 68", "hurl 14 12 30 40 52", "roar 9 12 24", "kneel 8 30");
+        show("warden", MutantExtra.WARDEN.get(), false, "claw 3 6 10 18 22", "slam 8 16 22 32", "sonic 9 14 30 35 42", "rings 8 12 20 36 48", "souls 9 20 34 48", "burrow 9 8 16 30 48 56 64", "sniff 8 14 30", "deafened 7 14 60");
+        show("wither", MutantExtra.WITHER.get(), false, "skulls 11 14 26 40", "reap 3 8 13 21", "charge 11 12 22 30", "graves 10 14 24 40", "nova 8 30 66 72", "spent 7 12 60", "call 9 26");
+        show("ender_dragon", MutantExtra.ENDER_DRAGON.get(), false, "bite 6 6 11", "tail 6 8 13 17 22", "breath 9 14 26 50", "fire 12 19 34 62", "dive 11 6 20 36 46 54 64", "crystals 9 24 50", "gust 6 8 14 26", "stunned 8 14 60");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -766,6 +771,13 @@ public class Shots {
             held(MutantExtra.MIRAGE_GLASS.get(), "mirage");
             held(MutantExtra.COLOSSUS_KNUCKLE.get(), "knuckle");
             held(MutantExtra.ELDERS_PRISM.get(), "prismeye");
+        }
+        if (wants("items") || wants("items10")) {
+            held(MutantExtra.HEART_OF_THE_DEEP.get(), "deepheart");
+        }
+        if (wants("items") || wants("items11")) {
+            held(MutantExtra.SOULREAPER.get(), "soulreaper");
+            held(MutantExtra.WYRM_HORN.get(), "wyrmhorn");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

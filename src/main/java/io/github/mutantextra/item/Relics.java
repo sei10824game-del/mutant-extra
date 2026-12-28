@@ -1,5 +1,6 @@
 package io.github.mutantextra.item;
 
+import io.github.mutantextra.entity.MutantWarden;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.StemBlock;
@@ -879,6 +880,58 @@ public final class Relics {
             puff(level, ParticleTypes.ENCHANTED_HIT, player.position().add(0, 1.4, 0), 120, 2.4, 0.6);
             MutantItems.play(level, player, SoundEvents.ELDER_GUARDIAN_CURSE, 1);
             return 300;
+        });
+    }
+
+    /** Mutant Warden. */
+    public static Item heartOfTheDeep() {
+        return new Relic(900, 9, 1.2, (level, player) -> {
+            MutantWarden.boom(player, player.getEyePosition().add(0, -0.3, 0), player.getLookAngle(), 20, 14, e -> MutantItems.mayHarm(player, e));
+            MutantItems.play(level, player, SoundEvents.WARDEN_SONIC_BOOM, 1.1F);
+            return 120;
+        }, (level, player) -> {
+            for (int i = -2; i <= 2; i++) Spike.line(MutantExtra.SCULK_SPIKE.get(), level, player, player.position().add(heading(player).yRot(-i * 0.35F).scale(1.6)), player.getYRot() + i * 20, 10, 10);
+            MutantItems.play(level, player, SoundEvents.WARDEN_ATTACK_IMPACT, 0.7F);
+            return 140;
+        });
+    }
+
+    /** Mutant Wither. */
+    public static Item soulreaper() {
+        return new Relic(1200, 13, 1.0, (level, player) -> {
+            wisps(level, player, MutantExtra.SOUL_SKULL.get(), 5, 0.9F);
+            MutantItems.play(level, player, SoundEvents.WITHER_SHOOT, 0.8F);
+            return 80;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 6)) {
+                if (!strike(player, e, 10)) continue;
+                e.addEffect(new MobEffectInstance(MobEffects.WITHER, 160, 1), player);
+                player.heal(3);
+                puff(level, ParticleTypes.SOUL, e.position().add(0, 1, 0), 12, 0.4, 0.05);
+            }
+            for (int i = 0; i < 16; i++) puff(level, ParticleTypes.SWEEP_ATTACK, player.position().add(new Vec3(3.5, 1, 0).yRot(i * 0.393F)), 1, 0, 0);
+            MutantItems.play(level, player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F);
+            return 160;
+        });
+    }
+
+    /** Mutant Ender Dragon. */
+    public static Item wyrmHorn() {
+        return new Relic(900, 7, 1.4, (level, player) -> {
+            for (LivingEntity e : ahead(player, 14)) strike(player, e, 14);
+            for (int i = 1; i < 30; i++) puff(level, ParticleTypes.DRAGON_BREATH, player.getEyePosition().add(player.getLookAngle().scale(i * 0.45)), 4, i * 0.05, 0.02);
+            MutantItems.play(level, player, SoundEvents.ENDER_DRAGON_SHOOT, 0.7F);
+            return 100;
+        }, (level, player) -> {
+            for (LivingEntity e : around(player, 9)) {
+                strike(player, e, 5);
+                MutantMob.push(e, e.position().subtract(player.position()), 1.6, 0.7);
+            }
+            MutantMob.push(player, player.getLookAngle(), 0.6, 1.5);
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 160));
+            puff(level, ParticleTypes.CLOUD, player.position(), 80, 1.6, 0.2);
+            MutantItems.play(level, player, SoundEvents.ENDER_DRAGON_FLAP, 0.7F);
+            return 180;
         });
     }
 }

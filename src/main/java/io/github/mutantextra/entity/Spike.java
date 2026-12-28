@@ -72,19 +72,25 @@ public class Spike extends Projectile {
         else if (isRift()) e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 25, 1));
         else if (getType() == MutantExtra.TORCHFLOWER.get()) e.setSecondsOnFire(5);
         else if (getType() == MutantExtra.PITCHER_PLANT.get()) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 4));
+        else if (isGrave()) e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+        else if (isSculk()) e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100));
         else if (isToadstool()) {
             e.addEffect(new MobEffectInstance(MobEffects.POISON, 80));
             MutantMob.push(e, Vec3.ZERO, 0, 0.9); // springy
         } else if (!isStone()) chill(e, 100);
     }
 
-    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : isStone() ? SoundEvents.GILDED_BLACKSTONE_BREAK : isToadstool() ? SoundEvents.FUNGUS_BREAK : isPlant() ? SoundEvents.CROP_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
+    protected void crack() { playSound(isMagma() ? SoundEvents.LAVA_EXTINGUISH : isRift() ? SoundEvents.AMETHYST_CLUSTER_BREAK : isStone() ? SoundEvents.GILDED_BLACKSTONE_BREAK : isToadstool() ? SoundEvents.FUNGUS_BREAK : isPlant() ? SoundEvents.CROP_BREAK : isSculk() ? SoundEvents.SCULK_BLOCK_BREAK : isGrave() ? SoundEvents.BONE_BLOCK_BREAK : SoundEvents.GLASS_BREAK, isMagma() ? 0.3F : 0.7F, 0.6F + random.nextFloat() * 0.3F); }
 
     private boolean isMagma() { return getType() == MutantExtra.MAGMA_SPIKE.get(); }
 
     private boolean isStone() { return getType() == MutantExtra.BLACKSTONE_SPIKE.get(); }
 
     private boolean isPlant() { return getType() == MutantExtra.TORCHFLOWER.get() || getType() == MutantExtra.PITCHER_PLANT.get(); }
+
+    private boolean isGrave() { return getType() == MutantExtra.GRAVE_RIB.get(); }
+
+    private boolean isSculk() { return getType() == MutantExtra.SCULK_SPIKE.get(); }
 
     private boolean isToadstool() { return getType() == MutantExtra.TOADSTOOL.get(); }
 
