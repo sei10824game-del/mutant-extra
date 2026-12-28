@@ -1,5 +1,16 @@
 package io.github.mutantextra.harness;
 
+import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.nbt.CompoundTag;
+import io.github.mutantextra.entity.StormRod;
+import io.github.mutantextra.entity.MutantChargedCreeper;
+import io.github.mutantextra.entity.MutantChickenJockey;
+import io.github.mutantextra.entity.MutantSpiderJockey;
+import io.github.mutantextra.entity.MutantJockey;
+import io.github.mutantextra.entity.MutantKillerBunny;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.monster.WitherSkeleton;
 import io.github.mutantextra.entity.MutantEnderDragon;
@@ -214,6 +225,63 @@ public class MutantTests {
         m.invulnerableTime = 0;
         m.hurt(m.damageSources().magic(), 10);
         return before - m.getHealth();
+    }
+
+    static void half(MutantMob m, int which) {
+        CompoundTag tag = new CompoundTag();
+        m.addAdditionalSaveData(tag);
+        tag.putByte("Half", (byte) which);
+        m.readAdditionalSaveData(tag);
+    }
+
+    /** Both halves fight on, survive a restart, and only the last one leaves the trophy. */
+    private static <T extends MutantJockey> void jockey(String name, Supplier<EntityType<T>> type, Supplier<Item> trophy) {
+        for (boolean riderFirst : new boolean[]{false, true}) test(name + "_splits" + (riderFirst ? "_rider_first" : ""), 120, h -> {
+            Duel<T> d = duel(h, type.get(), 9);
+            float all = d.mutant.getMaxHealth();
+            h.runAtTickTime(5, () -> d.mutant.hurt(h.getLevel().damageSources().magic(), all * 0.6F));
+            h.runAtTickTime(45, () -> {
+                List<MutantJockey> two = d.near(MutantJockey.class);
+                need(h, two.size() == 2 && d.mutant.half() == MutantJockey.MOUNT && d.mutant.other() != null && d.mutant.other().half() == MutantJockey.RIDER && d.mutant.other().other() == d.mutant, two.size() + " halves");
+                need(h, two.stream().allMatch(m -> m.getHealth() == m.getMaxHealth() && m.getMaxHealth() == all * 0.35F && m.getTarget() == d.prey), "health " + d.mutant.getHealth());
+                need(h, d.mutant.getBbHeight() < type.get().getHeight() && d.mutant.other().getBbWidth() < d.mutant.getBbWidth(), "size");
+                CompoundTag tag = d.mutant.other().saveWithoutId(new CompoundTag());
+                MutantJockey again = type.get().create(h.getLevel());
+                again.load(tag);
+                need(h, again.half() == MutantJockey.RIDER && again.other() == d.mutant && again.getBbHeight() == d.mutant.other().getBbHeight() && again.getMaxHealth() == all * 0.35F, "forgets who it is");
+                MutantJockey first = riderFirst ? d.mutant.other() : d.mutant, last = first.other();
+                first.kill();
+                need(h, d.near(ItemEntity.class).stream().noneMatch(i -> i.getItem().is(trophy.get())), "two trophies");
+                h.runAtTickTime(h.getTick() + 5, () -> {
+                    need(h, last.attack() == MutantJockey.GRIEF && last.hasEffect(MobEffects.DAMAGE_BOOST) && poke(last) == 17.5F, "attack " + last.attack());
+                    last.hurt(h.getLevel().damageSources().playerAttack(h.makeMockPlayer()), 1);
+                    last.kill();
+                    need(h, d.near(ItemEntity.class).stream().filter(i -> i.getItem().is(trophy.get())).count() == 1, "no trophy");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    /** Puts a mutant where the ordinary one still stands, as both potion mods do, and looks at what is left. */
+    private static void mutates(GameTestHelper h, Mob mount, Mob rider, boolean onRider, EntityType<? extends MutantMob> expected) {
+        var level = h.getLevel();
+        mount.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+        level.addFreshEntity(mount);
+        if (rider != null) {
+            rider.moveTo(mount.position());
+            level.addFreshEntity(rider);
+            rider.startRiding(mount, true);
+            mount.positionRider(rider);
+        }
+        Mob old = onRider ? rider : mount;
+        MutantMob usual = (old instanceof Rabbit ? MutantExtra.RABBIT : old instanceof Chicken ? MutantExtra.CHICKEN : old instanceof net.minecraft.world.entity.monster.Spider ? MutantExtra.SPIDER : MutantExtra.COW).get().create(level);
+        usual.copyPosition(old);
+        level.addFreshEntity(usual);
+        old.discard();
+        List<Mob> left = level.getEntitiesOfClass(Mob.class, new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(20, 13, 20))));
+        need(h, left.size() == 1 && left.get(0).getType() == expected, "expected " + expected + ", found " + left);
+        left.get(0).discard();
     }
 
     private static void rooted(MutantMob m) { m.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0); }
@@ -3035,6 +3103,175 @@ public class MutantTests {
         relic("soulreaper", MutantExtra.SOULREAPER, true, 4, 3, w -> need(w.helper, w.lost() >= 10, "lost " + w.lost()));
         relic("wyrm_horn", MutantExtra.WYRM_HORN, false, 9, 3, w -> need(w.helper, w.lost() == 14, "lost " + w.lost()));
         relic("wyrm_horn", MutantExtra.WYRM_HORN, true, 5, 8, w -> need(w.helper, w.lost() == 5 && w.prey.distanceTo(w.player) > 7, "lost " + w.lost() + ", " + w.prey.distanceTo(w.player)));
+        // ---- killer bunny
+        attack("killer_bunny_bite", MutantExtra.KILLER_BUNNY, MutantKillerBunny.BITE, 1.8, d -> { rooted(d.mutant); d.mutant.setHealth(150); }, d -> need(d.helper, d.hurt() && d.mutant.getHealth() >= 155, "health " + d.mutant.getHealth()));
+        attack("killer_bunny_lunge", MutantExtra.KILLER_BUNNY, MutantKillerBunny.LUNGE, 8, d -> d.mutant.setHealth(150), d -> need(d.helper, d.prey.getHealth() <= 988 && d.mutant.getHealth() >= 154, "health " + d.prey.getHealth()));
+        attack("killer_bunny_flurry", MutantExtra.KILLER_BUNNY, MutantKillerBunny.FLURRY, 4, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() <= 985, "health " + d.prey.getHealth()));
+        test("killer_bunny_hits_the_wall", 60, h -> {
+            for (int y = 2; y < 6; y++) for (int x = 5; x < 16; x++) h.setBlock(new BlockPos(x, y, 12), Blocks.STONE);
+            Duel<MutantKillerBunny> d = duel(h, MutantExtra.KILLER_BUNNY.get(), 5);
+            d.prey.moveTo(h.absoluteVec(new Vec3(10.5, 2, 14.5)));
+            d.mutant.queueAttack(MutantKillerBunny.LUNGE);
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantKillerBunny.STUNNED && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()));
+        });
+        test("killer_bunny_shakes_its_prey", 100, h -> {
+            Duel<MutantKillerBunny> d = duel(h, MutantExtra.KILLER_BUNNY.get(), 4);
+            d.mutant.queueAttack(MutantKillerBunny.THROAT);
+            h.runAtTickTime(45, () -> need(h, d.prey.getVehicle() == d.mutant, "not in its mouth"));
+            h.succeedWhen(() -> need(h, h.getTick() > 45 && d.prey.getVehicle() == null && d.prey.getHealth() <= 979 && d.gap() > 3, "health " + d.prey.getHealth() + ", gap " + d.gap()));
+        });
+        test("killer_bunny_lets_go_when_beaten", 60, h -> {
+            Duel<MutantKillerBunny> d = duel(h, MutantExtra.KILLER_BUNNY.get(), 4);
+            d.mutant.queueAttack(MutantKillerBunny.THROAT);
+            h.succeedWhen(() -> {
+                if (d.prey.getVehicle() == d.mutant) poke(d.mutant);
+                need(h, d.mutant.attack() == MutantKillerBunny.STUNNED && d.prey.getVehicle() == null, "attack " + d.mutant.attack() + ", " + d.prey.getVehicle());
+            });
+        });
+        attack("killer_bunny_calls", MutantExtra.KILLER_BUNNY, MutantKillerBunny.CALL, 8, d -> {}, d -> need(d.helper, d.near(Rabbit.class).size() == 3 && d.near(Rabbit.class).stream().allMatch(r -> r.getVariant() == Rabbit.Variant.EVIL), "nobody came"));
+        test("killer_bunny_hates_explosions", 40, h -> {
+            Duel<MutantKillerBunny> d = duel(h, MutantExtra.KILLER_BUNNY.get(), 6);
+            rooted(d.mutant);
+            float before = d.mutant.getHealth();
+            h.runAtTickTime(5, () -> d.mutant.hurt(h.getLevel().damageSources().explosion(null, null), 20));
+            h.runAtTickTime(12, () -> { need(h, d.mutant.attack() == MutantKillerBunny.STUNNED && before - d.mutant.getHealth() > 30, "lost " + (before - d.mutant.getHealth())); h.succeed(); });
+        });
+        test("killer_bunny_hunts_wolves", 60, h -> {
+            MutantKillerBunny m = h.spawn(MutantExtra.KILLER_BUNNY.get(), new BlockPos(10, 2, 5));
+            Mob wolf = sturdy(h, EntityType.WOLF, new Vec3(10.5, 2, 9));
+            h.succeedWhen(() -> need(h, m.getTarget() == wolf, "ignores the wolf"));
+        });
+        test("killer_bunnies_among_the_rabbits", 20, h -> h.runAtTickTime(10, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 19, 1, 19)) h.setBlock(p, Blocks.GRASS_BLOCK);
+            int came = 0, kin = 0;
+            for (int i = 0; i < 1500; i++) {
+                Rabbit one = EntityType.RABBIT.create(h.getLevel());
+                one.moveTo(h.absoluteVec(new Vec3(10.5, 2, 10.5)));
+                ForgeEventFactory.onFinalizeSpawn(one, h.getLevel(), h.getLevel().getCurrentDifficultyAt(one.blockPosition()), MobSpawnType.NATURAL, null, null);
+                for (MutantMob m : h.getLevel().getEntitiesOfClass(MutantMob.class, one.getBoundingBox().inflate(4))) {
+                    if (m.getType() == MutantExtra.KILLER_BUNNY.get()) came++; else kin++;
+                    m.discard();
+                }
+            }
+            need(h, came > 3 && kin > came, came + " killers, " + kin + " others");
+            h.succeed();
+        }));
+        // ---- spider jockey
+        attack("spider_jockey_bite", MutantExtra.SPIDER_JOCKEY, MutantSpiderJockey.BITE, 3, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.prey.hasEffect(MobEffects.POISON), "no poison"));
+        attack("spider_jockey_volley", MutantExtra.SPIDER_JOCKEY, MutantSpiderJockey.VOLLEY, 12, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() <= 985, "health " + d.prey.getHealth()));
+        attack("spider_jockey_ambush", MutantExtra.SPIDER_JOCKEY, MutantSpiderJockey.AMBUSH, 11, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 988 && d.mutant.onGround(), "health " + d.prey.getHealth()));
+        attack("spider_jockey_snare", MutantExtra.SPIDER_JOCKEY, MutantSpiderJockey.SNARE, 12, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.gap() < 9, "gap " + d.gap()));
+        attack("spider_jockey_scuttle", MutantExtra.SPIDER_JOCKEY, MutantSpiderJockey.SCUTTLE, 9, d -> half(d.mutant, MutantJockey.MOUNT), d -> need(d.helper, d.hurt(), "went past"));
+        attack("spider_jockey_backflip", MutantExtra.SPIDER_JOCKEY, MutantSpiderJockey.BACKFLIP, 1.8, d -> { rooted(d.mutant); half(d.mutant, MutantJockey.RIDER); }, d -> need(d.helper, d.prey.getHealth() <= 985 && d.gap() > 3, "health " + d.prey.getHealth() + ", gap " + d.gap()));
+        test("spider_jockey_climbs", 200, h -> {
+            for (int y = 2; y < 7; y++) for (int x = 1; x < 20; x++) h.setBlock(new BlockPos(x, y, 10), Blocks.STONE);
+            Duel<MutantSpiderJockey> d = duel(h, MutantExtra.SPIDER_JOCKEY.get(), 10);
+            h.succeedWhen(() -> need(h, d.mutant.getY() > h.absolutePos(new BlockPos(0, 6, 0)).getY(), "stays below"));
+        });
+        jockey("spider_jockey", MutantExtra.SPIDER_JOCKEY, MutantExtra.RATTLEBOW);
+        // ---- chicken jockey
+        attack("chicken_jockey_peck", MutantExtra.CHICKEN_JOCKEY, MutantChickenJockey.PECK, 2.4, d -> rooted(d.mutant), d -> need(d.helper, d.prey.getHealth() <= 986, "health " + d.prey.getHealth()));
+        attack("chicken_jockey_joust", MutantExtra.CHICKEN_JOCKEY, MutantChickenJockey.JOUST, 10, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 987 && d.prey.getHealth() > 960, "health " + d.prey.getHealth()));
+        test("chicken_jockey_hits_the_wall", 90, h -> {
+            for (int y = 2; y < 6; y++) for (int x = 5; x < 16; x++) h.setBlock(new BlockPos(x, y, 13), Blocks.STONE);
+            Duel<MutantChickenJockey> d = duel(h, MutantExtra.CHICKEN_JOCKEY.get(), 10);
+            d.mutant.queueAttack(MutantChickenJockey.JOUST);
+            h.succeedWhen(() -> need(h, d.mutant.attack() == MutantJockey.GRIEF && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()));
+        });
+        attack("chicken_jockey_swoop", MutantExtra.CHICKEN_JOCKEY, MutantChickenJockey.SWOOP, 9, d -> {}, d -> need(d.helper, d.prey.getHealth() <= 991 && !d.near(Shard.class).isEmpty(), "health " + d.prey.getHealth()));
+        attack("chicken_jockey_hatch", MutantExtra.CHICKEN_JOCKEY, MutantChickenJockey.HATCH, 8, d -> {}, d -> need(d.helper, d.near(Zombie.class).size() == 3 && d.near(Zombie.class).stream().allMatch(z -> z.isBaby() && !z.isPassenger()), "no children"));
+        attack("chicken_jockey_flurry", MutantExtra.CHICKEN_JOCKEY, MutantChickenJockey.FLURRY, 1.9, d -> { rooted(d.mutant); half(d.mutant, MutantJockey.RIDER); }, d -> need(d.helper, d.prey.getHealth() <= 978, "health " + d.prey.getHealth()));
+        attack("chicken_jockey_tantrum", MutantExtra.CHICKEN_JOCKEY, MutantChickenJockey.TANTRUM, 2.4, d -> { rooted(d.mutant); half(d.mutant, MutantJockey.RIDER); }, d -> need(d.helper, d.prey.getHealth() <= 990, "health " + d.prey.getHealth()));
+        jockey("chicken_jockey", MutantExtra.CHICKEN_JOCKEY, MutantExtra.JOUSTING_LANCE);
+        // ---- charged creeper
+        attack("charged_creeper_shock", MutantExtra.CHARGED_CREEPER, MutantChargedCreeper.SHOCK, 2.6, d -> rooted(d.mutant), d -> need(d.helper, d.hurt(), "missed"));
+        test("charged_creeper_arcs", 60, h -> {
+            Duel<MutantChargedCreeper> d = duel(h, MutantExtra.CHARGED_CREEPER.get(), 9);
+            rooted(d.mutant);
+            Mob near = sturdy(h, EntityType.COW, new Vec3(14.5, 2, 15)), next = sturdy(h, EntityType.COW, new Vec3(18.5, 2, 15)), hidden = sturdy(h, EntityType.COW, new Vec3(5.5, 2, 14));
+            for (int y = 2; y < 7; y++) for (int z = 10; z < 19; z++) h.setBlock(new BlockPos(8, y, z), Blocks.STONE);
+            d.mutant.queueAttack(MutantChargedCreeper.ARC);
+            h.runAtTickTime(40, () -> { need(h, d.hurt() && near.getHealth() < 1000 && next.getHealth() < 1000 && hidden.getHealth() == 1000, d.prey.getHealth() + " " + near.getHealth() + " " + next.getHealth() + " " + hidden.getHealth()); h.succeed(); });
+        });
+        test("charged_creeper_fence", 160, h -> {
+            Duel<MutantChargedCreeper> d = duel(h, MutantExtra.CHARGED_CREEPER.get(), 9);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantChargedCreeper.FENCE);
+            h.runAtTickTime(60, () -> {
+                List<StormRod> rods = d.near(StormRod.class);
+                need(h, rods.size() == 3 && !d.hurt(), rods.size() + " rods");
+            });
+            boolean[] shocked = {false};
+            h.onEachTick(() -> {
+                shocked[0] |= d.prey.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                List<StormRod> rods = d.near(StormRod.class);
+                if (h.getTick() > 60 && !shocked[0] && rods.size() == 3) d.prey.moveTo(rods.get(0).position().add(rods.get(1).position()).scale(0.5)); // its other attacks throw it out again
+            });
+            h.runAtTickTime(155, () -> { need(h, shocked[0] && d.near(StormRod.class).isEmpty(), "shocked " + shocked[0]); h.succeed(); });
+        });
+        attack("charged_creeper_blink", MutantExtra.CHARGED_CREEPER, MutantChargedCreeper.BLINK, 11, d -> rooted(d.mutant), d -> need(d.helper, d.hurt() && d.mutant.getZ() > d.helper.absolutePos(new BlockPos(0, 0, 13)).getZ(), "still there"));
+        test("charged_creeper_overloads", 80, h -> {
+            Duel<MutantChargedCreeper> d = duel(h, MutantExtra.CHARGED_CREEPER.get(), 5);
+            rooted(d.mutant);
+            h.setBlock(new BlockPos(12, 2, 6), Blocks.GLASS);
+            Creeper small = h.spawn(EntityType.CREEPER, new BlockPos(6, 2, 8));
+            small.setNoAi(true);
+            d.mutant.queueAttack(MutantChargedCreeper.OVERLOAD);
+            h.runAtTickTime(40, () -> need(h, !d.hurt(), "too early"));
+            h.runAtTickTime(60, () -> {
+                need(h, d.prey.getHealth() < 985 && small.isPowered() && small.isAlive(), "health " + d.prey.getHealth());
+                h.assertBlockPresent(Blocks.GLASS, new BlockPos(12, 2, 6));
+                h.succeed();
+            });
+        });
+        test("charged_creeper_fizzles_out", 60, h -> {
+            Duel<MutantChargedCreeper> d = duel(h, MutantExtra.CHARGED_CREEPER.get(), 4);
+            rooted(d.mutant);
+            d.mutant.queueAttack(MutantChargedCreeper.OVERLOAD);
+            for (int t : new int[]{10, 18, 26}) h.runAtTickTime(t, () -> poke(d.mutant));
+            h.runAtTickTime(55, () -> { need(h, d.mutant.attack() == MutantChargedCreeper.STUNNED && !d.mutant.glows() && !d.hurt() && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
+        });
+        test("charged_creeper_feeds_on_lightning", 20, h -> {
+            MutantChargedCreeper m = h.spawn(MutantExtra.CHARGED_CREEPER.get(), new BlockPos(10, 2, 10));
+            m.setHealth(100);
+            m.thunderHit(h.getLevel(), EntityType.LIGHTNING_BOLT.create(h.getLevel()));
+            need(h, m.getHealth() == 140 && !m.isOnFire() && !m.hurt(h.getLevel().damageSources().lightningBolt(), 5), "health " + m.getHealth());
+            h.succeed();
+        });
+        test("odd_ones_mutate_into_their_own", 20, h -> {
+            Vec3 at = h.absoluteVec(new Vec3(10.5, 2, 10.5));
+            var level = h.getLevel();
+            Supplier<Rabbit> evil = () -> { Rabbit r = EntityType.RABBIT.create(level); r.setVariant(Rabbit.Variant.EVIL); return r; };
+            Supplier<Creeper> charged = () -> { Creeper c = EntityType.CREEPER.create(level); CompoundTag t = new CompoundTag(); t.putBoolean("powered", true); c.readAdditionalSaveData(t); return c; };
+            Supplier<Mob> child = () -> { Zombie z = EntityType.ZOMBIE.create(level); z.setBaby(true); return z; };
+            mutates(h, evil.get(), null, false, MutantExtra.KILLER_BUNNY.get());
+            mutates(h, EntityType.RABBIT.create(level), null, false, MutantExtra.RABBIT.get());
+            mutates(h, charged.get(), null, false, MutantExtra.CHARGED_CREEPER.get());
+            mutates(h, EntityType.CREEPER.create(level), null, false, MutantExtra.COW.get());
+            for (boolean rider : new boolean[]{false, true}) {
+                mutates(h, EntityType.SPIDER.create(level), EntityType.SKELETON.create(level), rider, MutantExtra.SPIDER_JOCKEY.get());
+                mutates(h, EntityType.CAVE_SPIDER.create(level), EntityType.STRAY.create(level), rider, MutantExtra.SPIDER_JOCKEY.get());
+                mutates(h, EntityType.CHICKEN.create(level), child.get(), rider, MutantExtra.CHICKEN_JOCKEY.get());
+            }
+            mutates(h, EntityType.SPIDER.create(level), null, false, MutantExtra.SPIDER.get());
+            mutates(h, EntityType.CHICKEN.create(level), null, false, MutantExtra.CHICKEN.get());
+            // a mutant that merely spawns beside a charged creeper is left alone
+            Creeper creeper = charged.get();
+            creeper.moveTo(at);
+            level.addFreshEntity(creeper);
+            var cow = h.spawn(MutantExtra.COW.get(), new Vec3(11.5, 2, 10.5));
+            need(h, cow.isAlive() && creeper.isAlive(), "took the neighbour");
+            h.succeed();
+        });
+        // ---- their trophies
+        relic("vorpal_fang", MutantExtra.VORPAL_FANG, false, 4, 3, w -> need(w.helper, w.lost() == 9, "lost " + w.lost()));
+        relic("vorpal_fang", MutantExtra.VORPAL_FANG, true, 10, 40, w -> need(w.helper, w.lost() >= 14, "lost " + w.lost()));
+        relic("rattlebow", MutantExtra.RATTLEBOW, false, 9, 20, w -> need(w.helper, w.lost() >= 6, "lost " + w.lost()));
+        relic("rattlebow", MutantExtra.RATTLEBOW, true, 11, 30, w -> need(w.helper, w.prey.distanceTo(w.player) < 9, "at " + w.prey.distanceTo(w.player)));
+        relic("jousting_lance", MutantExtra.JOUSTING_LANCE, false, 6, 3, w -> need(w.helper, w.lost() == 13, "lost " + w.lost()));
+        relic("jousting_lance", MutantExtra.JOUSTING_LANCE, true, 3, 30, w -> need(w.helper, w.lost() > 0 && w.player.hasEffect(MobEffects.SLOW_FALLING), "lost " + w.lost()));
+        relic("storm_core", MutantExtra.STORM_CORE, false, 12, 3, w -> need(w.helper, w.lost() == 12, "lost " + w.lost()));
+        relic("storm_core", MutantExtra.STORM_CORE, true, 9, 3, w -> need(w.helper, w.lost() == 10 && w.prey.distanceTo(w.player) < 5, "lost " + w.lost() + ", " + w.prey.distanceTo(w.player)));
         test("maul_fist_and_grimoire_work", 140, h -> {
             Player p = h.makeMockPlayer();
             p.moveTo(h.absoluteVec(new Vec3(10.5, 2, 3)));
@@ -3158,7 +3395,9 @@ public class MutantTests {
                         ForgeEventFactory.onFinalizeSpawn(one, h.getLevel(), h.getLevel().getCurrentDifficultyAt(one.blockPosition()), settled && i >= 200 ? MobSpawnType.STRUCTURE : MobSpawnType.NATURAL, null, null);
                         List<? extends MutantAnimal> mutants = h.getEntities(type.get(), new BlockPos(10, 2, 10), 9);
                         need(h, !settled || i >= 200 || mutants.isEmpty(), "comes out of nowhere");
-                        need(h, mutants.size() == (one.isSpawnCancelled() ? 1 : 0), "one too many");
+                        List<MutantKillerBunny> beasts = h.getEntities(MutantExtra.KILLER_BUNNY.get(), new BlockPos(10, 2, 10), 9);
+                        need(h, mutants.size() + beasts.size() == (one.isSpawnCancelled() ? 1 : 0) && (beasts.isEmpty() || kin == EntityType.RABBIT), "one too many");
+                        beasts.forEach(Entity::discard);
                         for (MutantAnimal m : mutants) {
                             came++;
                             need(h, (!m.removeWhenFarAway(1e6) || m.requiresCustomPersistence()) != (swims || kin == EntityType.AXOLOTL || kin == EntityType.BAT), "vanishes: " + swims);
@@ -3226,6 +3465,7 @@ public class MutantTests {
         mobs.put("illusioner", MutantExtra.ILLUSIONER); mobs.put("giant", MutantExtra.GIANT); mobs.put("elder_guardian", MutantExtra.ELDER_GUARDIAN);
         mobs.put("warden", MutantExtra.WARDEN);
         mobs.put("wither", MutantExtra.WITHER); mobs.put("ender_dragon", MutantExtra.ENDER_DRAGON);
+        mobs.put("killer_bunny", MutantExtra.KILLER_BUNNY); mobs.put("spider_jockey", MutantExtra.SPIDER_JOCKEY); mobs.put("chicken_jockey", MutantExtra.CHICKEN_JOCKEY); mobs.put("charged_creeper", MutantExtra.CHARGED_CREEPER);
         Map<String, Supplier<Item>> trophies = new java.util.HashMap<>(Map.of("spider", MutantExtra.WEB_SLINGER, "drowned", MutantExtra.DROWNED_ANCHOR, "slime", MutantExtra.SLIME_CORE, "witch", MutantExtra.WITCH_FLASK, "piglin", MutantExtra.GILDED_CLEAVER,
                 "ghast", MutantExtra.WAILING_HEART, "guardian", MutantExtra.ABYSSAL_EYE, "stray", MutantExtra.GLACIAL_BOW));
         trophies.putAll(Map.of("silverfish", MutantExtra.STONEGNAWER, "endermite", MutantExtra.RIFT_SCYTHE, "magma_cube", MutantExtra.VOLCANIC_GAUNTLET, "wolf", MutantExtra.ALPHA_FANG, "chicken", MutantExtra.GALE_WING, "sheep", MutantExtra.THUNDER_HORN));
@@ -3242,6 +3482,7 @@ public class MutantTests {
         trophies.put("illusioner", MutantExtra.MIRAGE_GLASS); trophies.put("giant", MutantExtra.COLOSSUS_KNUCKLE); trophies.put("elder_guardian", MutantExtra.ELDERS_PRISM);
         trophies.put("warden", MutantExtra.HEART_OF_THE_DEEP);
         trophies.put("wither", MutantExtra.SOULREAPER); trophies.put("ender_dragon", MutantExtra.WYRM_HORN);
+        trophies.put("killer_bunny", MutantExtra.VORPAL_FANG); trophies.put("spider_jockey", MutantExtra.RATTLEBOW); trophies.put("chicken_jockey", MutantExtra.JOUSTING_LANCE); trophies.put("charged_creeper", MutantExtra.STORM_CORE);
         mobs.forEach((name, type) -> {
             test(name + "_hunts_villager", 600, h -> {
                 MutantMob m = h.spawn(type.get(), new BlockPos(4, 2, 4));

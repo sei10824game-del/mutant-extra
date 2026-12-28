@@ -1,5 +1,6 @@
 package io.github.mutantextra.client;
 
+import io.github.mutantextra.entity.MutantJockey;
 import io.github.mutantextra.entity.MutantWither;
 import io.github.mutantextra.entity.MutantElderGuardian;
 import io.github.mutantextra.entity.MutantIllusioner;
@@ -1135,6 +1136,94 @@ class MutantModel<T extends MutantMob> extends HierarchicalModel<T> {
         for (int i = 0; i < 6; i++) {
             m.part("tail" + i).yRot += Mth.sin(age * 0.07F - i * 0.55F) * 0.1F + Mth.sin(swing * 0.28F - i * 0.5F) * 0.06F * amount;
             m.part("tail" + i).xRot += Mth.sin(age * 0.05F - i * 0.4F) * 0.03F;
+        }
+    }
+
+    static void killerBunny(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.85F);
+        float breath = Mth.sin(age * 0.16F);
+        m.part("trunk").xRot += Mth.cos(swing * 0.85F) * 0.12F * amount;
+        m.part("neck").xRot += breath * 0.04F + 0.2F * amount;
+        m.part("jaw").xRot += Math.max(0, breath) * 0.16F;
+        m.part("tail").yRot += Mth.sin(age * 0.4F) * 0.12F;
+        ears(m, "ear", age);
+        for (int i = 0; i < 3; i++) m.part("skull" + i).zRot += Mth.sin(age * 0.12F + i) * 0.12F + Mth.sin(swing * 0.85F + i) * 0.3F * amount;
+        m.part("whisker_r").zRot += Mth.sin(age * 0.6F) * 0.08F;
+        m.part("whisker_l").zRot -= Mth.sin(age * 0.6F) * 0.08F;
+    }
+
+    /** What both jockeys share: the missing half is hidden, and a rider without a mount stands on his own feet. */
+    private static void jockey(MutantModel<?> m, MutantJockey mob, String mount, float stand, float swing, float amount, float age) {
+        ModelPart rider = m.part("rider");
+        m.part(mount).visible = mob.half() != MutantJockey.RIDER;
+        rider.visible = mob.half() != MutantJockey.MOUNT;
+        float breath = Mth.sin(age * 0.08F);
+        m.part("rbelly").xRot += breath * 0.04F;
+        m.part("rjaw").xRot += Math.max(0, breath) * 0.12F;
+        if (mob.half() != MutantJockey.RIDER) {
+            rider.y += breath * 0.4F - Math.abs(Mth.sin(swing * 0.8F)) * 1.2F * amount;
+            m.part("rbelly").xRot += 0.12F * amount;
+            return;
+        }
+        float step = Mth.cos(swing * 0.75F);
+        rider.y = -stand - Math.abs(Mth.sin(swing * 0.75F)) * amount;
+        rider.z = 0;
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("rleg" + side).setRotation(-step * s * 0.8F * amount, 0, -0.06F * s);
+            m.part("rshin" + side).setRotation(Math.max(0, -Mth.sin(swing * 0.75F) * s) * 0.8F * amount, 0, 0);
+        }
+        m.part("rbelly").yRot += step * 0.12F * amount;
+    }
+
+    static void spiderJockey(MutantModel<?> m, MutantJockey mob, float swing, float amount, float age) {
+        jockey(m, mob, "body", 20.5F, swing, amount, age);
+        float breath = Mth.sin(age * 0.09F);
+        m.part("body").y += breath * 0.5F;
+        m.part("abdomen").xRot += breath * 0.035F;
+        crawl(m, 4, swing, amount);
+        for (int s = -1; s <= 1; s += 2) m.part(s < 0 ? "fang_r" : "fang_l").xRot += Mth.sin(age * 0.25F + s) * 0.07F;
+        for (int i = 0; i < 2; i++) m.part("cocoon" + i).zRot += Mth.sin(age * 0.11F + i * 2) * 0.12F;
+        m.part("rcape").xRot += 0.04F + breath * 0.04F + amount * 0.6F;
+        m.part("rein_r").xRot += Mth.sin(swing * 0.8F) * 0.2F * amount;
+        m.part("rein_l").xRot -= Mth.sin(swing * 0.8F) * 0.2F * amount;
+    }
+
+    static void chickenJockey(MutantModel<?> m, MutantJockey mob, float swing, float amount, float age) {
+        jockey(m, mob, "bird", 12.5F, swing, amount, age);
+        float step = Mth.cos(swing * 0.75F), breath = Mth.sin(age * 0.1F);
+        boolean flying = !mob.onGround();
+        for (int s = -1; s <= 1; s += 2) {
+            String side = s < 0 ? "_r" : "_l";
+            m.part("leg" + side).xRot += flying ? 0.5F : step * s * 0.85F * amount;
+            m.part("shin" + side).xRot += flying ? 0.3F : Math.max(0, Mth.sin(swing * 0.75F) * s) * 0.7F * amount;
+            m.part("wing" + side).zRot -= (flying ? 1 + Mth.sin(age * 1.4F) * 0.6F : 0.05F + breath * 0.04F) * s;
+            m.part("wing2" + side).zRot -= flying ? Mth.sin(age * 1.4F - 0.7F) * 0.5F * s : 0;
+        }
+        m.part("bird").y -= Math.abs(Mth.sin(swing * 0.75F)) * 1.4F * amount;
+        m.part("neck").xRot += Mth.sin(swing * 1.5F) * 0.2F * amount + breath * 0.03F;
+        m.part("neck").z -= Mth.sin(swing * 1.5F) * 1.5F * amount;
+        m.part("wattle").xRot += breath * 0.1F + Mth.sin(swing * 1.5F) * 0.3F * amount;
+        for (int i = 0; i < 5; i++) m.part("fan" + i).zRot += Mth.sin(age * 0.09F + i) * 0.03F;
+        m.part("pennant").yRot += Mth.sin(age * 0.2F) * 0.25F;
+    }
+
+    static void chargedCreeper(MutantModel<?> m, MutantMob mob, float swing, float amount, float age) {
+        trot(m, swing, amount, 0.7F);
+        float breath = Mth.sin(age * 0.08F);
+        m.part("neck").xRot += breath * 0.025F + 0.12F * amount;
+        m.part("neck").zRot += Mth.cos(swing * 0.35F) * 0.06F * amount;
+        pulse(m.part("core"), 1 + Mth.sin(age * 0.5F) * 0.1F);
+        for (int i = 0; i < 3; i++) m.part("rod" + i).zRot += Mth.sin(age * 0.13F + i * 2) * 0.05F;
+        for (int i = 0; i < 4; i++) { // never where they were a moment ago
+            ModelPart spark = m.part("spark" + i);
+            float a = age * 0.12F + i * Mth.HALF_PI;
+            spark.visible = mob.glows() && mob.isAlive() && ((int) (age * 0.6F) + i * 3) % 5 != 0;
+            spark.x = Mth.sin(a) * 15;
+            spark.z = Mth.cos(a) * 15;
+            spark.y += Mth.sin(age * 0.21F + i * 1.7F) * 8;
+            spark.yRot = a;
+            spark.zRot = (int) (age * 0.6F) * 1.3F + i;
         }
     }
 

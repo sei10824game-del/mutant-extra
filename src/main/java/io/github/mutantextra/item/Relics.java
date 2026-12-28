@@ -1,5 +1,7 @@
 package io.github.mutantextra.item;
 
+import io.github.mutantextra.entity.WebShot;
+import io.github.mutantextra.entity.MutantChargedCreeper;
 import io.github.mutantextra.entity.MutantWarden;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.SaplingBlock;
@@ -932,6 +934,97 @@ public final class Relics {
             puff(level, ParticleTypes.CLOUD, player.position(), 80, 1.6, 0.2);
             MutantItems.play(level, player, SoundEvents.ENDER_DRAGON_FLAP, 0.7F);
             return 180;
+        });
+    }
+
+    /** Mutant Killer Bunny. */
+    public static Item vorpalFang() {
+        return new Relic(700, 9, 1.7, (level, player) -> {
+            float fed = 0;
+            for (LivingEntity e : ahead(player, 6)) if (strike(player, e, 9)) fed += 2;
+            player.heal(Math.min(fed, 6));
+            dash(player, 1.5, 0.3);
+            MutantItems.play(level, player, SoundEvents.RABBIT_ATTACK, 0.6F);
+            return 50;
+        }, (level, player) -> {
+            LivingEntity prey = inSight(player, 24);
+            Vec3 at = prey == null ? player.pick(20, 1, false).getLocation() : prey.position();
+            Shard.lob(MutantExtra.HOLY_ORB.get(), player, player.getEyePosition(), at, (int) Mth.clamp(at.distanceTo(player.position()) * 1.3, 8, 28));
+            MutantItems.play(level, player, SoundEvents.BELL_BLOCK, 1.6F);
+            return 120;
+        });
+    }
+
+    /** Mutant Spider Jockey. */
+    public static Item rattlebow() {
+        return new Relic(700, 6, 1.6, (level, player) -> {
+            for (int i = -2; i <= 2; i++) {
+                Shard arrow = new Shard(MutantExtra.BONE_ARROW.get(), level, player);
+                arrow.setPos(player.getEyePosition().subtract(0, 0.2, 0));
+                Vec3 d = player.getLookAngle().yRot(i * 0.07F);
+                arrow.shoot(d.x, d.y, d.z, 2, 0.5F);
+                level.addFreshEntity(arrow);
+            }
+            MutantItems.play(level, player, SoundEvents.SKELETON_SHOOT, 0.7F);
+            return 40;
+        }, (level, player) -> {
+            WebShot web = new WebShot(level, player, true);
+            web.setPos(player.getEyePosition().subtract(0, 0.2, 0));
+            Vec3 d = player.getLookAngle();
+            web.shoot(d.x, d.y, d.z, 1.9F, 0);
+            level.addFreshEntity(web);
+            MutantItems.play(level, player, SoundEvents.LLAMA_SPIT, 0.7F);
+            return 60;
+        });
+    }
+
+    /** Mutant Chicken Jockey. */
+    public static Item joustingLance() {
+        return new Relic(800, 10, 1.1, (level, player) -> {
+            for (LivingEntity e : ahead(player, 8)) if (strike(player, e, 13)) MutantMob.push(e, heading(player), 1.3, 0.45);
+            dash(player, 2, 0.15);
+            MutantItems.play(level, player, SoundEvents.TRIDENT_RIPTIDE_1, 1.4F);
+            return 70;
+        }, (level, player) -> {
+            dash(player, 0.3, 1.1);
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120));
+            for (int i = 0; i < 5; i++) {
+                Vec3 at = player.position().add(new Vec3(3, 0, 0).yRot(i * Mth.TWO_PI / 5));
+                Shard.lob(MutantExtra.EGG.get(), player, player.position().add(0, 2.4, 0), at, 14);
+            }
+            MutantItems.play(level, player, SoundEvents.CHICKEN_AMBIENT, 0.6F);
+            return 140;
+        });
+    }
+
+    /** Mutant Charged Creeper. */
+    public static Item stormCore() {
+        return new Relic(700, 7, 1.6, (level, player) -> {
+            Vec3 from = player.getEyePosition().subtract(0, 0.3, 0);
+            LivingEntity e = inSight(player, 20);
+            if (e == null) return 0;
+            List<LivingEntity> near = around(player, 26);
+            for (int i = 0; e != null && i < 6; i++) {
+                LivingEntity here = e;
+                near.remove(here);
+                MutantChargedCreeper.arc(level, from, from = here.getBoundingBox().getCenter());
+                strike(player, here, i == 0 ? 12 : 8);
+                e = near.stream().filter(x -> x.distanceTo(here) < 7).min(Comparator.comparingDouble(here::distanceToSqr)).orElse(null);
+            }
+            MutantItems.play(level, player, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F);
+            return 60;
+        }, (level, player) -> {
+            LivingEntity prey = inSight(player, 20); // next to whom it looks at, or as far as it can see
+            Vec3 at = prey == null ? player.pick(18, 1, false).getLocation().subtract(player.getLookAngle().scale(0.6)) : prey.position().subtract(heading(player).scale(prey.getBbWidth() / 2 + 0.8)), from = player.position();
+            for (int up = 0; up < 3 && !level.noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at)); up++) at = at.add(0, 0.6, 0);
+            if (!level.noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at))) return 0;
+            MutantChargedCreeper.arc(level, from.add(0, 1, 0), at.add(0, 1, 0));
+            player.teleportTo(at.x, at.y, at.z);
+            player.resetFallDistance();
+            for (LivingEntity e : around(player, 4)) if (strike(player, e, 10)) MutantMob.push(e, e.position().subtract(player.position()), 1, 0.5);
+            puff(level, ParticleTypes.EXPLOSION, player.position().add(0, 1, 0), 4, 1, 0);
+            MutantItems.play(level, player, SoundEvents.GENERIC_EXPLODE, 1.4F);
+            return 110;
         });
     }
 }

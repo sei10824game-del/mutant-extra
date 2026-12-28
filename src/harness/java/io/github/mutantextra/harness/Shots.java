@@ -154,6 +154,7 @@ public class Shots {
             if (elder) camera(level, 11, 6.5, distance / 2 + 2, 1.6, distance / 2 - 1);
             else if (type == MutantExtra.ENDER_DRAGON.get()) camera(level, 13 + distance * 0.5, 5.5, distance / 2 + 1, 3, distance / 2 - 1);
             else if (type == MutantExtra.WITHER.get()) camera(level, 8 + distance * 0.4, 3.4, distance / 2 + 1.5, 2.2, distance / 2);
+            else if (type == MutantExtra.SPIDER_JOCKEY.get() || type == MutantExtra.CHICKEN_JOCKEY.get() || type == MutantExtra.CHARGED_CREEPER.get()) camera(level, 6 + distance * 0.4, 3, distance / 2 + 1.5, 1.9, distance / 2);
             else if (type == MutantExtra.GIANT.get()) camera(level, 14 + distance * 0.5, 7, distance / 2 + 2, 4.4, distance / 2);
             else if (type == MutantExtra.GHAST.get()) camera(level, 13, 5, distance / 2 + 3, 4, distance / 2);
             else camera(level, water ? 6.4 : 4.5 + distance * 0.4, water ? 2.6 : 2.4, distance / 2 + (water ? 0 : 1.5), 1.4, distance / 2);
@@ -161,6 +162,7 @@ public class Shots {
         run(8, level -> {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y + (water ? 1 : 0), STAGE.z, 0, 0);
+            if (current instanceof io.github.mutantextra.entity.MutantJockey && attack > 3 && attack != 6) MutantTests.half(current, attack == 5 || type == MutantExtra.CHICKEN_JOCKEY.get() && attack == 4 ? 2 : 1);
             level.addFreshEntity(current);
             if (name.endsWith("_treat")) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, STAGE.x + 1, STAGE.y, STAGE.z + 2.4, new ItemStack(type == MutantExtra.HORSE.get() ? Items.GOLDEN_CARROT : type == MutantExtra.CAT.get() ? Items.COD : type == MutantExtra.ALLAY.get() ? Items.AMETHYST_SHARD : type == MutantExtra.SNIFFER.get() ? Items.TORCHFLOWER_SEEDS : type == MutantExtra.PARROT.get() ? Items.COOKIE : Items.EMERALD)));
             current.setTarget(prey(level, distance));
@@ -199,6 +201,7 @@ public class Shots {
             current = type.create(level);
             current.moveTo(STAGE.x, STAGE.y, STAGE.z, 0, 0);
             current.setNoAi(true);
+            if (name.endsWith("_alone")) MutantTests.half(current, 2);
             level.addFreshEntity(current);
         });
         run(12, level -> current.kill());
@@ -297,6 +300,7 @@ public class Shots {
             scene(name + "_" + a[0], type, i, Double.parseDouble(a[1]), water, java.util.stream.IntStream.range(2, a.length).map(k -> Integer.parseInt(a[k])).toArray());
         }
         death(name, type);
+        if (type == MutantExtra.SPIDER_JOCKEY.get() || type == MutantExtra.CHICKEN_JOCKEY.get()) death(name + "_alone", type);
     }
 
     private static boolean wants(String name) { return MODE.equals("all") || List.of(MODE.split(",")).contains(name); }
@@ -628,6 +632,10 @@ public class Shots {
         show("warden", MutantExtra.WARDEN.get(), false, "claw 3 6 10 18 22", "slam 8 16 22 32", "sonic 9 14 30 35 42", "rings 8 12 20 36 48", "souls 9 20 34 48", "burrow 9 8 16 30 48 56 64", "sniff 8 14 30", "deafened 7 14 60");
         show("wither", MutantExtra.WITHER.get(), false, "skulls 11 14 26 40", "reap 3 8 13 21", "charge 11 12 22 30", "graves 10 14 24 40", "nova 8 30 66 72", "spent 7 12 60", "call 9 26");
         show("ender_dragon", MutantExtra.ENDER_DRAGON.get(), false, "bite 6 6 11", "tail 6 8 13 17 22", "breath 9 14 26 50", "fire 12 19 34 62", "dive 11 6 20 36 46 54 64", "crystals 9 24 50", "gust 6 8 14 26", "stunned 8 14 60");
+        show("killer_bunny", MutantExtra.KILLER_BUNNY.get(), false, "bite 1.8 3 6 10", "lunge 7 8 13 17 24", "flurry 4 10 13 20 28", "throat 4 9 14 28 36 66", "call 7 7 20", "stunned 5 8 40");
+        show("spider_jockey", MutantExtra.SPIDER_JOCKEY.get(), false, "bite 3 3 7", "volley 10 9 13 26", "ambush 9 8 13 20 28 36", "snare 9 7 10 16 30", "scuttle 7 6 12 20", "backflip 2.4 5 9 14 20", "split 7 6 13 18 28", "grief 5 10 40");
+        show("chicken_jockey", MutantExtra.CHICKEN_JOCKEY.get(), false, "peck 2.6 4 7 12", "joust 11 10 17 24 30", "swoop 7 7 11 20 30 38", "hatch 6 10 20 30", "flurry 2.2 4 7 24 37", "tantrum 3 7 16 24", "split 7 6 13 18 28", "grief 5 10 40");
+        show("charged_creeper", MutantExtra.CHARGED_CREEPER.get(), false, "shock 2.6 5 10", "arc 9 14 21 26", "fence 8 12 24 40", "blink 9 10 17 20 26", "overload 6 10 30 45 48 54", "stunned 5 10 50");
         if (wants("evoker")) {
             var t = MutantExtra.EVOKER.get();
             portrait("evoker", t);
@@ -709,6 +717,14 @@ public class Shots {
             held(MutantExtra.QUEENS_STINGER.get(), "stinger");
             held(MutantExtra.LUCKY_PAW.get(), "paw");
         }
+        if (wants("spawns") || wants("oddspawns")) {
+            spawns("minecraft:plains", false, MutantExtra.SPIDER_JOCKEY.get());
+            spawns("minecraft:plains", false, MutantExtra.CHICKEN_JOCKEY.get());
+            spawns("minecraft:plains", false, MutantExtra.CHARGED_CREEPER.get()); // none in fine weather
+            run(130, level -> level.setWeatherParameters(0, 100000, true, true));
+            spawns("minecraft:plains", false, MutantExtra.CHARGED_CREEPER.get());
+            run(5, level -> level.setWeatherParameters(100000, 0, false, false));
+        }
         if (wants("spawns") || wants("netherspawns")) {
             spawns("minecraft:nether_wastes", false, MutantExtra.ZOMBIFIED_PIGLIN.get());
             spawns("minecraft:crimson_forest", false, MutantExtra.ZOGLIN.get());
@@ -778,6 +794,12 @@ public class Shots {
         if (wants("items") || wants("items11")) {
             held(MutantExtra.SOULREAPER.get(), "soulreaper");
             held(MutantExtra.WYRM_HORN.get(), "wyrmhorn");
+        }
+        if (wants("items") || wants("items12")) {
+            held(MutantExtra.VORPAL_FANG.get(), "vorpalfang");
+            held(MutantExtra.RATTLEBOW.get(), "rattlebow");
+            held(MutantExtra.JOUSTING_LANCE.get(), "lance");
+            held(MutantExtra.STORM_CORE.get(), "stormcore");
         }
         if (wants("items") || wants("raiditems")) {
             held(MutantExtra.EXECUTIONERS_AXE.get(), "executioner");

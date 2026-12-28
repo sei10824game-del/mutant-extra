@@ -1,5 +1,20 @@
 package io.github.mutantextra;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.Rabbit;
+import io.github.mutantextra.entity.MutantChargedCreeper;
+import io.github.mutantextra.entity.MutantChickenJockey;
+import io.github.mutantextra.entity.MutantSpiderJockey;
+import io.github.mutantextra.entity.MutantKillerBunny;
+import io.github.mutantextra.entity.StormRod;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -215,6 +230,10 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<MutantWarden>> WARDEN = mutant("mutant_warden", MutantWarden::new, 2.2F, 3.9F, 0x0F2A34, 0x29DFEB);
     public static final RegistryObject<EntityType<MutantWither>> WITHER = mutant("mutant_wither", MutantWither::new, 2.4F, 4.4F, 0x141418, 0x9ACCFF);
     public static final RegistryObject<EntityType<MutantEnderDragon>> ENDER_DRAGON = mutant("mutant_ender_dragon", MutantEnderDragon::new, 4.4F, 4.2F, 0x16141C, 0xD878FF);
+    public static final RegistryObject<EntityType<MutantKillerBunny>> KILLER_BUNNY = mutant("mutant_killer_bunny", MutantKillerBunny::new, 1.3F, 1.7F, 0xF4EEE6, 0x9E1614);
+    public static final RegistryObject<EntityType<MutantSpiderJockey>> SPIDER_JOCKEY = mutant("mutant_spider_jockey", MutantSpiderJockey::new, 2.5F, 3.5F, 0x42301F, 0xCEC6AA);
+    public static final RegistryObject<EntityType<MutantChickenJockey>> CHICKEN_JOCKEY = mutant("mutant_chicken_jockey", MutantChickenJockey::new, 1.6F, 3.2F, 0xF0EAE0, 0x5A9A4E);
+    public static final RegistryObject<EntityType<MutantChargedCreeper>> CHARGED_CREEPER = mutant("mutant_charged_creeper", MutantChargedCreeper::new, 1.6F, 3.4F, 0x379038, 0x5CE0FF);
     public static final RegistryObject<EntityType<WebShot>> WEB_SHOT = projectile("web_shot", WebShot::new, 0.5F, 0.5F);
     public static final RegistryObject<EntityType<AcidGlob>> ACID_GLOB = projectile("acid_glob", AcidGlob::new, 0.6F, 0.6F);
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = projectile("tidal_wave", TidalWave::new, 2.2F, 1.6F);
@@ -284,6 +303,9 @@ public class MutantExtra {
     public static final RegistryObject<EntityType<Shard>> DRAGON_FIRE = projectile("dragon_fire", Shard::new, 0.9F, 0.9F);
     public static final RegistryObject<EntityType<Spike>> GRAVE_RIB = projectile("grave_rib", Spike::new, 0.8F, 1.8F);
     public static final RegistryObject<EntityType<MendingCrystal>> MENDING_CRYSTAL = projectile("mending_crystal", MendingCrystal::new, 1.6F, 1.8F);
+    public static final RegistryObject<EntityType<Shard>> BONE_ARROW = projectile("bone_arrow", Shard::new, 0.4F, 0.4F);
+    public static final RegistryObject<EntityType<Shard>> HOLY_ORB = projectile("holy_orb", Shard::new, 0.6F, 0.6F);
+    public static final RegistryObject<EntityType<StormRod>> STORM_ROD = projectile("storm_rod", StormRod::new, 0.5F, 2.1F);
     public static final RegistryObject<EntityType<Fangs>> FANGS = projectile("fangs", Fangs::new, 0.5F, 0.8F);
     public static final RegistryObject<EntityType<Fangs>> MAW = projectile("maw", Fangs::new, 2.4F, 2.2F);
     public static final RegistryObject<EntityType<ThrownCleaver>> IRON_FIST = projectile("iron_fist", ThrownCleaver::new, 1, 1);
@@ -355,6 +377,10 @@ public class MutantExtra {
     public static final RegistryObject<Item> HEART_OF_THE_DEEP = ITEMS.register("heart_of_the_deep", Relics::heartOfTheDeep);
     public static final RegistryObject<Item> SOULREAPER = ITEMS.register("soulreaper", Relics::soulreaper);
     public static final RegistryObject<Item> WYRM_HORN = ITEMS.register("wyrm_horn", Relics::wyrmHorn);
+    public static final RegistryObject<Item> VORPAL_FANG = ITEMS.register("vorpal_fang", Relics::vorpalFang);
+    public static final RegistryObject<Item> RATTLEBOW = ITEMS.register("rattlebow", Relics::rattlebow);
+    public static final RegistryObject<Item> JOUSTING_LANCE = ITEMS.register("jousting_lance", Relics::joustingLance);
+    public static final RegistryObject<Item> STORM_CORE = ITEMS.register("storm_core", Relics::stormCore);
 
     public static final RegistryObject<Block> STICKY_WEB = BLOCKS.register("sticky_web", () -> new StickyWebBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).strength(1).noLootTable()));
 
@@ -384,6 +410,7 @@ public class MutantExtra {
         MinecraftForge.EVENT_BUS.addListener(Brood::onJoin);
         MinecraftForge.EVENT_BUS.addListener(MutantCat::onJoin);
         MinecraftForge.EVENT_BUS.addListener(MutantWither::onJoin);
+        MinecraftForge.EVENT_BUS.addListener(MutantExtra::keepOddOnes);
         MinecraftForge.EVENT_BUS.addListener(Brood::onTick);
         MinecraftForge.EVENT_BUS.addListener(Brood::onTame);
         MinecraftForge.EVENT_BUS.addListener(MutantAnimal::onTarget);
@@ -475,6 +502,10 @@ public class MutantExtra {
         event.put(WARDEN.get(), MutantWarden.attributes().build());
         event.put(WITHER.get(), MutantWither.attributes().build());
         event.put(ENDER_DRAGON.get(), MutantEnderDragon.attributes().build());
+        event.put(KILLER_BUNNY.get(), MutantKillerBunny.attributes().build());
+        event.put(SPIDER_JOCKEY.get(), MutantSpiderJockey.attributes().build());
+        event.put(CHICKEN_JOCKEY.get(), MutantChickenJockey.attributes().build());
+        event.put(CHARGED_CREEPER.get(), MutantChargedCreeper.attributes().build());
     }
 
     /** Rarity rolls bring every mutant to a few percent of its ordinary counterpart, whose biome weights differ a lot. */
@@ -511,6 +542,10 @@ public class MutantExtra {
                 (type, level, reason, pos, random) -> reason == MobSpawnType.SPAWNER || level.getBlockState(pos.below()).is(BlockTags.ANIMALS_SPAWNABLE_ON) && level.getRawBrightness(pos, 0) > 8 && !level.getLevel().isNight()
                         && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         ground(event, ZOMBIE_HORSE, 4);
+        ground(event, SPIDER_JOCKEY, 1);
+        ground(event, CHICKEN_JOCKEY, 1);
+        event.register(CHARGED_CREEPER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, // thunderstorms make them
+                (type, level, reason, pos, random) -> (reason == MobSpawnType.SPAWNER || level.getLevel().isThundering() && level.canSeeSky(pos)) && Monster.checkMonsterSpawnRules(type, level, reason, pos, random) && MutantMob.checkSpawn(level, pos, random, 1), SpawnPlacementRegisterEvent.Operation.REPLACE);
         ground(event, ENDER_DRAGON, 200); // hardly anything else spawns out there
         ground(event, ILLUSIONER, 3);
         ground(event, GIANT, 10);
@@ -569,7 +604,8 @@ public class MutantExtra {
         ServerLevelAccessor level = event.getLevel();
         RandomSource random = level.getRandom();
         if (!MutantMob.checkSpawn(level, pos, random, swap.rarity)) return;
-        MutantMob mutant = (type == MobSpawnType.PATROL && random.nextInt(3) == 0 ? RAVAGER : swap.mutant).get().create(level.getLevel()); // some patrols bring the big one
+        boolean beast = event.getEntity() instanceof Rabbit && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && random.nextInt(4) == 0;
+        MutantMob mutant = (type == MobSpawnType.PATROL && random.nextInt(3) == 0 ? RAVAGER : beast ? KILLER_BUNNY : swap.mutant).get().create(level.getLevel()); // some patrols bring the big one, and not every rabbit is harmless
         if (mutant == null) return;
         for (int i = 0; i < 72; i++) { // much bigger, so it needs a roomier spot nearby
             int x = pos.getX() + random.nextInt(9) - 4, z = pos.getZ() + random.nextInt(9) - 4;
@@ -590,6 +626,33 @@ public class MutantExtra {
             level.addFreshEntityWithPassengers(mutant);
             return;
         }
+    }
+
+    /** Killer bunnies, jockeys and charged creepers share their type with the ordinary ones, and the type is all that mutating potions look at. */
+    private static void keepOddOnes(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mutant) || !ForgeRegistries.ENTITY_TYPES.getKey(mutant.getType()).getPath().startsWith("mutant_")) return;
+        for (Mob old : level.getEntitiesOfClass(Mob.class, mutant.getBoundingBox(), e -> e != mutant && e.position().distanceToSqr(mutant.position()) < 0.01)) { // still there while its mutant appears
+            EntityType<? extends MutantMob> odd = oddOne(old);
+            MutantMob one = odd == null || odd == mutant.getType() ? null : odd.create(level);
+            if (one == null) continue;
+            event.setCanceled(true);
+            Entity mount = old.getRootVehicle();
+            one.moveTo(mount.getX(), mount.getY(), mount.getZ(), old.getYRot(), 0);
+            one.setCustomName(mutant.getCustomName());
+            if (mutant.isPersistenceRequired()) one.setPersistenceRequired();
+            List.copyOf(mount.getPassengers()).forEach(Entity::discard);
+            mount.discard();
+            level.addFreshEntity(one);
+            return;
+        }
+    }
+
+    @Nullable
+    private static EntityType<? extends MutantMob> oddOne(Mob one) {
+        if (one instanceof Rabbit rabbit && rabbit.getVariant() == Rabbit.Variant.EVIL) return KILLER_BUNNY.get();
+        if (one instanceof Creeper creeper && creeper.isPowered()) return CHARGED_CREEPER.get();
+        Entity mount = one.getRootVehicle(), rider = mount.getFirstPassenger();
+        return mount instanceof Spider && rider instanceof AbstractSkeleton ? SPIDER_JOCKEY.get() : mount instanceof Chicken && rider instanceof Zombie zombie && zombie.isBaby() ? CHICKEN_JOCKEY.get() : null;
     }
 
     /** Mutant More's potions leave the wither and the dragon alone, as it has no mutants of them. A pack on top is the only one sure to be read after its own. */
