@@ -1,5 +1,10 @@
 package io.github.mutantextra;
 
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.resource.PathPackResources;
 import io.github.mutantextra.entity.MutantEnderDragon;
 import io.github.mutantextra.entity.MutantWither;
 import io.github.mutantextra.entity.MendingCrystal;
@@ -46,6 +51,7 @@ import io.github.mutantextra.entity.MutantStrider;
 import io.github.mutantextra.entity.MutantZoglin;
 import io.github.mutantextra.entity.MutantPiglinBrute;
 import io.github.mutantextra.entity.MutantZombifiedPiglin;
+import java.nio.file.Path;
 import java.util.List;
 import io.github.mutantextra.entity.MutantRavager;
 import io.github.mutantextra.entity.MutantPillager;
@@ -365,6 +371,7 @@ public class MutantExtra {
 
     public MutantExtra() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        bus.addListener(MutantExtra::openBossesToMutation);
         ENTITIES.register(bus);
         ITEMS.register(bus);
         BLOCKS.register(bus);
@@ -381,7 +388,10 @@ public class MutantExtra {
         MinecraftForge.EVENT_BUS.addListener(Brood::onTame);
         MinecraftForge.EVENT_BUS.addListener(MutantAnimal::onTarget);
         MinecraftForge.EVENT_BUS.addListener(MutantExtra::swapSpawn);
-        if (ModList.get().isLoaded(ChemicalXCompat.MOD)) MinecraftForge.EVENT_BUS.addListener(ChemicalXCompat::onJoin);
+        if (ModList.get().isLoaded(ChemicalXCompat.MOD)) {
+            MinecraftForge.EVENT_BUS.addListener(ChemicalXCompat::onJoin);
+            MinecraftForge.EVENT_BUS.addListener(ChemicalXCompat::onSplash);
+        }
     }
 
     static List<? extends EntityType<?>> mutants() { return ENTITIES.getEntries().stream().filter(e -> e.getId().getPath().startsWith("mutant_")).map(RegistryObject::get).toList(); }
@@ -580,6 +590,14 @@ public class MutantExtra {
             level.addFreshEntityWithPassengers(mutant);
             return;
         }
+    }
+
+    /** Mutant More's potions leave the wither and the dragon alone, as it has no mutants of them. A pack on top is the only one sure to be read after its own. */
+    private static void openBossesToMutation(AddPackFindersEvent event) {
+        if (event.getPackType() != PackType.SERVER_DATA || !ModList.get().isLoaded("mutantmore")) return;
+        Path path = ModList.get().getModFileById(ID).getFile().findResource("over_mutantmore");
+        event.addRepositorySource(packs -> packs.accept(Pack.readMetaAndCreate(ID + "/over_mutantmore", Component.literal("Mutant Extra"), true,
+                id -> new PathPackResources(id, true, path), PackType.SERVER_DATA, Pack.Position.TOP, PackSource.BUILT_IN)));
     }
 
     /** Sneaking does not get you out of the grip of a mutant; hurting it does. */

@@ -1,0 +1,7 @@
+{
+  "values": [],
+  "remove": [
+    "minecraft:wither",
+    "minecraft:ender_dragon"
+  ]
+}

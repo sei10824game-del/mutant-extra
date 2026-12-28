@@ -2735,6 +2735,20 @@ public class MutantTests {
             });
             h.runAtTickTime(30, () -> { need(h, d.mutant.images().isEmpty() && d.mutant.attack() == MutantIllusioner.STUNNED && poke(d.mutant) == 17.5F, "attack " + d.mutant.attack()); h.succeed(); });
         });
+        test("illusioner_lands_in_sight", 40, h -> {
+            for (BlockPos p : BlockPos.betweenClosed(1, 2, 13, 19, 7, 13)) h.setBlock(p, Blocks.STONE);
+            MutantIllusioner m = h.spawn(MutantExtra.ILLUSIONER.get(), new BlockPos(10, 2, 4));
+            Mob prey = sturdy(h, EntityType.HUSK, new Vec3(10.5, 2, 10.5));
+            m.setTarget(prey);
+            m.queueAttack(MutantIllusioner.MIRROR);
+            h.runAtTickTime(21, () -> {
+                List<MutantIllusioner> all = new ArrayList<>(m.images());
+                need(h, !all.isEmpty(), "alone");
+                all.add(m);
+                all.forEach(one -> need(h, one.hasLineOfSight(prey), "behind the wall at " + h.relativeVec(one.position())));
+                h.succeed();
+            });
+        });
         test("illusions_are_harmless_and_end", 460, h -> {
             Duel<MutantIllusioner> d = duel(h, MutantExtra.ILLUSIONER.get(), 7);
             d.mutant.queueAttack(MutantIllusioner.MIRROR);

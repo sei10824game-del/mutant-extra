@@ -15,6 +15,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -129,7 +131,8 @@ public class MutantIllusioner extends MutantRaider {
         for (int i = 0; i <= IMAGES; i++) {
             Vec3 at = around.add(new Vec3(7.5, 0, 0).yRot(turn + i * Mth.TWO_PI / (IMAGES + 1)));
             double y = footing(at);
-            if (Double.isNaN(y) || !level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at.x, y, at.z))) at = i == own ? position() : null;
+            if (Double.isNaN(y) || !level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at.x, y, at.z)) || target != null && level().clip(
+                    new ClipContext(new Vec3(at.x, y + getEyeHeight(), at.z), target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) at = i == own ? position() : null;
             else at = new Vec3(at.x, y, at.z);
             if (at == null) continue;
             MutantIllusioner one = i == own ? this : MutantExtra.ILLUSIONER.get().create(server);
